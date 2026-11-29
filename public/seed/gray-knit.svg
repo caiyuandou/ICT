@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 640" role="img" aria-label="灰色针织衫示例图">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0.4" y2="1">
+      <stop offset="0" stop-color="#eeebe4"/>
+      <stop offset="1" stop-color="#dcd7cc"/>
+    </linearGradient>
+    <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="soft" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="9"/>
+    </filter>
+  </defs>
+  <rect width="480" height="640" fill="url(#bg)"/>
+  <circle cx="392" cy="86" r="118" fill="#ffffff" opacity="0.22"/>
+  <circle cx="70" cy="576" r="132" fill="#ffffff" opacity="0.14"/>
+  <ellipse cx="240" cy="566" rx="148" ry="24" fill="#2b261c" opacity="0.09" filter="url(#soft)"/>
+  <path d="M180 162 L240 138 L300 162 L348 228 L328 466 Q240 498 152 466 L132 228 Z" fill="#918e87" stroke="#76736c" stroke-width="3"/>
+  <path d="M180 162 L132 228 L104 396 L160 418 L180 300 Z" fill="#8b8881" stroke="#76736c" stroke-width="3"/>
+  <path d="M300 162 L348 228 L376 396 L320 418 L300 300 Z" fill="#8b8881" stroke="#76736c" stroke-width="3"/>
+  <path d="M206 156 Q240 196 274 156" fill="none" stroke="#6f6c65" stroke-width="9" stroke-linecap="round"/>
+  <path d="M152 446 Q240 476 328 446" fill="none" stroke="#77746d" stroke-width="7"/>
+  <g stroke="#9d9a93" stroke-width="2.4" opacity="0.75">
+    <path d="M196 232 L188 420"/><path d="M222 246 L218 444"/><path d="M248 246 L248 452"/>
+    <path d="M274 246 L278 444"/><path d="M298 232 L304 420"/>
+    <path d="M160 250 L132 380"/><path d="M320 250 L348 380"/>
+  </g>
+  <path d="M180 162 L240 138 L300 162 L316 176 L240 198 L164 176 Z" fill="url(#cloth)"/>
+  <text x="240" y="612" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif" font-size="17" letter-spacing="3" fill="#6b655a" opacity="0.62">搭了么 · 示例衣物</text>
+</svg>

@@ -1,0 +1,93 @@
+import { refresh, state } from './store.js';
+import { icon } from './ui.js';
+import { renderHome } from './views/home.js';
+import { renderToday } from './views/today.js';
+import { renderTryon } from './views/tryon.js';
+import { renderWardrobe } from './views/wardrobe.js';
+
+const TABS = [
+  { key: 'home', label: '首页', icon: 'home' },
+  { key: 'today', label: '今天', icon: 'sun' },
+  { key: 'tryon', label: '试搭', icon: 'bag' },
+  { key: 'wardrobe', label: '衣橱', icon: 'closet' },
+];
+
+const VIEWS = {
+  home: renderHome,
+  today: renderToday,
+  tryon: renderTryon,
+  wardrobe: renderWardrobe,
+};
+
+function currentRoute() {
+  const raw = location.hash.replace(/^#\/?/, '').split('?')[0].trim();
+  return VIEWS[raw] ? raw : 'home';
+}
+
+function renderTabbar(active) {
+  const bar = document.getElementById('tabbar');
+  if (!bar) return;
+  bar.innerHTML = TABS.map(
+    (tab) => `<a class="tab${tab.key === active ? ' is-active' : ''}" href="#/${tab.key}" ${
+      tab.key === active ? 'aria-current="page"' : ''
+    }>
+      <span class="tab-icon">${icon(tab.icon, 21)}</span>
+      <span>${tab.label}</span>
+    </a>`
+  ).join('');
+}
+
+let renderToken = 0;
+
+async function render() {
+  const route = currentRoute();
+  const token = ++renderToken;
+  renderTabbar(route);
+  const root = document.getElementById('app');
+  if (!root) return;
+  root.innerHTML = '';
+  window.scrollTo(0, 0);
+  try {
+    await VIEWS[route](root, { navigate: (next) => (location.hash = `#/${next}`) });
+  } catch (err) {
+    if (token !== renderToken) return;
+    const node = document.getElementById('app');
+    if (!node) return;
+    node.innerHTML = `<div class="fatal">
+      <div class="empty-art">${icon('info', 24)}</div>
+      <h1>页面加载失败</h1>
+      <p>${String(err.message || err)}</p>
+      <button class="btn btn--dark" type="button" id="retry-render">重新加载</button>
+    </div>`;
+    node.querySelector('#retry-render').addEventListener('click', () => render());
+  }
+}
+
+async function boot() {
+  const root = document.getElementById('app');
+  root.innerHTML = `<div class="fatal">
+    <span class="spinner" style="width:24px;height:24px"></span>
+    <p>正在打开你的衣橱…</p>
+  </div>`;
+  try {
+    await refresh();
+  } catch (err) {
+    root.innerHTML = `<div class="fatal">
+      <div class="empty-art">${icon('info', 24)}</div>
+      <h1>暂时连不上服务</h1>
+      <p>${String(err.message || '请确认服务已启动，再刷新页面。')}</p>
+      <button class="btn btn--dark" type="button" id="retry-boot">重试</button>
+    </div>`;
+    root.querySelector('#retry-boot')?.addEventListener('click', boot);
+    return;
+  }
+  render();
+}
+
+window.addEventListener('hashchange', render);
+
+if (state.ready) {
+  render();
+} else {
+  boot();
+}

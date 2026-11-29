@@ -1,0 +1,29 @@
+# 依赖
+node_modules/
+
+# 本地环境变量与密钥（切勿提交，仓库只保留示例）
+.env
+.env.*
+!.env.example
+
+# 运行时数据与用户上传图片
+data/
+uploads/
+
+# 部署产物（含 SSH 私钥、Terraform state，切勿提交）
+.auto-deploy/
+.codeartsdoer/
+.security/
+
+# 临时文件与系统文件
+.DS_Store
+Thumbs.db
+*.log
+.tmp*
+.chrome*
+.chrome-profile*
+*.tfstate
+*.tfstate.*
+*.tfplan
+.terraform/
+*.pem

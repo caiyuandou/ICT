@@ -1,0 +1,45 @@
+async function request(path, options = {}) {
+  const init = { method: options.method || 'GET', headers: {} };
+  if (options.body !== undefined) {
+    init.headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(options.body);
+  }
+  let res;
+  try {
+    res = await fetch(path, init);
+  } catch {
+    throw new Error('连不上服务器，请确认服务已启动');
+  }
+  const text = await res.text();
+  let data = null;
+  if (text) {
+    try {
+      data = JSON.parse(text);
+    } catch {
+      data = { error: '服务器返回了无法解析的内容' };
+    }
+  }
+  if (!res.ok) {
+    throw new Error(data?.error || `请求失败（${res.status}）`);
+  }
+  return data;
+}
+
+export const api = {
+  bootstrap: () => request('/api/bootstrap'),
+  uploadImage: (dataUrl) => request('/api/uploads', { method: 'POST', body: { dataUrl } }),
+  recognize: (imageUrl, palette) =>
+    request('/api/recognize', { method: 'POST', body: { imageUrl, palette } }),
+  saveItem: (payload) => request('/api/wardrobe', { method: 'POST', body: payload }),
+  deleteItem: (id) => request(`/api/wardrobe/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  todayOutfits: (payload) => request('/api/outfits/today', { method: 'POST', body: payload }),
+  createTryon: (payload) => request('/api/tryon', { method: 'POST', body: payload }),
+  getTryon: (id) => request(`/api/tryon/${encodeURIComponent(id)}`),
+  tryonFeedback: (id, payload) =>
+    request(`/api/tryon/${encodeURIComponent(id)}/feedback`, { method: 'POST', body: payload }),
+  purchase: (id) => request(`/api/tryon/${encodeURIComponent(id)}/purchase`, { method: 'POST' }),
+  deleteCandidate: (id) => request(`/api/candidates/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  addFavorite: (payload) => request('/api/favorites', { method: 'POST', body: payload }),
+  deleteFavorite: (id) =>
+    request(`/api/favorites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+};
