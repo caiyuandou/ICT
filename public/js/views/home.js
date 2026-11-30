@@ -41,7 +41,7 @@ export function renderHome(root) {
         <div class="entry-copy">
           <span class="entry-kicker">先看效果</span>
           <h2>虚拟试穿</h2>
-          <p>按身高体重建个小人，看看这件衣服穿上是什么样。</p>
+          <p>在同一个人身上换款，也可以上传自己的照片试穿。</p>
           <span class="entry-cta">去试穿 ${icon('sparkle', 14)}</span>
         </div>
         <span class="entry-art">${icon('sparkle', 88)}</span>

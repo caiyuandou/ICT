@@ -52,6 +52,7 @@ export const api = {
   removeCart: (id) => request(`/api/cart/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   checkout: () => request('/api/cart/checkout', { method: 'POST' }),
   getProfile: () => request('/api/profile'),
+  matchProfile: (body) => request('/api/profile/match', { method: 'POST', body }),
   saveProfile: (payload) => request('/api/profile', { method: 'POST', body: payload }),
   createVirtualTryon: (payload) =>
     request('/api/virtual-tryon', { method: 'POST', body: payload }),

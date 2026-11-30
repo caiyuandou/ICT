@@ -181,25 +181,18 @@ function sanitizeAnchor(value) {
   return { id, name, category, colors };
 }
 
-const BUILD_LABELS = { slim: '偏瘦', standard: '标准', athletic: '健壮', curvy: '丰满' };
+const BUILD_LABELS = { slim: '纤细', standard: '中等', athletic: '较宽', curvy: '宽厚' };
 const MODEL_BUILDS = ['slim', 'standard', 'athletic', 'curvy'];
 
-const DEMO_COLORS = {
-  白: '#f4efe4',
-  黑: '#242220',
-  灰: '#918e87',
-  米: '#d9c8a8',
-  卡其: '#c6a87d',
-  棕: '#8a5f3c',
-  蓝: '#5d7ba1',
-  牛仔: '#53708f',
-  红: '#c8443b',
-  粉: '#e5a3af',
-  绿: '#5e8461',
-  黄: '#d9b84e',
-  紫: '#8a6fa8',
-  橙: '#e08a4a',
-};
+const STUDIO_PERSON = '/seed/studio/model.jpg';
+const STUDIO_LOOKS = [
+  { id: 'stripe', name: '蓝白条纹衬衫' },
+  { id: 'hoodie', name: '森林绿卫衣' },
+].map(({ id, name }) => ({
+  id, name, category: 'top',
+  imageUrl: `/seed/studio/${id}-flat.jpg`,
+  resultUrl: `/seed/studio/${id}-look.jpg`,
+}));
 
 function clampNumber(value, min, max) {
   const number = Number(value);
@@ -228,7 +221,8 @@ function publicProfile(profile) {
     bmi: Number(profile.bmi) || null,
     build,
     buildLabel: BUILD_LABELS[build],
-    modelImageUrl: profile.modelImageUrl || `/seed/models/${gender}-${build}.svg`,
+    referenceHeightCm: profile.referenceHeightCm || null,
+    modelImageUrl: `/seed/models/${gender}-${build}.jpg`,
     updatedAt: profile.updatedAt || null,
   };
 }
@@ -257,91 +251,15 @@ function listModels() {
         gender,
         build,
         label: `${gender === 'female' ? '女' : '男'} · ${BUILD_LABELS[build]}`,
-        imageUrl: `/seed/models/${gender}-${build}.svg`,
+        imageUrl: `/seed/models/${gender}-${build}.jpg`,
       });
     }
   }
   return list;
 }
 
-function escapeXml(value) {
-  return String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
-}
-
-function demoColor(colors) {
-  const list = Array.isArray(colors) ? colors : [];
-  for (const color of list) {
-    const key = String(color || '').replace(/色$/, '').trim();
-    if (DEMO_COLORS[key]) return DEMO_COLORS[key];
-  }
-  return '#b9b2a2';
-}
-
-function demoGarment(category, fill) {
-  const stroke = 'rgba(0,0,0,0.18)';
-  if (category === 'bottom') {
-    return `<path d="M120 326 L180 326 L176 556 L142 556 L150 336 L158 556 L124 556 Z" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
-  }
-  if (category === 'shoes') {
-    return `<ellipse cx="130" cy="566" rx="18" ry="9" fill="${fill}" stroke="${stroke}" stroke-width="2"/>
-      <ellipse cx="170" cy="566" rx="18" ry="9" fill="${fill}" stroke="${stroke}" stroke-width="2"/>`;
-  }
-  if (category === 'outer') {
-    return `<path d="M108 148 L192 148 L198 250 L182 330 L118 330 L102 250 Z" fill="${fill}" opacity="0.92" stroke="${stroke}" stroke-width="2"/>
-      <path d="M108 152 L96 166 L112 308 L126 306 L118 260 Z" fill="${fill}" opacity="0.92" stroke="${stroke}" stroke-width="2"/>
-      <path d="M192 152 L204 166 L188 308 L174 306 L182 260 Z" fill="${fill}" opacity="0.92" stroke="${stroke}" stroke-width="2"/>
-      <path d="M150 150 L150 330" stroke="${stroke}" stroke-width="2"/>`;
-  }
-  return `<path d="M110 150 L190 150 L180 268 L120 268 Z" fill="${fill}" opacity="0.92" stroke="${stroke}" stroke-width="2"/>
-    <path d="M110 154 L100 164 L114 280 L124 278 L120 220 Z" fill="${fill}" opacity="0.92" stroke="${stroke}" stroke-width="2"/>
-    <path d="M190 154 L200 164 L186 280 L176 278 L180 220 Z" fill="${fill}" opacity="0.92" stroke="${stroke}" stroke-width="2"/>`;
-}
-
-function buildDemoSvg({ garmentName, category, colors }) {
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 640" role="img" aria-label="虚拟试穿演示合成图">
-  <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#f7f3ea"/><stop offset="1" stop-color="#e7e1d4"/>
-    </linearGradient>
-  </defs>
-  <rect width="300" height="640" fill="url(#bg)"/>
-  <ellipse cx="150" cy="596" rx="74" ry="15" fill="#2b261c" opacity="0.12"/>
-  <g stroke="#6f6858" stroke-width="2" stroke-linejoin="round">
-    <circle cx="150" cy="88" r="37" fill="#dcc6a8"/>
-    <path d="M136 126 h28 v22 h-28 Z" fill="#c4ab89"/>
-    <path d="M111 150 L189 150 L177 250 L177 330 L123 330 L123 250 Z" fill="#dcc6a8"/>
-    <path d="M111 154 L103 162 L119 306 L127 306 L123 250 Z" fill="#c4ab89"/>
-    <path d="M189 154 L197 162 L181 306 L173 306 L177 250 Z" fill="#c4ab89"/>
-    <path d="M123 330 L142 330 L140 560 L126 560 Z" fill="#dcc6a8"/>
-    <path d="M177 330 L158 330 L160 560 L174 560 Z" fill="#dcc6a8"/>
-    <ellipse cx="130" cy="568" rx="17" ry="9" fill="#c4ab89"/>
-    <ellipse cx="170" cy="568" rx="17" ry="9" fill="#c4ab89"/>
-  </g>
-  ${demoGarment(category, demoColor(colors))}
-  <text x="150" y="620" text-anchor="middle" font-family="PingFang SC, Microsoft YaHei, sans-serif" font-size="13" letter-spacing="2" fill="#8a8172">演示合成 · ${escapeXml(garmentName || '这件衣服')}</text>
-</svg>`;
-}
-
-function writeDemoResult(task) {
-  const filename = `demo-${String(task.id).replace(/[^A-Za-z0-9-]/g, '')}.svg`;
-  fs.writeFileSync(
-    path.join(UPLOAD_DIR, filename),
-    buildDemoSvg({
-      garmentName: task.garmentName,
-      category: task.garmentCategory,
-      colors: task.garmentColors,
-    }),
-    'utf8'
-  );
-  return `/uploads/${filename}`;
-}
-
 async function downloadResult(url, id) {
-  const res = await fetch(url);
+  const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
   if (!res.ok) throw new Error(`下载试穿结果失败（${res.status}）`);
   const buffer = Buffer.from(await res.arrayBuffer());
   if (!buffer.length) throw new Error('试穿结果为空');
@@ -919,109 +837,117 @@ addRoute('POST', '/api/cart/checkout', () => {
 addRoute('GET', '/api/profile', () => ({
   profile: db.data.profile ? publicProfile(db.data.profile) : null,
   models: listModels(),
+  studio: { personImageUrl: STUDIO_PERSON, looks: STUDIO_LOOKS },
   tryon: {
-    configured: tryonai.isConfigured(),
-    demo: !tryonai.isConfigured(),
+    configured: !tryonai.missingConfig().length,
+    missing: tryonai.missingConfig(),
+    demo: Boolean(tryonai.missingConfig().length),
   },
 }));
 
-addRoute('POST', '/api/profile', ({ body }) => {
+function matchProfile(body) {
   const gender = body.gender === 'male' ? 'male' : 'female';
-  const heightCm = clampNumber(body.heightCm, 100, 230);
+  const hasHeight = body.heightCm != null && String(body.heightCm).trim() !== '';
+  const heightCm = hasHeight ? clampNumber(body.heightCm, 100, 230) : null;
   const weightKg = clampNumber(body.weightKg, 25, 200);
-  if (heightCm === null || weightKg === null) {
-    throw new HttpError(400, '请填写有效身高（100-230cm）和体重（25-200kg）');
+  if ((hasHeight && heightCm === null) || weightKg === null) {
+    throw new HttpError(400, '请填写 25–200 kg 的体重。选填身高范围为 100–230 cm。');
   }
-  const bmi = Math.round((weightKg / ((heightCm / 100) ** 2)) * 10) / 10;
-  const build = matchBuild(bmi);
-  const profile = {
+  const referenceHeightCm = hasHeight ? null : (gender === 'male' ? 175 : 165);
+  const index = weightKg / (((heightCm ?? referenceHeightCm) / 100) ** 2);
+  return {
     gender,
     heightCm,
+    referenceHeightCm,
     weightKg,
-    bmi,
-    build,
-    modelImageUrl: `/seed/models/${gender}-${build}.svg`,
+    bmi: hasHeight ? Math.round(index * 10) / 10 : null,
+    build: matchBuild(index),
     updatedAt: now(),
   };
+}
+
+addRoute('POST', '/api/profile/match', ({ body }) => ({
+  profile: publicProfile(matchProfile(body)),
+}));
+
+addRoute('POST', '/api/profile', ({ body }) => {
+  const profile = matchProfile(body);
   db.data.profile = profile;
   db.saveNow();
   return { profile: publicProfile(profile) };
 });
 
+// Aidge returns the image synchronously. Run the call behind the existing job API.
+const activeTryons = new Set();
+async function generateTryon(task) {
+  activeTryons.add(task.id);
+  try {
+    const remoteUrl = await tryonai.generate(task);
+    try {
+      task.resultUrl = await downloadResult(remoteUrl, task.id);
+    } catch {
+      task.resultUrl = remoteUrl;
+    }
+    task.status = 'succeeded';
+  } catch (err) {
+    task.status = 'failed';
+    task.error = err.name === 'TimeoutError' ? 'Aidge 试穿响应超时，请查阅服务记录。' : err.message;
+  } finally {
+    activeTryons.delete(task.id);
+    task.updatedAt = now();
+    db.saveNow();
+  }
+}
+
 addRoute('POST', '/api/virtual-tryon', async ({ body }) => {
   const garmentImageUrl = String(body.garmentImageUrl || '');
   resolveImageFile(garmentImageUrl);
   const category = isCategory(body.garmentCategory) ? body.garmentCategory : 'top';
-  const personImageUrl = String(body.personImageUrl || db.data.profile?.modelImageUrl || '');
-  if (!personImageUrl) throw new HttpError(400, '请先设置体型，或上传一张正面全身照');
+  const personImageUrl = String(body.personImageUrl || STUDIO_PERSON);
   resolveImageFile(personImageUrl);
-  if (tryonai.isConfigured() && /\.svg($|\?)/i.test(personImageUrl)) {
-    throw new HttpError(400, '真实试穿需要本人正面全身照片，请上传一张照片（示意图仅用于演示）');
+  const example = personImageUrl === STUDIO_PERSON &&
+    STUDIO_LOOKS.find((look) => look.imageUrl === garmentImageUrl && look.category === category);
+  if (!example) {
+    if (tryonai.missingConfig().length) throw new HttpError(503, '自选照片试穿服务尚未配置，可先试穿示例款。');
+    if (category === 'shoes') throw new HttpError(400, '请选择上装、外套或下装。');
+    if ([personImageUrl, garmentImageUrl].some((url) => !/\.(png|jpe?g|webp)$/i.test(url))) {
+      throw new HttpError(400, '试穿需要人物和衣物的实拍照片，请上传 JPG、PNG 或 WebP。');
+    }
   }
+
+  const existing = db.data.tryonTasks.find(entry => activeTryons.has(entry.id) &&
+    entry.personImageUrl === personImageUrl && entry.garmentImageUrl === garmentImageUrl &&
+    entry.garmentCategory === category);
+  if (existing) return { task: publicTryonTask(existing) };
 
   const task = {
     id: newId('VT'),
-    status: 'pending',
+    status: example ? 'succeeded' : 'running',
     garmentImageUrl,
     garmentCategory: category,
     garmentName: cleanText(body.garmentName, 24),
     garmentColors: cleanColors(body.garmentColors),
     personImageUrl,
-    providerTaskId: null,
-    resultUrl: null,
-    demo: false,
+    resultUrl: example ? example.resultUrl : null,
+    demo: Boolean(example),
     error: null,
     createdAt: now(),
     updatedAt: now(),
   };
   db.data.tryonTasks.unshift(task);
   db.saveNow();
-
-  if (tryonai.isConfigured()) {
-    try {
-      task.providerTaskId = await tryonai.submit({ personImageUrl, garmentImageUrl, category });
-      task.status = 'running';
-    } catch (err) {
-      task.status = 'failed';
-      task.error = err.message;
-    }
-  } else {
-    task.demo = true;
-    task.status = 'succeeded';
-    task.resultUrl = writeDemoResult(task);
-  }
-  task.updatedAt = now();
-  db.saveNow();
+  if (!example) void generateTryon(task).catch(err => console.error('试穿任务保存失败', err.message));
   return { task: publicTryonTask(task) };
 });
 
 addRoute('GET', '/api/virtual-tryon/:id', async ({ params }) => {
   const task = db.data.tryonTasks.find((entry) => entry.id === params.id);
   if (!task) throw new HttpError(404, '没有找到这次试穿');
-  if (task.status === 'running' && task.providerTaskId) {
-    try {
-      const outcome = await tryonai.poll(task.providerTaskId);
-      if (outcome.status === 'succeeded') {
-        let saved = null;
-        try {
-          saved = await downloadResult(outcome.resultUrl, task.id);
-        } catch {
-          saved = null;
-        }
-        task.resultUrl = saved || outcome.resultUrl;
-        task.status = 'succeeded';
-        task.error = null;
-      } else if (outcome.status === 'failed') {
-        task.status = 'failed';
-        task.error = outcome.error;
-      }
-      task.updatedAt = now();
-      db.saveNow();
-    } catch (err) {
-      task.error = err.message;
-      task.updatedAt = now();
-      db.saveNow();
-    }
+  if (['pending', 'running'].includes(task.status) && !activeTryons.has(task.id)) {
+    task.status = 'failed';
+    task.error = '上次试穿任务已中断，请重新试穿。';
+    task.updatedAt = now();
+    db.saveNow();
   }
   return { task: publicTryonTask(task) };
 });

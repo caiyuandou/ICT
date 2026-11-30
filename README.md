@@ -11,6 +11,7 @@
 
 - 仓库（GitHub）：<https://github.com/caiyuandou/ICT>
 - 仓库（GitCode）：<https://gitcode.com/m0_74699632/ICT>
+- 在线演示（临时按需实例，可能随时释放）：<http://1.92.77.227:3000>
 
 ---
 
@@ -21,6 +22,8 @@
 - **买前试搭（核心）**：上传想买的商品图，与衣橱里的衣物组合出最多 3 套；候选商品标「想买」、已有衣物标「已有」；候选商品单独保存，只有点「已购入」才进入衣橱。
 - **搭配反馈**：可以「愿意穿」（收藏）或「不太喜欢」并勾选不想穿的单品；换一套时会保留想买的候选商品、避开刚否决的单品。
 - **真实对回**：每件衣物都有唯一编号，后端会校验模型返回的编号，页面按编号回显真实照片，不会编造不存在的单品。
+- **虚拟试穿**：按身高体重匹配模特，上传自己的衣服，由阿里云 Aidge 生成真实上身图；未配置时展示内置样片。
+- **更多搭配与购物车**：按配色/品类推荐商品，支持加购与结算链接。
 
 ## 快速开始
 
@@ -180,6 +183,17 @@ scripts/
 - **上传失败**：仅支持 JPG / PNG / WebP 图片。
 - **模型不生效**：检查 `.env` 的地址、密钥、模型名；视觉模型必须支持图片输入，否则识别会退回演示建议。
 - **手机打不开**：确认同一 Wi-Fi，并放行系统防火墙对应端口。
+
+## 虚拟试穿配置
+
+试衣间使用阿里云电商经营助手 Aidge 的北京地域 `AiTryOn` OpenAPI。一次试穿提交一张人物图和一张衣服图，输出一张 1K 图片。
+
+1. 登录 [Aidge 控制台](https://ecoa.console.aliyun.com/translate?apiType=VirtualTryOn&category=assetOptimize)，开通商品素材优化中的虚拟试穿。
+2. 为运行后端的 RAM 用户授予 `aidge:AiTryOn` 和关联权限 `aidge:CallWithBearerToken`，并创建该用户的 AccessKey。[接口授权说明](https://help.aliyun.com/zh/aidge/api-aidge-2026-04-28-aitryon)
+3. 在项目根目录的 `.env` 或后端部署环境中填写 `AIDGE_ACCESS_KEY_ID`、`AIDGE_ACCESS_KEY_SECRET` 和 `PUBLIC_BASE_URL`。最后一项为本应用的公网根地址，应支持通过公网直接读取 `/seed/` 和 `/uploads/` 下的图片。凭据仅填在后端。
+4. 重启 Node 服务。打开试衣间，匹配模特、上传衣服并选择「试穿这件衣服」。示例模特的两个内置款式直接展示样片。配置缺项可在试衣间或 `/api/profile` 的 `tryon.missing` 中查看。
+
+> 当前线上演示环境已完成上述三项配置，并通过真实试穿验证：`/api/profile` 返回 `tryon.configured = true`、`missing = []`。
 
 ## 许可证
 

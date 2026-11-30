@@ -2347,3 +2347,29 @@ ul {
   text-decoration: underline;
   text-underline-offset: 2px;
 }
+.vt-content { display: grid; gap: 12px; }
+.vt-stage {
+  position: relative;
+  overflow: hidden;
+  margin: 0;
+  border-radius: var(--radius-lg);
+  background: #d3cdc7;
+}
+.vt-stage img { display: block; width: 100%; height: clamp(285px, 49vh, 525px); object-fit: contain; }
+.vt-stage figcaption {
+  position: absolute; bottom: 10px; left: 10px; max-width: calc(100% - 20px);
+  padding: 5px 10px; border-radius: 12px; background: #fffcf6ed; color: #37382e; font-size: 12px;
+}
+.vt-switch { display: flex; justify-self: center; gap: 3px; padding: 3px; border-radius: 20px; background: var(--surface-soft); }
+.vt-switch button { border: 0; border-radius: 20px; padding: 7px 18px; color: var(--ink); background: transparent; }
+.vt-switch button[aria-pressed="true"] { color: white; background: #343c34; }
+.vt-picks { display: grid; gap: 10px; }
+.vt-picks .vt-thumb { flex-basis: 94px; }
+.vt-picks .vt-thumb img { object-fit: contain; }
+.vt-picks .vt-thumb span { font-size: 12px; }
+.vt-content button:disabled { opacity: .48; }
+.vt-content [role="status"]:empty { display: none; }
+.vt-fit-form { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
+.vt-fit-form label { display: grid; align-content: start; gap: 5px; font-size: 12px; color: var(--ink-2); }
+.vt-fit-form input, .vt-fit-form select { width: 100%; min-width: 0; padding: 8px; font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.vt-fit-form button { grid-column: 1 / -1; }

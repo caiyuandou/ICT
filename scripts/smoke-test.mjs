@@ -214,6 +214,20 @@ async function main() {
     `提供 8 个体型模特（实际 ${profileInfo.models?.length} 个）`
   );
   if (profileInfo.tryon?.demo) {
+    const weightOnly = await request('/api/profile/match', {
+      method: 'POST', body: { gender: 'female', weightKg: 60 },
+    });
+    check(weightOnly.profile.heightCm === null && weightOnly.profile.referenceHeightCm === 165,
+      '只填体重时明确使用参考身高');
+    const withHeight = await request('/api/profile/match', {
+      method: 'POST', body: { gender: 'female', weightKg: 60, heightCm: 150 },
+    });
+    check(weightOnly.profile.modelImageUrl !== withHeight.profile.modelImageUrl,
+      '同体重补充身高后可以匹配另一体型');
+    for (const model of profileInfo.models) {
+      const photo = await fetch(BASE + model.imageUrl);
+      check(photo.ok && photo.headers.get('content-type') === 'image/jpeg', '体型模特照片可加载');
+    }
     const profileSaved = await request('/api/profile', {
       method: 'POST',
       body: { gender: 'female', heightCm: 168, weightKg: 55 },
@@ -224,24 +238,27 @@ async function main() {
         profileSaved.profile.modelImageUrl.startsWith('/seed/models/'),
       '匹配到体型模特图'
     );
-    const sampleItem = boot1.wardrobe[0];
-    const virtual = await request('/api/virtual-tryon', {
-      method: 'POST',
-      body: {
-        garmentImageUrl: sampleItem.imageUrl,
-        garmentCategory: sampleItem.category,
-        garmentName: sampleItem.name,
-        garmentColors: sampleItem.colors,
-      },
+    const studio = profileInfo.studio;
+    check(studio.looks.length >= 2, '提供同一人物的两种上身效果');
+    for (const look of studio.looks) {
+      const { task } = await request('/api/virtual-tryon', {
+        method: 'POST',
+        body: { personImageUrl: studio.personImageUrl, garmentImageUrl: look.imageUrl,
+          garmentCategory: look.category, garmentName: look.name },
+      });
+      check(task.demo && task.status === 'succeeded' && task.resultUrl === look.resultUrl, '示例返回对应款式');
+      for (const url of [studio.personImageUrl, look.imageUrl, task.resultUrl]) {
+        const image = await fetch(BASE + url);
+        check(image.ok && image.headers.get('content-type') === 'image/jpeg', '照片可加载');
+      }
+      const reopened = await request(`/api/virtual-tryon/${task.id}`);
+      check(reopened.task.resultUrl === task.resultUrl, '可再次查询试穿结果');
+    }
+    const custom = await fetch(BASE + '/api/virtual-tryon', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ personImageUrl: upload.url, garmentImageUrl: studio.looks[0].imageUrl }),
     });
-    check(virtual.task.status === 'succeeded', '演示模式试穿直接完成');
-    check(virtual.task.demo === true, '演示模式试穿标记为演示数据');
-    check(
-      typeof virtual.task.resultUrl === 'string' && virtual.task.resultUrl.startsWith('/uploads/'),
-      '试穿结果图已保存'
-    );
-    const reopenedVirtual = await request(`/api/virtual-tryon/${virtual.task.id}`);
-    check(reopenedVirtual.task.resultUrl === virtual.task.resultUrl, '可再次查询试穿结果');
+    check(custom.status === 503, '未配置服务时自选照片返回服务提示');
   } else {
     console.log('  skip 已配置真实试衣服务，跳过演示试穿用例');
   }
