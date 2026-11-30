@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 640" role="img" aria-label="男性健壮体型示意">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f3ea"/><stop offset="1" stop-color="#e7e1d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="640" fill="url(#bg)"/>
+  <ellipse cx="150" cy="596" rx="74" ry="15" fill="#2b261c" opacity="0.12"/>
+  
+  <g stroke="#6f6858" stroke-width="2" stroke-linejoin="round">
+    <circle cx="150" cy="88" r="37" fill="#c7b291"/>
+    <path d="M136 126 h28 v22 h-28 Z" fill="#b09a78"/>
+    <path d="M105 150 L195 150 L180 250 L187 330 L113 330 L120 250 Z" fill="#c7b291"/>
+    <path d="M105 154 L95 162 L110 306 L120 306 L120 250 Z" fill="#b09a78"/>
+    <path d="M195 154 L205 162 L190 306 L180 306 L180 250 Z" fill="#b09a78"/>
+    <path d="M113 330 L142 330 L140 560 L119 560 Z" fill="#c7b291"/>
+    <path d="M187 330 L158 330 L160 560 L181 560 Z" fill="#c7b291"/>
+    <ellipse cx="117" cy="568" rx="17" ry="9" fill="#b09a78"/>
+    <ellipse cx="183" cy="568" rx="17" ry="9" fill="#b09a78"/>
+  </g>
+  <path d="M120 60 Q150 34 180 60 Q150 52 120 60 Z" fill="#2f2b25"/>
+</svg>

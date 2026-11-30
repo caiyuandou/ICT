@@ -6,6 +6,10 @@ const EMPTY = {
   items: [],
   candidates: [],
   favorites: [],
+  products: [],
+  cart: [],
+  profile: null,
+  tryonTasks: [],
   meta: {},
 };
 
@@ -21,9 +25,10 @@ export function createStore(file) {
       console.error('[store] 数据文件损坏，已使用空数据启动：', err.message);
     }
   }
-  for (const key of ['items', 'candidates', 'favorites']) {
+  for (const key of ['items', 'candidates', 'favorites', 'products', 'cart', 'tryonTasks']) {
     if (!Array.isArray(data[key])) data[key] = [];
   }
+  if (!data.profile || typeof data.profile !== 'object') data.profile = null;
   if (!data.meta || typeof data.meta !== 'object') data.meta = {};
 
   let pending = null;

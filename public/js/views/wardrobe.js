@@ -33,6 +33,9 @@ function paint(root) {
     <button class="btn btn--primary btn--block" type="button" data-action="upload">
       ${icon('plus', 16)} 上传一件衣物
     </button>
+    <a class="btn btn--ghost btn--block" href="#/cart">${icon('bag', 16)} 购物车${
+      state.cart.length ? ` · ${state.cart.length} 件` : ''
+    }</a>
     <input type="file" accept="image/*" id="wardrobe-file" hidden />
     <div class="segmented">
       ${TABS.map(
@@ -161,6 +164,11 @@ function itemCard(item) {
         item.colors && item.colors.length ? ` · ${escapeHtml(item.colors.join(' / '))}` : ''
       }</p>
       <span class="code">${escapeHtml(item.id)}</span>
+      ${
+        item.product
+          ? `<a class="item-buy" href="${escapeHtml(item.product.buyUrl)}" target="_blank" rel="noopener noreferrer">同款 ¥${Number(item.product.price) || 0}</a>`
+          : ''
+      }
     </div>
   </article>`;
 }
@@ -251,7 +259,7 @@ function favoritesHtml() {
 
 async function addItem(file, root) {
   try {
-    showBusy('正在识别衣物…');
+    showBusy('正在去背景并识别衣物…');
     let draft;
     try {
       draft = await photoToItemDraft(file);

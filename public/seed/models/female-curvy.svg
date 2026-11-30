@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 640" role="img" aria-label="女性丰满体型示意">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f3ea"/><stop offset="1" stop-color="#e7e1d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="640" fill="url(#bg)"/>
+  <ellipse cx="150" cy="596" rx="74" ry="15" fill="#2b261c" opacity="0.12"/>
+  <path d="M110 74 Q112 128 120 172 L134 172 Q126 126 128 82 Z" fill="#2f2b25"/>
+    <path d="M190 74 Q188 128 180 172 L166 172 Q174 126 172 82 Z" fill="#2f2b25"/>
+  <g stroke="#6f6858" stroke-width="2" stroke-linejoin="round">
+    <circle cx="150" cy="88" r="37" fill="#dcc6a8"/>
+    <path d="M136 126 h28 v22 h-28 Z" fill="#c4ab89"/>
+    <path d="M109 150 L191 150 L185 250 L195 330 L105 330 L115 250 Z" fill="#dcc6a8"/>
+    <path d="M109 154 L100 162 L106 306 L115 306 L115 250 Z" fill="#c4ab89"/>
+    <path d="M191 154 L200 162 L194 306 L185 306 L185 250 Z" fill="#c4ab89"/>
+    <path d="M105 330 L142 330 L140 560 L111 560 Z" fill="#dcc6a8"/>
+    <path d="M195 330 L158 330 L160 560 L189 560 Z" fill="#dcc6a8"/>
+    <ellipse cx="109" cy="568" rx="17" ry="9" fill="#c4ab89"/>
+    <ellipse cx="191" cy="568" rx="17" ry="9" fill="#c4ab89"/>
+  </g>
+  <path d="M120 60 Q150 34 180 60 Q150 52 120 60 Z" fill="#2f2b25"/>
+</svg>

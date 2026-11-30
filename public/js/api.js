@@ -30,6 +30,7 @@ export const api = {
   uploadImage: (dataUrl) => request('/api/uploads', { method: 'POST', body: { dataUrl } }),
   recognize: (imageUrl, palette) =>
     request('/api/recognize', { method: 'POST', body: { imageUrl, palette } }),
+  matchProduct: (payload) => request('/api/products/match', { method: 'POST', body: payload }),
   saveItem: (payload) => request('/api/wardrobe', { method: 'POST', body: payload }),
   deleteItem: (id) => request(`/api/wardrobe/${encodeURIComponent(id)}`, { method: 'DELETE' }),
   todayOutfits: (payload) => request('/api/outfits/today', { method: 'POST', body: payload }),
@@ -42,4 +43,17 @@ export const api = {
   addFavorite: (payload) => request('/api/favorites', { method: 'POST', body: payload }),
   deleteFavorite: (id) =>
     request(`/api/favorites/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  recommendProducts: (payload) =>
+    request('/api/products/recommend', { method: 'POST', body: payload }),
+  getCart: () => request('/api/cart'),
+  addCart: (payload) => request('/api/cart', { method: 'POST', body: payload }),
+  updateCart: (id, payload) =>
+    request(`/api/cart/${encodeURIComponent(id)}`, { method: 'PATCH', body: payload }),
+  removeCart: (id) => request(`/api/cart/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  checkout: () => request('/api/cart/checkout', { method: 'POST' }),
+  getProfile: () => request('/api/profile'),
+  saveProfile: (payload) => request('/api/profile', { method: 'POST', body: payload }),
+  createVirtualTryon: (payload) =>
+    request('/api/virtual-tryon', { method: 'POST', body: payload }),
+  getVirtualTryon: (id) => request(`/api/virtual-tryon/${encodeURIComponent(id)}`),
 };

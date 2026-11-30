@@ -69,7 +69,7 @@ async function main() {
     },
   });
   const candidateId = tryon.candidate.id;
-  cleanup = { candidateId, favoriteId: null, purchasedItemId: null };
+  cleanup = { candidateId, favoriteId: null, purchasedItemId: null, cartItemIds: [] };
   check(candidateId.startsWith('CD-'), `候选商品有唯一编号 ${candidateId}`);
   check(tryon.outfits.length >= 1 && tryon.outfits.length <= 3, `最多 3 套（实际 ${tryon.outfits.length} 套）`);
   check(tryon.demo === true, '未配置模型时搭配标记为演示数据');
@@ -171,6 +171,118 @@ async function main() {
     '候选记录标记为已购入'
   );
   check(boot2.wardrobe.length === boot0.wardrobe.length + 1, '衣橱数量 +1');
+
+  console.log('\n[10] 更多搭配：按外套推荐可购买商品');
+  const rec = await request('/api/products/recommend', {
+    method: 'POST',
+    body: { anchor: { category: 'outer', colors: ['米色'] }, limit: 6 },
+  });
+  check(Array.isArray(rec.products) && rec.products.length >= 3, `推荐至少 3 件商品（实际 ${rec.products?.length} 件）`);
+  check(rec.products.every((product) => product.id.startsWith('P-')), '商品编号以 P- 开头');
+  check(
+    rec.products.every((product) => product.imageUrl && product.price >= 0 && product.buyUrl),
+    '商品带图片、价格与购买链接'
+  );
+  check(rec.products.every((product) => Boolean(product.reason)), '每件商品带推荐理由');
+
+  console.log('\n[11] 加入购物车、改数量、结算、移除');
+  const product = rec.products[rec.products.length - 1];
+  const added = await request('/api/cart', { method: 'POST', body: { productId: product.id } });
+  cleanup.cartItemIds.push(added.item.id);
+  check(added.item.qty >= 1, '商品已加入购物车');
+  const baseQty = added.item.qty;
+  const addedAgain = await request('/api/cart', { method: 'POST', body: { productId: product.id } });
+  check(addedAgain.item.qty === baseQty + 1, '同商品再加一次数量累加');
+  const cart = await request('/api/cart');
+  check(cart.items.length >= 1, '购物车可查询');
+  check(cart.total.count >= 1 && cart.total.amount >= 0, '购物车合计正确');
+  const patched = await request(`/api/cart/${added.item.id}`, {
+    method: 'PATCH',
+    body: { qty: 3 },
+  });
+  check(patched.item.qty === 3, '修改购物车数量生效');
+  const checkout = await request('/api/cart/checkout', { method: 'POST' });
+  check(checkout.buyUrls.length >= 1, '结算返回购买链接');
+  const removed = await request(`/api/cart/${added.item.id}`, { method: 'DELETE' });
+  check(removed.ok === true, '可从购物车移除');
+  cleanup.cartItemIds = cleanup.cartItemIds.filter((id) => id !== added.item.id);
+
+  console.log('\n[12] 虚拟试穿（演示模式）');
+  const profileInfo = await request('/api/profile');
+  check(
+    Array.isArray(profileInfo.models) && profileInfo.models.length === 8,
+    `提供 8 个体型模特（实际 ${profileInfo.models?.length} 个）`
+  );
+  if (profileInfo.tryon?.demo) {
+    const profileSaved = await request('/api/profile', {
+      method: 'POST',
+      body: { gender: 'female', heightCm: 168, weightKg: 55 },
+    });
+    check(Boolean(profileSaved.profile?.bmi), '保存身高体重后计算 BMI');
+    check(
+      typeof profileSaved.profile?.modelImageUrl === 'string' &&
+        profileSaved.profile.modelImageUrl.startsWith('/seed/models/'),
+      '匹配到体型模特图'
+    );
+    const sampleItem = boot1.wardrobe[0];
+    const virtual = await request('/api/virtual-tryon', {
+      method: 'POST',
+      body: {
+        garmentImageUrl: sampleItem.imageUrl,
+        garmentCategory: sampleItem.category,
+        garmentName: sampleItem.name,
+        garmentColors: sampleItem.colors,
+      },
+    });
+    check(virtual.task.status === 'succeeded', '演示模式试穿直接完成');
+    check(virtual.task.demo === true, '演示模式试穿标记为演示数据');
+    check(
+      typeof virtual.task.resultUrl === 'string' && virtual.task.resultUrl.startsWith('/uploads/'),
+      '试穿结果图已保存'
+    );
+    const reopenedVirtual = await request(`/api/virtual-tryon/${virtual.task.id}`);
+    check(reopenedVirtual.task.resultUrl === virtual.task.resultUrl, '可再次查询试穿结果');
+  } else {
+    console.log('  skip 已配置真实试衣服务，跳过演示试穿用例');
+  }
+
+  console.log('\n[13] 试搭换一套（shuffle）');
+  const shuffled = await request(`/api/tryon/${candidateId}/feedback`, {
+    method: 'POST',
+    body: { action: 'shuffle' },
+  });
+  check(Array.isArray(shuffled.outfits) && shuffled.outfits.length >= 1, '换一套后仍返回搭配');
+  for (const outfit of shuffled.outfits) {
+    check(outfit.itemIds.includes(candidateId), '换一套后仍包含候选商品');
+    check(outfit.items.length === outfit.itemIds.length, '换一套后对回真实衣物');
+  }
+  const afterShuffle = await request(`/api/tryon/${candidateId}`);
+  check(
+    JSON.stringify(afterShuffle.outfits.map((o) => o.itemIds.join('-')).sort()) ===
+      JSON.stringify(shuffled.outfits.map((o) => o.itemIds.join('-')).sort()),
+    '换一套结果已持久化'
+  );
+
+  console.log('\n[14] 上传识别匹配商品库');
+  const matched = await request('/api/products/match', {
+    method: 'POST',
+    body: { category: 'outer', colors: ['米色'], name: '米色风衣' },
+  });
+  check(Boolean(matched.product?.id), '匹配到商品库同款');
+  check(matched.product?.buyUrl && matched.product?.price >= 0, '同款带价格与购买链接');
+  const linkedItem = await request('/api/wardrobe', {
+    method: 'POST',
+    body: {
+      name: '测试同款衣物',
+      category: 'outer',
+      colors: ['米色'],
+      imageUrl: matched.product.imageUrl,
+      productId: matched.product.id,
+    },
+  });
+  check(linkedItem.item.productId === matched.product.id, '衣橱单品保存了同款编号');
+  check(linkedItem.item.product?.price === matched.product.price, '衣橱单品带回同款价格');
+  await request(`/api/wardrobe/${linkedItem.item.id}`, { method: 'DELETE' });
 }
 
 async function runCleanup() {
@@ -186,6 +298,9 @@ async function runCleanup() {
   if (cleanup.favoriteId) await safe(() => request(`/api/favorites/${cleanup.favoriteId}`, { method: 'DELETE' }));
   if (cleanup.purchasedItemId) {
     await safe(() => request(`/api/wardrobe/${cleanup.purchasedItemId}`, { method: 'DELETE' }));
+  }
+  for (const cartId of cleanup.cartItemIds || []) {
+    await safe(() => request(`/api/cart/${cartId}`, { method: 'DELETE' }));
   }
   if (cleanup.candidateId) {
     await safe(() => request(`/api/candidates/${cleanup.candidateId}`, { method: 'DELETE' }));

@@ -45,6 +45,72 @@ export const SEED_ITEMS = [
   },
 ];
 
+export const SEED_PRODUCTS = [
+  {
+    id: 'P-N7K2M4',
+    name: '法式白衬衫',
+    category: 'top',
+    colors: ['白色'],
+    file: 'white-shirt.svg',
+    price: 129,
+    shop: '示例衣橱旗舰店',
+  },
+  {
+    id: 'P-Q3W8R5',
+    name: '灰色薄针织衫',
+    category: 'top',
+    colors: ['灰色'],
+    file: 'gray-knit.svg',
+    price: 179,
+    shop: '示例衣橱旗舰店',
+  },
+  {
+    id: 'P-J6Y1D9',
+    name: '黑色直筒长裤',
+    category: 'bottom',
+    colors: ['黑色'],
+    file: 'black-trousers.svg',
+    price: 199,
+    shop: '示例衣橱旗舰店',
+  },
+  {
+    id: 'P-V4C7B2',
+    name: '蓝色直筒牛仔裤',
+    category: 'bottom',
+    colors: ['蓝色'],
+    file: 'blue-jeans.svg',
+    price: 229,
+    shop: '示例衣橱旗舰店',
+  },
+  {
+    id: 'P-H8L5S3',
+    name: '白色低帮板鞋',
+    category: 'shoes',
+    colors: ['白色'],
+    file: 'white-sneakers.svg',
+    price: 269,
+    shop: '示例衣橱旗舰店',
+  },
+  {
+    id: 'P-M2F9T6',
+    name: '米色长款风衣',
+    category: 'outer',
+    colors: ['米色'],
+    file: 'beige-coat.svg',
+    price: 399,
+    shop: '示例衣橱旗舰店',
+  },
+  {
+    id: 'P-T5A3G8',
+    name: '卡其百褶半裙',
+    category: 'bottom',
+    colors: ['卡其色'],
+    file: 'pleated-skirt.svg',
+    price: 189,
+    shop: '示例衣橱旗舰店',
+  },
+];
+
 const FONT = 'PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif';
 
 function frame(bg1, bg2, label, body) {
@@ -156,12 +222,41 @@ const whiteSneakers = frame(
   <circle cx="284" cy="420" r="3" fill="#b9b2a2"/>`
 );
 
+const beigeCoat = frame(
+  '#f3efe4',
+  '#e6dfd0',
+  '米色长款风衣示例商品图',
+  `  <path d="M188 150 L240 132 L292 150 L344 208 L330 470 Q240 500 150 470 L136 208 Z" fill="#d9c8a8" stroke="#bca87f" stroke-width="3"/>
+  <path d="M188 150 L136 208 L108 372 L162 394 L188 288 Z" fill="#d4c2a1" stroke="#bca87f" stroke-width="3"/>
+  <path d="M292 150 L344 208 L372 372 L318 394 L292 288 Z" fill="#d4c2a1" stroke="#bca87f" stroke-width="3"/>
+  <path d="M214 146 L240 188 L266 146 L240 160 Z" fill="#efe6d2" stroke="#bca87f" stroke-width="2.5"/>
+  <path d="M240 188 L240 452" stroke="#bfae87" stroke-width="2.5"/>
+  <path d="M214 220 L266 220 M214 268 L266 268" stroke="#c9b892" stroke-width="2" stroke-dasharray="5 6"/>
+  <path d="M188 150 L240 132 L292 150" fill="none" stroke="#bca87f" stroke-width="3"/>`
+);
+
+const pleatedSkirt = frame(
+  '#f2efe6',
+  '#e2dbcc',
+  '卡其百褶半裙示例商品图',
+  `  <path d="M182 214 L298 214 L336 474 L144 474 Z" fill="#c6a87d" stroke="#a98d61" stroke-width="3"/>
+  <path d="M182 214 L298 214 L306 246 L174 246 Z" fill="#b99a6c"/>
+  <path d="M182 214 L298 214" stroke="#a98d61" stroke-width="3"/>
+  <g stroke="#b39468" stroke-width="2" opacity="0.85">
+    <path d="M196 246 L170 472"/><path d="M220 246 L206 472"/><path d="M244 246 L244 472"/>
+    <path d="M268 246 L282 472"/><path d="M292 246 L318 472"/>
+  </g>
+  <path d="M182 214 Q240 240 298 214" fill="none" stroke="#a98d61" stroke-width="2.5"/>`
+);
+
 const ART = {
   'white-shirt.svg': whiteShirt,
   'gray-knit.svg': grayKnit,
   'black-trousers.svg': blackTrousers,
   'blue-jeans.svg': blueJeans,
   'white-sneakers.svg': whiteSneakers,
+  'beige-coat.svg': beigeCoat,
+  'pleated-skirt.svg': pleatedSkirt,
 };
 
 export function ensureSeedImages(publicDir) {
@@ -170,6 +265,62 @@ export function ensureSeedImages(publicDir) {
   for (const [file, svg] of Object.entries(ART)) {
     const target = path.join(dir, file);
     if (!fs.existsSync(target)) fs.writeFileSync(target, svg, 'utf8');
+  }
+  ensureModelImages(publicDir);
+}
+
+const BUILD_LABELS = { slim: '偏瘦', standard: '标准', athletic: '健壮', curvy: '丰满' };
+
+function modelSvg({ gender, build }) {
+  const b =
+    {
+      slim: { s: 33, w: 21, h: 28, a: 7 },
+      standard: { s: 39, w: 27, h: 35, a: 8 },
+      athletic: { s: 45, w: 30, h: 37, a: 10 },
+      curvy: { s: 41, w: 35, h: 45, a: 9 },
+    }[build] || { s: 39, w: 27, h: 35, a: 8 };
+  const skin = gender === 'male' ? '#c7b291' : '#dcc6a8';
+  const shade = gender === 'male' ? '#b09a78' : '#c4ab89';
+  const hair = '#2f2b25';
+  const cx = 150;
+  const topHair =
+    gender === 'female'
+      ? `<path d="M110 74 Q112 128 120 172 L134 172 Q126 126 128 82 Z" fill="${hair}"/>
+    <path d="M190 74 Q188 128 180 172 L166 172 Q174 126 172 82 Z" fill="${hair}"/>`
+      : '';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 640" role="img" aria-label="${
+    gender === 'male' ? '男性' : '女性'
+  }${BUILD_LABELS[build] || '标准'}体型示意">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f7f3ea"/><stop offset="1" stop-color="#e7e1d4"/>
+    </linearGradient>
+  </defs>
+  <rect width="300" height="640" fill="url(#bg)"/>
+  <ellipse cx="150" cy="596" rx="74" ry="15" fill="#2b261c" opacity="0.12"/>
+  ${topHair}
+  <g stroke="#6f6858" stroke-width="2" stroke-linejoin="round">
+    <circle cx="150" cy="88" r="37" fill="${skin}"/>
+    <path d="M136 126 h28 v22 h-28 Z" fill="${shade}"/>
+    <path d="M${cx - b.s} 150 L${cx + b.s} 150 L${cx + b.w} 250 L${cx + b.h} 330 L${cx - b.h} 330 L${cx - b.w} 250 Z" fill="${skin}"/>
+    <path d="M${cx - b.s} 154 L${cx - b.s - b.a} 162 L${cx - b.w - b.a} 306 L${cx - b.w} 306 L${cx - b.w} 250 Z" fill="${shade}"/>
+    <path d="M${cx + b.s} 154 L${cx + b.s + b.a} 162 L${cx + b.w + b.a} 306 L${cx + b.w} 306 L${cx + b.w} 250 Z" fill="${shade}"/>
+    <path d="M${cx - b.h} 330 L${cx - 8} 330 L${cx - 10} 560 L${cx - b.h + 6} 560 Z" fill="${skin}"/>
+    <path d="M${cx + b.h} 330 L${cx + 8} 330 L${cx + 10} 560 L${cx + b.h - 6} 560 Z" fill="${skin}"/>
+    <ellipse cx="${cx - b.h + 4}" cy="568" rx="17" ry="9" fill="${shade}"/>
+    <ellipse cx="${cx + b.h - 4}" cy="568" rx="17" ry="9" fill="${shade}"/>
+  </g>
+  <path d="M120 60 Q150 34 180 60 Q150 52 120 60 Z" fill="${hair}"/>
+</svg>`;
+}
+
+export function ensureModelImages(publicDir) {
+  const dir = path.join(publicDir, 'seed', 'models');
+  fs.mkdirSync(dir, { recursive: true });
+  for (const gender of ['female', 'male']) {
+    for (const build of Object.keys(BUILD_LABELS)) {
+      fs.writeFileSync(path.join(dir, `${gender}-${build}.svg`), modelSvg({ gender, build }), 'utf8');
+    }
   }
 }
 
@@ -196,5 +347,23 @@ export function seedWardrobe(db, publicDir) {
   }));
   db.data.items = items;
   db.data.meta.seededAt = now;
+  db.saveNow();
+}
+export function seedProducts(db, publicDir) {
+  ensureSeedImages(publicDir);
+  if (db.data.products.length > 0) return;
+  const now = new Date().toISOString();
+  db.data.products = SEED_PRODUCTS.map((seed) => ({
+    id: seed.id,
+    name: seed.name,
+    category: seed.category,
+    colors: seed.colors,
+    imageUrl: `/seed/${seed.file}`,
+    price: seed.price,
+    currency: 'CNY',
+    shop: seed.shop,
+    buyUrl: `https://example.com/item/${seed.id}`,
+    createdAt: now,
+  }));
   db.saveNow();
 }

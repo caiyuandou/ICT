@@ -4,6 +4,8 @@ import { renderHome } from './views/home.js';
 import { renderToday } from './views/today.js';
 import { renderTryon } from './views/tryon.js';
 import { renderWardrobe } from './views/wardrobe.js';
+import { renderCart } from './views/cart.js';
+import { renderVirtualTryon } from './views/virtualtryon.js';
 
 const TABS = [
   { key: 'home', label: '首页', icon: 'home' },
@@ -17,6 +19,8 @@ const VIEWS = {
   today: renderToday,
   tryon: renderTryon,
   wardrobe: renderWardrobe,
+  cart: renderCart,
+  vtryon: renderVirtualTryon,
 };
 
 function currentRoute() {

@@ -8,6 +8,7 @@ export const state = {
   wardrobe: [],
   candidates: [],
   favorites: [],
+  cart: [],
   ai: { configured: false, model: '', visionModel: '' },
   demoMode: true,
   today: {
@@ -28,6 +29,7 @@ export async function refresh() {
   state.wardrobe = Array.isArray(data.wardrobe) ? data.wardrobe : [];
   state.candidates = Array.isArray(data.candidates) ? data.candidates : [];
   state.favorites = Array.isArray(data.favorites) ? data.favorites : [];
+  state.cart = Array.isArray(data.cart) ? data.cart : [];
   state.ai = data.ai || { configured: false, model: '', visionModel: '' };
   state.demoMode = Boolean(data.demoMode);
   state.ready = true;

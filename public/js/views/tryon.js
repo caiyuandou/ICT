@@ -10,6 +10,7 @@ import {
   missingNotice,
   openDislikeSheet,
   openItemEditor,
+  openMoreSheet,
   outfitCard,
   photoToItemDraft,
   sameItemSet,
@@ -54,6 +55,14 @@ export async function renderTryon(root) {
     const action = actionButton.dataset.action;
     if (action === 'purchase') {
       purchaseCandidate(root, state.tryon.result?.candidate.id);
+      return;
+    }
+    if (action === 'more') {
+      openMore();
+      return;
+    }
+    if (action === 'shuffle') {
+      shuffleOutfit(root);
       return;
     }
     const card = actionButton.closest('.outfit-card');
@@ -140,7 +149,10 @@ function renderBody(root) {
     })}
     <div class="result-head">
       <h2>${result.outfits.length ? `和衣橱搭出 ${result.outfits.length} 套` : '暂时搭不出整套'}</h2>
-      <div class="result-meta">${demoBadge(result.demo)}</div>
+      <div class="result-meta">
+        ${demoBadge(result.demo)}
+        <button class="btn btn--ghost btn--sm" type="button" data-action="shuffle">${icon('refresh', 13)} 换一套</button>
+      </div>
     </div>
     ${
       result.demoReason
@@ -155,6 +167,7 @@ function renderBody(root) {
     ${missingNotice(result.missing)}
     ${excludedRow(excludedItems)}
     ${cards ? `<div class="outfit-list">${cards}</div>` : emptyState()}
+    <button class="btn btn--dark btn--block" type="button" data-action="more">${icon('sparkle', 14)} 更多搭配 · 看看能买什么</button>
     ${pending.length ? candidateRail(pending, candidate.id) : ''}
     <button class="upload-card" type="button" data-action="pick">
       <span class="upload-card-icon">${icon('camera', 24)}</span>
@@ -178,7 +191,7 @@ function emptyState() {
 
 async function startTryon(file, root) {
   try {
-    showBusy('正在识别商品…');
+    showBusy('正在去背景并识别商品…');
     let draft;
     try {
       draft = await photoToItemDraft(file);
@@ -189,6 +202,7 @@ async function startTryon(file, root) {
     const payload = await openItemEditor({
       imageUrl: draft.imageUrl,
       suggestion: draft.suggestion,
+      matched: draft.matched,
       eyebrow: '买前试搭',
       title: '这件想买的，先搭一下',
       submitLabel: '看看能搭什么',
@@ -312,5 +326,45 @@ async function restoreItem(itemId, root) {
     toast(err.message);
   } finally {
     hideBusy();
+  }
+}
+async function shuffleOutfit(root) {
+  const candidate = state.tryon.result?.candidate;
+  if (!candidate) return;
+  showBusy('正在换一套…');
+  try {
+    const data = await api.tryonFeedback(candidate.id, { action: 'shuffle' });
+    state.tryon.result = data;
+    renderBody(root);
+    toast('换了一套');
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    hideBusy();
+  }
+}
+
+async function openMore() {
+  const candidate = state.tryon.result?.candidate;
+  if (!candidate) {
+    toast('先上传一件想买的商品');
+    return;
+  }
+  showBusy('正在找更多搭配…');
+  try {
+    const data = await api.recommendProducts({
+      anchor: {
+        id: candidate.id,
+        name: candidate.name,
+        category: candidate.category,
+        colors: candidate.colors || [],
+      },
+      limit: 6,
+    });
+    hideBusy();
+    await openMoreSheet({ products: data.products || [], anchorLabel: candidate.name });
+  } catch (err) {
+    hideBusy();
+    toast(err.message);
   }
 }

@@ -1,5 +1,7 @@
 import { api } from './api.js';
 import { prepareImage } from './image.js';
+import { cutoutImage } from './cutout.js';
+import { refresh } from './store.js';
 import { icon, escapeHtml, openSheet, toast } from './ui.js';
 
 export const CATEGORIES = [
@@ -59,26 +61,42 @@ export function itemMini(item, { role = null, showSeed = true } = {}) {
   </figure>`;
 }
 
-export function outfitCard(outfit, { index, candidateId = null, candidateOwned = false, demo = false, favorited = false }) {
-  const minis = outfit.items
-    .map((item) =>
-      itemMini(item, {
-        role: candidateId
-          ? item.id === candidateId
-            ? candidateOwned
-              ? 'owned'
-              : 'want'
-            : 'own'
-          : null,
-      })
+export function outfitBoard(outfit, { candidateId = null, candidateOwned = false } = {}) {
+  const groups = {};
+  for (const item of outfit.items || []) {
+    const slot = ['outer', 'top', 'bottom', 'shoes'].includes(item.category)
+      ? item.category
+      : 'other';
+    if (!groups[slot]) groups[slot] = item;
+  }
+  const piece = (item, slot) => {
+    if (!item) return '';
+    const want = candidateId && item.id === candidateId;
+    return `<figure class="board-piece board-piece--${slot}">
+      <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />
+      <span class="board-tag">${escapeHtml(item.categoryLabel || categoryLabelOf(item.category))}</span>
+      ${want ? `<span class="board-want">${candidateOwned ? '已购入' : '想买的'}</span>` : ''}
+    </figure>`;
+  };
+  const pieces = ['outer', 'top', 'bottom', 'shoes', 'other']
+    .map((slot) => piece(groups[slot], slot))
+    .join('');
+  const legend = (outfit.items || [])
+    .map(
+      (item) =>
+        `<span class="board-legend-item">${escapeHtml(item.name)}<em class="mono">${escapeHtml(item.id)}</em></span>`
     )
     .join('');
+  return `<div class="outfit-board">${pieces}</div><div class="board-legend">${legend}</div>`;
+}
+
+export function outfitCard(outfit, { index, candidateId = null, candidateOwned = false, demo = false, favorited = false }) {
   return `<article class="outfit-card" data-outfit-id="${escapeHtml(outfit.id)}">
     <div class="outfit-head">
       <span class="outfit-index">搭配 ${String(index + 1).padStart(2, '0')}</span>
       ${demo ? demoBadge(true) : ''}
     </div>
-    <div class="outfit-strip">${minis}</div>
+    ${outfitBoard(outfit, { candidateId, candidateOwned })}
     <p class="outfit-reason">${escapeHtml(outfit.reason)}</p>
     <div class="outfit-actions">
       <button class="btn ${favorited ? 'btn--soft' : 'btn--primary'}" type="button" data-action="love" ${favorited ? 'data-done="1"' : ''}>${favorited ? '已收藏' : '愿意穿'}</button>
@@ -137,7 +155,12 @@ export function candidateRail(candidates, activeId) {
 }
 
 export async function photoToItemDraft(file) {
-  const prepared = await prepareImage(file);
+  let prepared;
+  try {
+    prepared = await cutoutImage(file);
+  } catch {
+    prepared = await prepareImage(file);
+  }
   const uploaded = await api.uploadImage(prepared.dataUrl);
   let suggestion;
   try {
@@ -151,7 +174,18 @@ export async function photoToItemDraft(file) {
       demoReason: err.message,
     };
   }
-  return { imageUrl: uploaded.url, suggestion };
+  let matched = null;
+  try {
+    const result = await api.matchProduct({
+      name: suggestion?.name,
+      category: suggestion?.category,
+      colors: suggestion?.colors,
+    });
+    matched = result?.product || null;
+  } catch {
+    matched = null;
+  }
+  return { imageUrl: uploaded.url, suggestion, matched };
 }
 
 function normalizeColor(value) {
@@ -173,8 +207,10 @@ export function openItemEditor({
   title = '确认这件单品',
   submitLabel = '保存',
   demoNote = '',
+  matched = null,
 }) {
   return new Promise((resolve) => {
+    let currentImageUrl = imageUrl;
     const demo = Boolean(suggestion.demo) || Boolean(suggestion.aiError);
     const suggestedColors = (Array.isArray(suggestion.colors) ? suggestion.colors : [])
       .map(normalizeColor)
@@ -221,12 +257,33 @@ export function openItemEditor({
           <button class="sheet-close" type="button" data-sheet-close aria-label="关闭">${icon('close', 18)}</button>
         </div>
         <div class="editor-head">
-          <div class="editor-photo"><img src="${escapeHtml(imageUrl)}" alt="待确认的单品照片" /></div>
+          <div class="editor-photo"><img src="${escapeHtml(currentImageUrl)}" alt="待确认的单品照片" /></div>
           <div class="editor-copy">
             ${demo ? '<span class="badge badge--demo">演示建议</span>' : '<span class="badge badge--ai">AI 识别</span>'}
             <p>照片会按原图保存，搭配结果也按这件单品回显。</p>
           </div>
         </div>
+        ${
+          matched
+            ? `<div class="match-card">
+                <img src="${escapeHtml(matched.imageUrl)}" alt="${escapeHtml(matched.name)}" />
+                <div class="match-body">
+                  <span class="badge badge--seed">商品库同款</span>
+                  <strong>${escapeHtml(matched.name)}</strong>
+                  <p>¥${Number(matched.price) || 0} · ${escapeHtml(matched.shop || '示例商品')}</p>
+                  <div class="match-actions">
+                    <button class="btn btn--ghost btn--tiny" type="button" data-use-match-image>用商品白底图</button>
+                    ${
+                      matched.buyUrl
+                        ? `<a class="btn btn--ghost btn--tiny" href="${escapeHtml(matched.buyUrl)}" target="_blank" rel="noopener noreferrer">看链接</a>`
+                        : ''
+                    }
+                    <button class="btn btn--primary btn--tiny" type="button" data-add-match-cart>加入购物车</button>
+                  </div>
+                </div>
+              </div>`
+            : ''
+        }
         <div class="field">
           <label class="field-label" for="item-name">衣物名称</label>
           <input id="item-name" name="name" type="text" maxlength="24" value="${escapeHtml(suggestion.name && suggestion.name !== '新衣物' ? suggestion.name : '')}" placeholder="比如：卡其色外套" autocomplete="off" />
@@ -300,8 +357,42 @@ export function openItemEditor({
       const colors = [...selected];
       const custom = normalizeColor(customInput.value);
       if (custom && !colors.includes(custom) && colors.length < 2) colors.push(custom);
-      finish({ name, category, colors, imageUrl });
+      finish({ name, category, colors, imageUrl: currentImageUrl, productId: matched ? matched.id : null });
     });
+
+    if (matched) {
+      const useButton = sheet.querySelector('[data-use-match-image]');
+      if (useButton) {
+        useButton.addEventListener('click', () => {
+          if (currentImageUrl === matched.imageUrl) return;
+          currentImageUrl = matched.imageUrl;
+          const photo = sheet.querySelector('.editor-photo img');
+          if (photo) photo.src = matched.imageUrl;
+          useButton.textContent = '已用商品图';
+          useButton.disabled = true;
+        });
+      }
+      const cartButton = sheet.querySelector('[data-add-match-cart]');
+      if (cartButton) {
+        cartButton.addEventListener('click', async () => {
+          if (cartButton.dataset.done) {
+            toast('已经加入过购物车了');
+            return;
+          }
+          cartButton.disabled = true;
+          try {
+            await api.addCart({ productId: matched.id });
+            cartButton.dataset.done = '1';
+            cartButton.textContent = '已加入购物车';
+            toast('已加入购物车');
+          } catch (err) {
+            toast(err.message);
+          } finally {
+            cartButton.disabled = false;
+          }
+        });
+      }
+    }
 
     setTimeout(() => nameInput.focus({ preventScroll: true }), 340);
   });
@@ -404,4 +495,98 @@ export function missingNotice(missing) {
   if (!missing?.length) return '';
   const labels = missing.map((entry) => entry.label).join('、');
   return `<div class="notice notice--warn">${icon('info', 15)}<span>还缺「${escapeHtml(labels)}」，补齐后会多出更多组合。</span></div>`;
+}
+export function productCard(product) {
+  const price = Number(product.price) || 0;
+  const colors = Array.isArray(product.colors) ? product.colors : [];
+  return `<article class="product-card" data-product-id="${escapeHtml(product.id)}">
+    <div class="product-media">
+      <img src="${escapeHtml(product.imageUrl)}" alt="${escapeHtml(product.name)}" loading="lazy" />
+      <span class="product-price">¥${price}</span>
+    </div>
+    <div class="product-body">
+      <div class="product-title">
+        <h4>${escapeHtml(product.name)}</h4>
+        <span class="code">${escapeHtml(product.id)}</span>
+      </div>
+      <p class="product-meta">${escapeHtml(product.shop || '示例商品')}${
+        colors.length ? ` · ${escapeHtml(colors.join(' / '))}` : ''
+      }</p>
+      ${product.reason ? `<p class="product-reason">${escapeHtml(product.reason)}</p>` : ''}
+      <div class="product-actions">
+        ${
+          product.buyUrl
+            ? `<a class="btn btn--ghost btn--tiny" href="${escapeHtml(product.buyUrl)}" target="_blank" rel="noopener noreferrer">看链接</a>`
+            : ''
+        }
+        <button class="btn btn--primary btn--tiny" type="button" data-add-cart="${escapeHtml(product.id)}">加入购物车</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+export function openMoreSheet({ products = [], anchorLabel = '' }) {
+  return new Promise((resolve) => {
+    const list = products.length
+      ? `<div class="product-list">${products.map(productCard).join('')}</div>`
+      : `<div class="empty empty--plain">
+          <div class="empty-art">${icon('bag', 24)}</div>
+          <h3>暂时没有更多搭配</h3>
+          <p>商品池里还没找到合适的组合，换个单品再试试。</p>
+        </div>`;
+
+    const { sheet, close } = openSheet(
+      `<div class="sheet-head">
+        <div>
+          <span class="eyebrow">更多搭配</span>
+          <h2>${anchorLabel ? `和「${escapeHtml(anchorLabel)}」能搭的商品` : '可以一起入手的商品'}</h2>
+          <p>点「加入购物车」先收进来，点「看链接」去商品页。</p>
+        </div>
+        <button class="sheet-close" type="button" data-sheet-close aria-label="关闭">${icon('close', 18)}</button>
+      </div>
+      ${list}
+      <div class="sheet-actions">
+        <button class="btn btn--ghost" type="button" data-more-cart>查看购物车</button>
+        <button class="btn btn--dark" type="button" data-more-continue>继续看看</button>
+      </div>`,
+      { onClose: () => finish() }
+    );
+
+    let settled = false;
+    function finish() {
+      if (settled) return;
+      settled = true;
+      close();
+      resolve();
+    }
+
+    sheet.querySelectorAll('[data-add-cart]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        if (button.dataset.done) {
+          toast('已经加入过购物车了');
+          return;
+        }
+        button.disabled = true;
+        try {
+          await api.addCart({ productId: button.dataset.addCart });
+          await refresh();
+          button.dataset.done = '1';
+          button.textContent = '已加入';
+          button.classList.remove('btn--primary');
+          button.classList.add('btn--soft');
+          toast('已加入购物车');
+        } catch (err) {
+          toast(err.message);
+        } finally {
+          button.disabled = false;
+        }
+      });
+    });
+
+    sheet.querySelector('[data-more-cart]').addEventListener('click', () => {
+      finish();
+      location.hash = '#/cart';
+    });
+    sheet.querySelector('[data-more-continue]').addEventListener('click', () => close());
+  });
 }

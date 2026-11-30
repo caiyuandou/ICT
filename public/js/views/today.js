@@ -131,7 +131,7 @@ function renderResult() {
       <h2>${heading}</h2>
       <div class="result-meta">
         ${demoBadge(result.demo)}
-        <button class="btn btn--ghost btn--sm" type="button" data-action="refresh">${icon('refresh', 13)} 重新搭配</button>
+        <button class="btn btn--ghost btn--sm" type="button" data-action="refresh">${icon('refresh', 13)} 换一套</button>
       </div>
     </div>
     ${result.demoReason ? `<div class="notice">${icon('info', 15)}<span>${escapeHtml(result.demoReason)}</span></div>` : ''}
