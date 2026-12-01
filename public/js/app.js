@@ -5,7 +5,10 @@ import { renderToday } from './views/today.js';
 import { renderTryon } from './views/tryon.js';
 import { renderWardrobe } from './views/wardrobe.js';
 import { renderCart } from './views/cart.js';
+import { renderCatalog } from './views/catalog.js';
 import { renderVirtualTryon } from './views/virtualtryon.js';
+import { renderStudio3d } from './views/studio3d.js';
+import { renderCinema } from './views/cinema.js';
 
 const TABS = [
   { key: 'home', label: '首页', icon: 'home' },
@@ -20,7 +23,10 @@ const VIEWS = {
   tryon: renderTryon,
   wardrobe: renderWardrobe,
   cart: renderCart,
+  catalog: renderCatalog,
   vtryon: renderVirtualTryon,
+  studio3d: renderStudio3d,
+  cinema: renderCinema,
 };
 
 function currentRoute() {
@@ -42,17 +48,25 @@ function renderTabbar(active) {
 }
 
 let renderToken = 0;
+let disposeView = null;
 
 async function render() {
   const route = currentRoute();
   const token = ++renderToken;
+  disposeView?.();
+  disposeView = null;
   renderTabbar(route);
   const root = document.getElementById('app');
   if (!root) return;
+  root.classList.toggle('app--studio3d', route === 'studio3d' || route === 'cinema');
   root.innerHTML = '';
   window.scrollTo(0, 0);
   try {
-    await VIEWS[route](root, { navigate: (next) => (location.hash = `#/${next}`) });
+    const dispose = await VIEWS[route](root, { navigate: (next) => (location.hash = `#/${next}`) });
+    if (typeof dispose === 'function') {
+      if (token === renderToken) disposeView = dispose;
+      else dispose();
+    }
   } catch (err) {
     if (token !== renderToken) return;
     const node = document.getElementById('app');

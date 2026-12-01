@@ -33,6 +33,7 @@ function paint(root) {
     <button class="btn btn--primary btn--block" type="button" data-action="upload">
       ${icon('plus', 16)} 上传一件衣物
     </button>
+    <a class="btn btn--ghost btn--block" href="#/catalog">从成衣库选衣服 ${icon('arrow', 16)}</a>
     <a class="btn btn--ghost btn--block" href="#/cart">${icon('bag', 16)} 购物车${
       state.cart.length ? ` · ${state.cart.length} 件` : ''
     }</a>

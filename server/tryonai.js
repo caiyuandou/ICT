@@ -3,7 +3,7 @@ import { config } from './config.js';
 
 const host = 'aidge.cn-beijing.aliyuncs.com';
 const algorithm = 'ACS3-HMAC-SHA256';
-const clothTypes = { top: 'tops', bottom: 'bottoms', outer: 'outwear' };
+const clothTypes = { top: 'tops', bottom: 'bottoms', outer: 'outwear', shoes: 'shoes' };
 
 export function missingConfig() {
   return [

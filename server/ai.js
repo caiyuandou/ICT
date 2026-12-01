@@ -119,7 +119,7 @@ export async function recognizeClothing({ dataUrl }) {
   return normalizeSuggestion(extractJson(content));
 }
 
-export async function suggestOutfits({ wardrobe, candidate, occasion, note, excludedItemIds }) {
+export async function suggestOutfits({ wardrobe, candidate, occasion, note, excludedItemIds, weather }) {
   const catalog = wardrobe.map((item) => ({
     id: item.id,
     name: item.name,
@@ -132,6 +132,10 @@ export async function suggestOutfits({ wardrobe, candidate, occasion, note, excl
     `场合：${occasion || '未指定'}`,
     `用户偏好：${note || '无'}`,
   ];
+  if (weather) {
+    lines.push('今日天气：' + weather.condition + '，体感 ' + weather.apparent + '°C，' +
+      weather.min + '–' + weather.max + '°C。' + weather.advice);
+  }
   if (candidate) {
     lines.push(
       `候选商品（每一套都必须包含它）：${JSON.stringify({

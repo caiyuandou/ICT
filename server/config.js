@@ -18,6 +18,7 @@ export const config = {
     visionModel,
   },
   aiConfigured: Boolean(baseUrl && apiKey),
+  weatherApiKey: String(process.env.OPEN_METEO_API_KEY || '').trim(),
   tryon: {
     accessKeyId: String(process.env.AIDGE_ACCESS_KEY_ID || '').trim(),
     accessKeySecret: String(process.env.AIDGE_ACCESS_KEY_SECRET || '').trim(),

@@ -7,7 +7,7 @@
 - **今天用自己已有的衣服怎么穿？** →「今天怎么穿」
 - **看中一件新衣服，它能和衣柜里哪些衣服搭起来？** →「买前试搭」
 
-项目零第三方依赖，使用 Node.js 原生 `http` 模块实现服务端，前端为原生 HTML/CSS/JS，克隆后即可直接运行。
+服务端使用 Node.js 原生 `http` 模块，前端使用原生 HTML/CSS/JS。3D 试衣间使用随项目提供的 Three.js，克隆后即可直接运行。
 
 - 仓库（GitHub）：<https://github.com/caiyuandou/ICT>
 - 仓库（GitCode）：<https://gitcode.com/m0_74699632/ICT>
@@ -18,11 +18,14 @@
 ## 功能
 
 - **我的衣橱**：上传单件衣物照片，AI 建议名称 / 类别 / 主色，可修改后保存；按上装、下装、外套、鞋子分类展示真实照片，每件衣物带唯一编号。
-- **今天怎么穿**：选择场合（上课 / 通勤 / 聚会 / 约会 / 运动），可补充一句偏好，从衣橱里推荐最多 3 套搭配，每套含单品原图和一句理由。
+- **今天怎么穿**：选择城市查看体感、日温区间、降水概率和穿搭建议。搭配会同时参考天气、场合和偏好，从衣橱推荐最多 3 套。
 - **买前试搭（核心）**：上传想买的商品图，与衣橱里的衣物组合出最多 3 套；候选商品标「想买」、已有衣物标「已有」；候选商品单独保存，只有点「已购入」才进入衣橱。
 - **搭配反馈**：可以「愿意穿」（收藏）或「不太喜欢」并勾选不想穿的单品；换一套时会保留想买的候选商品、避开刚否决的单品。
 - **真实对回**：每件衣物都有唯一编号，后端会校验模型返回的编号，页面按编号回显真实照片，不会编造不存在的单品。
-- **虚拟试穿**：按身高体重匹配模特，上传自己的衣服，由阿里云 Aidge 生成真实上身图；未配置时展示内置样片。
+- **成衣库**：内置 24 件服装和鞋子、4 款耳饰。可按款式、颜色、材质搜索，直接加入衣橱，或去试衣间预览。图像和商品元数据均随项目提供。
+- **3D 试衣间**：用 WebGL 在浏览器里实时绘制人体、服装和耳饰。可以旋转、缩放、切换上装和丹宁颜色，比较两套灯光下的衣料和耳饰。
+- **真人 3D 渲染**：Blender Cycles 使用本机 GPU 从扫描模型渲染全身、脸部近景和背面，可切换棚拍和日光。[本地渲染配置](docs/cinema-rendering.md)
+- **照片试穿**：可用 6 套内置上身样片，或按身高体重选模特、上传本人照片和衣服，用阿里云 Aidge 生成上身图。耳饰可在照片上预览。
 - **更多搭配与购物车**：按配色/品类推荐商品，支持加购与结算链接。
 
 ## 快速开始
@@ -65,7 +68,7 @@ cd ICT
 npm start
 ```
 
-> 无需 `npm install`，项目没有任何第三方依赖。
+> 运行所需文件随项目提供，可直接跳过 `npm install`。
 
 启动成功后终端会显示：
 
@@ -156,11 +159,12 @@ scripts/
 | 方法 | 路径 | 说明 |
 | --- | --- | --- |
 | GET | `/api/bootstrap` | 衣橱、候选、收藏、模型状态 |
+| GET | `/api/weather` | 内置城市当日预报和穿搭建议 |
 | POST | `/api/uploads` | `{ dataUrl }` 保存图片，返回 `{ url }` |
 | POST | `/api/recognize` | `{ imageUrl, palette }` 识别名称/类别/颜色 |
-| POST | `/api/wardrobe` | `{ imageUrl, name, category, colors }` 保存衣物 |
+| POST | `/api/wardrobe` | `{ imageUrl, name, category, colors }` 保存上传衣物，或 `{ catalogId }` 保存成衣 |
 | DELETE | `/api/wardrobe/:id` | 删除衣物 |
-| POST | `/api/outfits/today` | `{ occasion, note, excludedItemIds, variant }` 今日搭配 |
+| POST | `/api/outfits/today` | `{ occasion, note, excludedItemIds, variant, weatherCity }` 今日搭配 |
 | POST | `/api/tryon` | `{ imageUrl, name, category, colors }` 创建候选并试搭 |
 | GET | `/api/tryon/:id` | 重新打开某次试搭 |
 | POST | `/api/tryon/:id/feedback` | `{ action: love/dislike/restore, ... }` 反馈并重新生成 |
@@ -194,6 +198,17 @@ scripts/
 4. 重启 Node 服务。打开试衣间，匹配模特、上传衣服并选择「试穿这件衣服」。示例模特的两个内置款式直接展示样片。配置缺项可在试衣间或 `/api/profile` 的 `tryon.missing` 中查看。
 
 > 当前线上演示环境已完成上述三项配置，并通过真实试穿验证：`/api/profile` 返回 `tryon.configured = true`、`missing = []`。
+
+## 天气和成衣素材
+
+- 天气使用 Open-Meteo。服务器每次统一请求 16 座公开城市的坐标，缓存 15 分钟。API 暂时不可用时，搭配仍可按场合和偏好生成。非商用演示可使用免费接口，商业环境在后端配置 `OPEN_METEO_API_KEY` 使用商用接口。[Open-Meteo 文档](https://open-meteo.com/en/docs) · [使用条款](https://open-meteo.com/en/terms)
+- 成衣元数据在 `server/catalog.js`，缩略图在 `public/seed/catalog/`，上身样片在 `public/seed/studio/`。生成规格与提示词见[素材记录](docs/catalog-assets.md)。
+
+## 3D 试衣间
+
+从首页打开「3D 试衣间」，或访问 `/#/studio3d`。支持 WebGL 2 的浏览器可直接加载本地 GLB 模型和 Three.js，无需云端密钥。当前场景使用预设成年模特和已拟合的服装，显示预设版型和褶皱。
+
+模型数据来自 CharacterCreator 的 MakeHuman CC0 产物，固定来源和重新打包脚本见[三维资源记录](docs/studio3d-assets.md)。
 
 ## 许可证
 

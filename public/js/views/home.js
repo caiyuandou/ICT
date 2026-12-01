@@ -37,16 +37,29 @@ export function renderHome(root) {
         </div>
         <span class="entry-art">${icon('bag', 88)}</span>
       </a>
-      <a class="entry entry--vtryon" href="#/vtryon">
+      <a class="entry entry--vtryon" href="#/cinema">
         <div class="entry-copy">
           <span class="entry-kicker">先看效果</span>
-          <h2>虚拟试穿</h2>
-          <p>在同一个人身上换款，也可以上传自己的照片试穿。</p>
-          <span class="entry-cta">去试穿 ${icon('sparkle', 14)}</span>
+          <h2>真人 3D 渲染</h2>
+          <p>用真人扫描和路径追踪看皮肤、面料与光影。</p>
+          <span class="entry-cta">查看渲染 ${icon('sparkle', 14)}</span>
         </div>
         <span class="entry-art">${icon('sparkle', 88)}</span>
       </a>
     </section>
+
+    <a class="catalog-entry" href="#/catalog">
+      <div>
+        <h2>逛逛成衣库</h2>
+        <p>挑喜欢的款式，加入衣橱或直接试穿。</p>
+        <span>选衣服和耳饰 ${icon('arrow', 14)}</span>
+      </div>
+      <div class="catalog-entry-photos" aria-hidden="true">
+        <img src="/seed/catalog/gray-knit.jpg" alt="" loading="lazy">
+        <img src="/seed/catalog/blue-jeans.jpg" alt="" loading="lazy">
+        <img src="/seed/catalog/white-sneakers.jpg" alt="" loading="lazy">
+      </div>
+    </a>
 
     <section class="glance">
       <div class="section-head">

@@ -8,7 +8,10 @@ import { createStore } from './store.js';
 import { seedWardrobe, seedProducts, ensureModelImages } from './seed.js';
 import * as ai from './ai.js';
 import { recommendProducts, matchProduct } from './products.js';
+import { catalog, catalogImage, catalogItemForImage, findCatalogItem } from './catalog.js';
+import { getForecasts, weatherCities, weatherFitScore } from './weather.js';
 import * as tryonai from './tryonai.js';
+import { cinemaImage, cinemaJob, cinemaProfile, localCinemaRequest, selectCinemaRender } from './cinema.js';
 import {
   generateOutfits,
   validateModelOutfits,
@@ -96,7 +99,8 @@ function publicItem(item) {
     category: item.category,
     categoryLabel: categoryLabel(item.category),
     colors: Array.isArray(item.colors) ? item.colors : [],
-    imageUrl: item.imageUrl,
+    imageUrl: catalogImage(item.imageUrl),
+    catalogId: item.catalogId || catalogItemForImage(item.imageUrl)?.id || null,
     source: item.source || 'user',
     createdAt: item.createdAt || null,
     productId: item.productId || null,
@@ -123,6 +127,7 @@ function publicFavorite(favorite) {
     itemIds: favorite.itemIds,
     items: (favorite.items || []).map((item) => ({
       ...item,
+      imageUrl: catalogImage(item.imageUrl),
       categoryLabel: item.categoryLabel || categoryLabel(item.category),
     })),
     reason: favorite.reason || '',
@@ -140,7 +145,7 @@ function publicProduct(product) {
     category: product.category,
     categoryLabel: categoryLabel(product.category),
     colors: Array.isArray(product.colors) ? product.colors : [],
-    imageUrl: product.imageUrl,
+    imageUrl: catalogImage(product.imageUrl),
     price: Number(product.price) || 0,
     currency: product.currency || 'CNY',
     shop: product.shop || '',
@@ -185,7 +190,7 @@ const BUILD_LABELS = { slim: '纤细', standard: '中等', athletic: '较宽', c
 const MODEL_BUILDS = ['slim', 'standard', 'athletic', 'curvy'];
 
 const STUDIO_PERSON = '/seed/studio/model.jpg';
-const STUDIO_LOOKS = [
+const ORIGINAL_STUDIO_LOOKS = [
   { id: 'stripe', name: '蓝白条纹衬衫' },
   { id: 'hoodie', name: '森林绿卫衣' },
 ].map(({ id, name }) => ({
@@ -193,6 +198,13 @@ const STUDIO_LOOKS = [
   imageUrl: `/seed/studio/${id}-flat.jpg`,
   resultUrl: `/seed/studio/${id}-look.jpg`,
 }));
+const STUDIO_LOOKS = ORIGINAL_STUDIO_LOOKS.concat(
+  ['white-shirt', 'gray-knit', 'beige-coat', 'black-puffer'].map((id) => {
+    const { name, category, imageUrl } = findCatalogItem(id);
+    return { id, name, category, imageUrl, resultUrl: '/seed/studio/' + id + '-look.jpg' };
+  })
+);
+const studioGarments = new Set(STUDIO_LOOKS.map((look) => look.imageUrl));
 
 function clampNumber(value, min, max) {
   const number = Number(value);
@@ -383,14 +395,15 @@ async function buildRecommendations({
   note,
   excludedItemIds,
   variant = 0,
+  weather = null,
 }) {
-  const rule = generateOutfits({ wardrobe, candidate, excludedItemIds, occasion, note, variant });
+  const rule = generateOutfits({ wardrobe, candidate, excludedItemIds, occasion, note, variant, weather });
   let modelOutfits = [];
   let aiError = null;
 
   if (config.aiConfigured) {
     try {
-      const raw = await ai.suggestOutfits({ wardrobe, candidate, occasion, note, excludedItemIds });
+      const raw = await ai.suggestOutfits({ wardrobe, candidate, occasion, note, excludedItemIds, weather });
       modelOutfits = validateModelOutfits(raw, {
         wardrobe,
         candidate,
@@ -399,6 +412,11 @@ async function buildRecommendations({
         note,
       });
       if (!modelOutfits.length) aiError = '模型返回的搭配没有通过衣物编号校验';
+      if (weather) {
+        const pieces = new Map(wardrobe.map((item) => [item.id, item]));
+        const score = (outfit) => weatherFitScore(outfit.itemIds.map((id) => pieces.get(id)), weather);
+        modelOutfits.sort((a, b) => score(b) - score(a));
+      }
     } catch (err) {
       aiError = err.message;
     }
@@ -456,6 +474,10 @@ function saveFavorite({ itemIds, reason, source, candidateId, demo }) {
 
 const routes = [];
 
+function requireCinemaLocal(req) {
+  if (!localCinemaRequest(req)) throw new HttpError(403, '电影渲染预览在本机使用');
+}
+
 function addRoute(method, pattern, handler) {
   const keys = [];
   const source = pattern
@@ -477,6 +499,8 @@ addRoute('GET', '/api/bootstrap', () => ({
   favorites: db.data.favorites.map(publicFavorite),
   cart: db.data.cart.map(publicCartItem),
   cartCount: db.data.cart.reduce((sum, item) => sum + (Number(item.qty) || 0), 0),
+  catalog: catalog.map((item) => ({ ...item, instantPreview: studioGarments.has(item.imageUrl) })),
+  weatherCities,
   ai: {
     configured: config.aiConfigured,
     model: config.ai.model,
@@ -484,6 +508,40 @@ addRoute('GET', '/api/bootstrap', () => ({
   },
   demoMode: !config.aiConfigured,
 }));
+
+addRoute('GET', '/api/weather', async () => {
+  try {
+    return { forecasts: await getForecasts() };
+  } catch {
+    throw new HttpError(503, '暂时获取不到天气，可按场合继续搭配');
+  }
+});
+
+addRoute('GET', '/api/cinema', ({ req }) => {
+  requireCinemaLocal(req);
+  return cinemaProfile();
+});
+
+addRoute('POST', '/api/cinema/renders', ({ body, req }) => {
+  requireCinemaLocal(req);
+  const result = selectCinemaRender(body.shot, body.lighting, body.earring);
+  if (result.error) throw new HttpError(result.code, result.error);
+  return result;
+});
+
+addRoute('GET', '/api/cinema/renders/:id', ({ params, req }) => {
+  requireCinemaLocal(req);
+  const render = cinemaJob(params.id);
+  if (!render) throw new HttpError(404, '没有找到这次渲染');
+  return { render };
+});
+
+addRoute('GET', '/api/cinema/image/:id', ({ params, req, res }) => {
+  requireCinemaLocal(req);
+  const file = cinemaImage(params.id);
+  if (!file) throw new HttpError(404, '没有找到渲染画面');
+  sendFile(res, file, true);
+});
 
 addRoute('POST', '/api/uploads', ({ body }) => {
   const raw = String(body.dataUrl || '');
@@ -515,13 +573,21 @@ addRoute('POST', '/api/recognize', async ({ body }) => {
 });
 
 addRoute('POST', '/api/wardrobe', ({ body }) => {
-  const name = cleanText(body.name, 24);
-  const category = String(body.category || '');
+  const preset = body.catalogId ? findCatalogItem(String(body.catalogId)) : null;
+  if (body.catalogId && (!preset || !isCategory(preset.category))) {
+    throw new HttpError(400, '请选择成衣库里的服装或鞋子');
+  }
+  if (preset) {
+    const existing = db.data.items.find((item) => catalogImage(item.imageUrl) === preset.imageUrl);
+    if (existing) return { item: publicItem(existing) };
+  }
+  const name = preset?.name || cleanText(body.name, 24);
+  const category = preset?.category || String(body.category || '');
   if (!name) throw new HttpError(400, '请填写衣物名称');
   if (!isCategory(category)) throw new HttpError(400, '请选择衣物类别');
-  const imageUrl = String(body.imageUrl || '');
+  const imageUrl = preset?.imageUrl || String(body.imageUrl || '');
   resolveImageFile(imageUrl);
-  const productId = cleanText(body.productId, 40) || null;
+  const productId = preset ? null : cleanText(body.productId, 40) || null;
   if (productId && !db.data.products.some((entry) => entry.id === productId)) {
     throw new HttpError(400, '没有找到这个商品');
   }
@@ -529,9 +595,10 @@ addRoute('POST', '/api/wardrobe', ({ body }) => {
     id: newId('W'),
     name,
     category,
-    colors: cleanColors(body.colors),
+    colors: preset?.colors || cleanColors(body.colors),
     imageUrl,
-    source: 'user',
+    source: preset ? 'catalog' : 'user',
+    catalogId: preset?.id || null,
     productId,
     createdAt: now(),
   };
@@ -557,6 +624,9 @@ addRoute('POST', '/api/outfits/today', async ({ body }) => {
   const note = cleanText(body.note, 80);
   const excludedItemIds = sanitizeIdList(body.excludedItemIds);
   const variant = Math.max(0, Math.min(9999, Number(body.variant) || 0));
+  const city = weatherCities.find(({ id }) => id === body.weatherCity);
+  const forecasts = city ? await getForecasts().catch(() => null) : null;
+  const weather = forecasts?.[city?.id] || null;
   const wardrobe = db.data.items;
   const result = await buildRecommendations({
     wardrobe,
@@ -564,6 +634,7 @@ addRoute('POST', '/api/outfits/today', async ({ body }) => {
     note,
     excludedItemIds,
     variant,
+    weather,
   });
   return {
     outfits: hydrateOutfits(result.outfits, wardrobe, null),
@@ -571,6 +642,7 @@ addRoute('POST', '/api/outfits/today', async ({ body }) => {
     demo: result.demo,
     demoReason: result.demoReason,
     aiError: result.aiError,
+    weatherCity: weather ? city.id : null,
     excludedItemIds,
   };
 });
@@ -909,7 +981,6 @@ addRoute('POST', '/api/virtual-tryon', async ({ body }) => {
     STUDIO_LOOKS.find((look) => look.imageUrl === garmentImageUrl && look.category === category);
   if (!example) {
     if (tryonai.missingConfig().length) throw new HttpError(503, '自选照片试穿服务尚未配置，可先试穿示例款。');
-    if (category === 'shoes') throw new HttpError(400, '请选择上装、外套或下装。');
     if ([personImageUrl, garmentImageUrl].some((url) => !/\.(png|jpe?g|webp)$/i.test(url))) {
       throw new HttpError(400, '试穿需要人物和衣物的实拍照片，请上传 JPG、PNG 或 WebP。');
     }
@@ -953,6 +1024,7 @@ addRoute('GET', '/api/virtual-tryon/:id', async ({ params }) => {
 });
 
 const MIME_TYPES = {
+  '.glb': 'model/gltf-binary',
   '.html': 'text/html; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',

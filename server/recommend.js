@@ -1,3 +1,5 @@
+import { weatherFitScore } from './weather.js';
+
 const CATEGORY_LABEL = { top: '上装', bottom: '下装', outer: '外套', shoes: '鞋子' };
 const VALID_CATEGORIES = new Set(Object.keys(CATEGORY_LABEL));
 
@@ -163,6 +165,7 @@ export function generateOutfits({
   note = '',
   max = 3,
   variant = 0,
+  weather = null,
 }) {
   const excluded = new Set(excludedItemIds);
   const pools = { top: [], bottom: [], outer: [], shoes: [] };
@@ -233,13 +236,14 @@ export function generateOutfits({
   const scored = combos
     .map((pieces) => ({
       pieces,
-      score: scoreCombo(pieces, { occasion, keywords, candidateId: candidate?.id, variant }),
+      score: scoreCombo(pieces, { occasion, keywords, candidateId: candidate?.id, variant })
+        + weatherFitScore(pieces, weather),
       key: pieces.map((piece) => piece.id).sort().join('|'),
     }))
     .sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
 
   const chosen = [];
-  const ordered = variant > 0 && scored.length > max ? rotate(scored, variant) : scored;
+  const ordered = !weather && variant > 0 && scored.length > max ? rotate(scored, variant) : scored;
   for (const entry of ordered) {
     if (chosen.length >= max) break;
     const ids = new Set(entry.pieces.map((piece) => piece.id));

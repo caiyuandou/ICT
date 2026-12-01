@@ -1,6 +1,7 @@
 import { api } from '../api.js';
 import { refresh, state } from '../store.js';
 import { icon, escapeHtml, toast, showBusy, hideBusy } from '../ui.js';
+import { renderTodayWeather } from './today-weather.js';
 import {
   demoBadge,
   outfitCard,
@@ -20,6 +21,7 @@ export function renderToday(root) {
       <p>从你已经拥有的衣服里，搭最多三套。</p>
     </header>
 
+    <div id="today-weather"></div>
     <section class="panel">
       <div class="field">
         <span class="field-label">今天去干嘛</span>
@@ -40,6 +42,7 @@ export function renderToday(root) {
     <section id="today-result"></section>
   </div>`;
 
+  renderTodayWeather(root.querySelector('#today-weather'));
   root.querySelectorAll('[data-occasion]').forEach((button) => {
     button.addEventListener('click', () => {
       state.today.occasion = button.dataset.occasion;
@@ -125,6 +128,7 @@ function renderResult() {
   const heading = result.outfits.length
     ? `为你搭了 ${result.outfits.length} 套`
     : '这一轮没有搭出整套';
+  const weatherCity = state.weatherCities.find(({ id }) => id === result.weatherCity);
 
   container.innerHTML = `<div class="result-block" style="display:flex;flex-direction:column;gap:14px">
     <div class="result-head">
@@ -134,6 +138,7 @@ function renderResult() {
         <button class="btn btn--ghost btn--sm" type="button" data-action="refresh">${icon('refresh', 13)} 换一套</button>
       </div>
     </div>
+    ${weatherCity ? `<p class="muted">已参考${escapeHtml(weatherCity.name)}天气</p>` : ''}
     ${result.demoReason ? `<div class="notice">${icon('info', 15)}<span>${escapeHtml(result.demoReason)}</span></div>` : ''}
     ${missingNotice(result.missing)}
     ${excludedRow(excludedItems)}
@@ -181,6 +186,7 @@ async function generate() {
       occasion: state.today.occasion,
       note: state.today.note,
       excludedItemIds: state.today.excludedItemIds,
+      weatherCity: state.today.weatherCity,
       variant,
     });
     state.today.result = data;

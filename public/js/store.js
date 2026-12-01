@@ -1,6 +1,11 @@
 import { api } from './api.js';
 
 const LAST_CANDIDATE_KEY = 'daleme:lastCandidate';
+const WEATHER_CITY_KEY = 'daleme:weatherCity';
+
+function readPreference(key) {
+  try { return localStorage.getItem(key) || ''; } catch { return ''; }
+}
 
 export const state = {
   ready: false,
@@ -9,6 +14,8 @@ export const state = {
   candidates: [],
   favorites: [],
   cart: [],
+  catalog: [],
+  weatherCities: [],
   ai: { configured: false, model: '', visionModel: '' },
   demoMode: true,
   today: {
@@ -17,12 +24,23 @@ export const state = {
     excludedItemIds: [],
     result: null,
     variant: 0,
+    weatherCity: readPreference(WEATHER_CITY_KEY),
   },
   tryon: {
-    candidateId: localStorage.getItem(LAST_CANDIDATE_KEY) || '',
+    candidateId: readPreference(LAST_CANDIDATE_KEY),
     result: null,
   },
 };
+
+export function rememberWeatherCity(id) {
+  state.today.weatherCity = id;
+  try {
+    if (id) localStorage.setItem(WEATHER_CITY_KEY, id);
+    else localStorage.removeItem(WEATHER_CITY_KEY);
+  } catch {
+    /* The selection still applies to the current session. */
+  }
+}
 
 export async function refresh() {
   const data = await api.bootstrap();
@@ -30,6 +48,8 @@ export async function refresh() {
   state.candidates = Array.isArray(data.candidates) ? data.candidates : [];
   state.favorites = Array.isArray(data.favorites) ? data.favorites : [];
   state.cart = Array.isArray(data.cart) ? data.cart : [];
+  state.catalog = Array.isArray(data.catalog) ? data.catalog : [];
+  state.weatherCities = Array.isArray(data.weatherCities) ? data.weatherCities : [];
   state.ai = data.ai || { configured: false, model: '', visionModel: '' };
   state.demoMode = Boolean(data.demoMode);
   state.ready = true;

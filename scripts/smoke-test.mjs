@@ -300,6 +300,32 @@ async function main() {
   check(linkedItem.item.productId === matched.product.id, '衣橱单品保存了同款编号');
   check(linkedItem.item.product?.price === matched.product.price, '衣橱单品带回同款价格');
   await request(`/api/wardrobe/${linkedItem.item.id}`, { method: 'DELETE' });
+
+  console.log('\n[15] 成衣库和即看样片');
+  check(boot0.catalog.length >= 28, '成衣库含服装、鞋子和耳饰');
+  check(boot0.catalog.filter((item) => item.category === 'earrings').length >= 4, '耳饰可独立选择');
+  check(profileInfo.studio.looks.length >= 6, '提供至少六款即看样片');
+  check(boot0.weatherCities.some((city) => city.id === 'shanghai'), '页面可选择公开城市天气');
+  for (const item of boot0.catalog) {
+    const asset = await fetch(BASE + item.imageUrl);
+    check(asset.ok && asset.headers.get('content-type') === (item.category === 'earrings' ? 'image/png' : 'image/jpeg'),
+      `成衣素材可加载：${item.name}`);
+  }
+  const originalShirt = await request('/api/wardrobe', {
+    method: 'POST', body: { catalogId: 'white-shirt' },
+  });
+  check(originalShirt.item.id === shirt.id, '已有旧种子图单品时复用衣橱编号');
+  const [firstPreset, secondPreset] = await Promise.all([1, 2].map(() => request('/api/wardrobe', {
+    method: 'POST', body: { catalogId: 'black-puffer' },
+  })));
+  try {
+    check(firstPreset.item.id === secondPreset.item.id && firstPreset.item.catalogId === 'black-puffer', '重复加入成衣时只保存一件');
+    check(firstPreset.item.imageUrl.endsWith('/black-puffer.jpg'), '成衣使用库内高清图片');
+  } finally {
+    if (!boot0.wardrobe.some((item) => item.id === firstPreset.item.id)) {
+      await request(`/api/wardrobe/${firstPreset.item.id}`, { method: 'DELETE' });
+    }
+  }
 }
 
 async function runCleanup() {

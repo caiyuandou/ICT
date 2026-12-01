@@ -27,6 +27,10 @@ async function request(path, options = {}) {
 
 export const api = {
   bootstrap: () => request('/api/bootstrap'),
+  weather: () => request('/api/weather'),
+  cinema: () => request('/api/cinema'),
+  createCinemaRender: (payload) => request('/api/cinema/renders', { method: 'POST', body: payload }),
+  getCinemaRender: (id) => request('/api/cinema/renders/' + encodeURIComponent(id)),
   uploadImage: (dataUrl) => request('/api/uploads', { method: 'POST', body: { dataUrl } }),
   recognize: (imageUrl, palette) =>
     request('/api/recognize', { method: 'POST', body: { imageUrl, palette } }),

@@ -60,14 +60,14 @@ function samplePalette(canvas) {
   };
 }
 
-export async function prepareImage(file) {
+export async function prepareImage(file, { maxEdge = MAX_EDGE, quality = QUALITY, background = null } = {}) {
   if (!file) throw new Error('没有选择图片');
   if (!String(file.type || '').startsWith('image/')) throw new Error('请选择图片文件');
   const bitmap = await loadBitmap(file);
   const width = bitmap.width || bitmap.naturalWidth;
   const height = bitmap.height || bitmap.naturalHeight;
   if (!width || !height) throw new Error('图片尺寸异常');
-  const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
+  const scale = Math.min(1, maxEdge / Math.max(width, height));
   const targetWidth = Math.max(1, Math.round(width * scale));
   const targetHeight = Math.max(1, Math.round(height * scale));
 
@@ -76,12 +76,16 @@ export async function prepareImage(file) {
   canvas.height = targetHeight;
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('浏览器不支持图片处理');
+  if (background) {
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, targetWidth, targetHeight);
+  }
   ctx.drawImage(bitmap, 0, 0, targetWidth, targetHeight);
   if (typeof bitmap.close === 'function') bitmap.close();
 
   const palette = samplePalette(canvas);
   return {
-    dataUrl: canvas.toDataURL('image/jpeg', QUALITY),
+    dataUrl: canvas.toDataURL('image/jpeg', quality),
     palette,
     width: targetWidth,
     height: targetHeight,
