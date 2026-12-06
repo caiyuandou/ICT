@@ -17,7 +17,7 @@ let matchedModel = null;
 const measurements = { gender: 'female', weightKg: '', heightCm: '' };
 
 export async function renderVirtualTryon(root) {
-  root.innerHTML = '<section class="page vt-studio"><header class="studio3d-header"><h1>照片试穿</h1><a class="btn btn--ghost btn--sm" href="#/studio3d">进入 3D 试衣间</a></header><div class="vt-content">正在打开试衣间…</div></section>';
+  root.innerHTML = '<section class="page vt-studio"><header class="studio3d-header"><h1>照片试穿</h1><div class="vt-pick-links"><a class="btn btn--ghost btn--sm" href="#/compare">同款两色</a><a class="btn btn--ghost btn--sm" href="#/studio3d">3D 试衣间</a></div></header><div class="vt-content">正在打开试衣间…</div></section>';
   const panel = root.querySelector('.vt-content');
   const { studio, tryon } = await api.getProfile();
   if (!panel.isConnected) return;

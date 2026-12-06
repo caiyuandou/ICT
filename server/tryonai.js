@@ -3,7 +3,7 @@ import { config } from './config.js';
 
 const host = 'aidge.cn-beijing.aliyuncs.com';
 const algorithm = 'ACS3-HMAC-SHA256';
-const clothTypes = { top: 'tops', bottom: 'bottoms', outer: 'outwear', shoes: 'shoes' };
+const clothTypes = { top: 'tops', bottom: 'bottoms', outer: 'outerwear', shoes: 'shoes' };
 
 export function missingConfig() {
   return [
@@ -22,9 +22,18 @@ function sha256(value) {
 }
 
 export async function generate({ personImageUrl, garmentImageUrl, garmentCategory }) {
+  const { imageUrl } = await generateImages({
+    personImageUrl: config.publicBaseUrl + personImageUrl,
+    garmentImageUrl: config.publicBaseUrl + garmentImageUrl,
+    garmentCategory,
+  });
+  return imageUrl;
+}
+
+export async function generateImages({ personImageUrl, garmentImageUrl, garmentCategory }) {
   const params = {
-    ModelImageUrl: config.publicBaseUrl + personImageUrl,
-    ClothImageUrl: config.publicBaseUrl + garmentImageUrl,
+    ModelImageUrl: personImageUrl,
+    ClothImageUrl: garmentImageUrl,
     ClothType: clothTypes[garmentCategory],
     TryonType: 'singletryon',
     Mode: 'lite',
@@ -56,9 +65,12 @@ export async function generate({ personImageUrl, garmentImageUrl, garmentCategor
   if (!response.ok || data.Success !== true) {
     const code = data.Code || response.status;
     const request = data.RequestId ? '，请求号 ' + data.RequestId : '';
-    throw new Error(`Aidge 试穿失败（${code}${request}）`);
+    const error = new Error(`Aidge 试穿失败（${code}${request}）`);
+    error.providerCode = code;
+    error.requestId = data.RequestId;
+    throw error;
   }
   const url = data.Data?.ImageUrl;
   if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) throw new Error('Aidge 未返回试穿图片地址');
-  return url;
+  return { imageUrl: url, requestId: data.RequestId };
 }

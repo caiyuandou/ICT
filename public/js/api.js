@@ -61,4 +61,11 @@ export const api = {
   createVirtualTryon: (payload) =>
     request('/api/virtual-tryon', { method: 'POST', body: payload }),
   getVirtualTryon: (id) => request(`/api/virtual-tryon/${encodeURIComponent(id)}`),
+  listComparisons: () => request('/api/tryon-comparisons'),
+  getComparison: (id) => request(`/api/tryon-comparisons/${encodeURIComponent(id)}`),
+  createComparison: (body) => request('/api/tryon-comparisons', { method: 'POST', body }),
+  addComparisonColor: (id, body) => request(`/api/tryon-comparisons/${encodeURIComponent(id)}/colors`, { method: 'POST', body }),
+  retryComparisonColor: (id, color) => request(`/api/tryon-comparisons/${encodeURIComponent(id)}/colors/${encodeURIComponent(color)}/retry`, { method: 'POST' }),
+  uploadComparisonImage: (body) => request('/api/tryon-comparisons/assets', { method: 'POST', body }),
+  deleteComparisonImage: (id) => request(`/api/tryon-comparisons/assets/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };

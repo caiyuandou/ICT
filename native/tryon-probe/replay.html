@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同款两色试穿回放</title>
+<style>
+  :root { color: #211b16; background: #f4f1e9; font: 16px system-ui, sans-serif; }
+  body { margin: 0 auto; max-width: 32rem; padding: 20px; }
+  main { background: #fffdf8; border-radius: 16px; padding: 16px; }
+  h1 { font-size: 1.35rem; margin: 0 0 6px; }
+  p { margin: 0 0 15px; color: #625c51; line-height: 1.45; }
+  .colors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 14px; }
+  figure { margin: 0; text-align: center; }
+  img { display: block; width: 100%; height: 142px; object-fit: contain; border-radius: 8px; background: #f5f5f1; }
+  figcaption { margin-top: 5px; }
+  label { display: flex; align-items: flex-start; gap: 7px; line-height: 1.45; }
+  button { font: inherit; border-radius: 8px; padding: 8px; border: 1px solid #dbd8d0; color: inherit; background: #fffdf8; }
+  .next { width: 100%; margin-top: 10px; background: #b93616; color: white; border-color: #b93616; }
+  .next:disabled { opacity: .6; }
+  .colors button { display: flex; align-items: center; text-align: left; gap: 8px; }
+  button img { width: 44px; height: 54px; background: white; }
+  button[aria-pressed=true] { border-color: #211b16; background: #f0ede6; }
+  .large { height: auto; max-height: 63vh; }
+  #back { margin: 12px 0 0; }
+</style>
+<main>
+  <h1>同款两色试穿回放</h1>
+  <p>优衣库 U 工装茄克 486816。查看本次 Aidge 实测成图。</p>
+  <section id="setup">
+    <div class="colors">
+      <figure><img src="black-item.jpg" alt="黑色单品图"><figcaption>黑色</figcaption></figure>
+      <figure><img src="brown-item.jpg" alt="深棕色单品图"><figcaption>深棕色</figcaption></figure>
+    </div>
+    <label><input id="confirm" type="checkbox">我已核对这两张单品图属于同一件外套，款色正确。</label>
+    <button class="next" type="button" id="view" disabled>查看两色试穿结果</button>
+  </section>
+  <section id="preview" hidden>
+    <div class="colors" role="group" aria-label="切换款色">
+      <button type="button" data-color="black" aria-pressed="true"><img src="black-item.jpg" alt="">黑色</button>
+      <button type="button" data-color="brown" aria-pressed="false"><img src="brown-item.jpg" alt="">深棕色</button>
+    </div>
+    <figure><img class="large" id="result" alt=""><figcaption id="caption"></figcaption></figure>
+    <button type="button" id="back">返回款色确认</button>
+  </section>
+</main>
+<script>
+  const $ = selector => document.querySelector(selector);
+  const labels = { black: '黑色', brown: '深棕色' };
+  const colors = document.querySelectorAll('[data-color]');
+  function select(color) {
+    for (const option of colors) option.setAttribute('aria-pressed', String(option.dataset.color === color));
+    $('#result').src = `${color}-result.jpg`;
+    $('#result').alt = `${labels[color]}试穿图`;
+    $('#caption').textContent = `${labels[color]} · Aidge 试穿结果`;
+  }
+  $('#confirm').onchange = event => { $('#view').disabled = !event.target.checked; };
+  $('#view').onclick = () => {
+    select('black');
+    $('#setup').hidden = true;
+    $('#preview').hidden = false;
+  };
+  for (const option of colors) option.onclick = () => select(option.dataset.color);
+  $('#back').onclick = () => { $('#setup').hidden = false; $('#preview').hidden = true; };
+</script>
+</html>
