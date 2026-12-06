@@ -11,6 +11,7 @@ const publicBaseUrl = String(process.env.PUBLIC_BASE_URL || '').trim().replace(/
 
 export const config = {
   port: Number(process.env.PORT) || 3000,
+  host: String(process.env.HOST || '').trim() || undefined,
   ai: {
     baseUrl,
     apiKey,
@@ -24,6 +25,17 @@ export const config = {
     accessKeySecret: String(process.env.AIDGE_ACCESS_KEY_SECRET || '').trim(),
   },
   publicBaseUrl,
+  comparison: {
+    databaseUrl: String(process.env.TRYON_DATABASE_URL || '').trim(),
+    databaseCa: String(process.env.TRYON_DATABASE_CA_FILE || '').trim(),
+    databaseVerifyIp: process.env.TRYON_DATABASE_TLS_MODE === 'verify-ca',
+    obsEndpoint: String(process.env.TRYON_OBS_ENDPOINT || '').trim(),
+    obsBucket: String(process.env.TRYON_OBS_BUCKET || '').trim(),
+    obsAccessKey: String(process.env.TRYON_OBS_ACCESS_KEY || '').trim(),
+    obsSecretKey: String(process.env.TRYON_OBS_SECRET_KEY || '').trim(),
+    obsSecurityToken: String(process.env.TRYON_OBS_SECURITY_TOKEN || '').trim(),
+    providerOrigin: String(process.env.TRYON_PROVIDER_ORIGIN || '').trim(),
+  },
   maxUploadBytes: 8 * 1024 * 1024,
   maxBodyBytes: 16 * 1024 * 1024,
 };

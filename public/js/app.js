@@ -7,6 +7,7 @@ import { renderWardrobe } from './views/wardrobe.js';
 import { renderCart } from './views/cart.js';
 import { renderCatalog } from './views/catalog.js';
 import { renderVirtualTryon } from './views/virtualtryon.js';
+import { renderComparison } from './views/comparison.js';
 import { renderStudio3d } from './views/studio3d.js';
 import { renderCinema } from './views/cinema.js';
 
@@ -25,6 +26,7 @@ const VIEWS = {
   cart: renderCart,
   catalog: renderCatalog,
   vtryon: renderVirtualTryon,
+  compare: renderComparison,
   studio3d: renderStudio3d,
   cinema: renderCinema,
 };

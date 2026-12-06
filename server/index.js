@@ -11,6 +11,7 @@ import { recommendProducts, matchProduct } from './products.js';
 import { catalog, catalogImage, catalogItemForImage, findCatalogItem } from './catalog.js';
 import { getForecasts, weatherCities, weatherFitScore } from './weather.js';
 import * as tryonai from './tryonai.js';
+import { registerComparisons } from './compare/routes.js';
 import { cinemaImage, cinemaJob, cinemaProfile, localCinemaRequest, selectCinemaRender } from './cinema.js';
 import {
   generateOutfits,
@@ -1023,6 +1024,11 @@ addRoute('GET', '/api/virtual-tryon/:id', async ({ params }) => {
   return { task: publicTryonTask(task) };
 });
 
+registerComparisons({ addRoute, HttpError, settings: config.comparison, generateImages: tryonai.generateImages,
+  providerConfigured: Boolean(config.tryon.accessKeyId && config.tryon.accessKeySecret),
+  references: new Map(listModels().map(model => [path.basename(model.imageUrl, '.jpg'),
+    path.join(PUBLIC_DIR, 'seed', 'models', path.basename(model.imageUrl))])) });
+
 const MIME_TYPES = {
   '.glb': 'model/gltf-binary',
   '.html': 'text/html; charset=utf-8',
@@ -1134,6 +1140,9 @@ const server = http.createServer(async (req, res) => {
       params[key] = decodeURIComponent(match[index + 1]);
     });
     const body = ['POST', 'PUT', 'PATCH'].includes(req.method) ? await readJson(req, config.maxBodyBytes) : {};
+    if (pathname.startsWith('/api/tryon-comparisons') && (!body || typeof body !== 'object' || Array.isArray(body))) {
+      throw new HttpError(400, '请提交 JSON 对象');
+    }
     const payload = await route.handler({ params, body, req, res });
     if (payload !== undefined && !res.writableEnded) sendJson(res, 200, payload);
   } catch (err) {
@@ -1146,7 +1155,7 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(config.port || DEFAULT_PORT, () => {
+server.listen(config.port || DEFAULT_PORT, config.host, () => {
   const url = `http://localhost:${config.port || DEFAULT_PORT}`;
   console.log('搭了么已启动 →', url);
   if (config.aiConfigured) {

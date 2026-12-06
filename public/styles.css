@@ -2663,3 +2663,65 @@ ul {
   .cinema-layout { grid-template-columns: minmax(0, 2.35fr) minmax(235px, 1fr); }
   .cinema-frame { height: clamp(540px, 74vh, 800px); }
 }
+.compare-page [hidden] { display: none; }
+.compare-content, .compare-layout { display: grid; gap: 14px; }
+.compare-layout > summary { cursor: pointer; font-weight: 650; }
+.compare-layout label { display: grid; gap: 5px; font-size: .9rem; }
+.compare-layout input:not([type=checkbox], [type=radio]), .compare-layout select {
+  box-sizing: border-box; width: 100%; min-width: 0; padding: 8px; border: 1px solid var(--line, #d6d9d6);
+  border-radius: 8px; color: inherit; background: transparent; font: inherit;
+}
+.compare-layout fieldset { min-width: 0; border: 1px solid var(--line, #d6d9d6); border-radius: 12px; padding: 10px; }
+.compare-layout legend { font-weight: 600; }
+.compare-layout .compare-check { display: flex; align-items: flex-start; gap: 9px; }
+.compare-check input { flex: none; margin-top: 3px; }
+.compare-measurements { display: flex; align-items: end; flex-wrap: wrap; gap: 8px; }
+.compare-measurements label { flex: 1 1 85px; }
+.compare-source-options, .compare-photo-pickers {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;
+}
+.compare-source-options .compare-check {
+  min-width: 0; align-items: center; padding: 8px; border-radius: 8px; background: #f1eee6;
+}
+.compare-source-options input { margin-top: 0; }
+.compare-model-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(61px, 1fr)); gap: 6px;
+}
+.compare-model-grid button {
+  display: grid; gap: 5px; justify-items: center; min-width: 0; padding: 4px;
+  border-radius: 8px; border: 1px solid var(--line, #d6d9d6); background: transparent;
+  color: inherit; font: inherit; font-size: .78rem; cursor: pointer;
+}
+.compare-model-grid button[aria-pressed=true] { border-color: currentColor; background: #eeeae0; }
+.compare-model-grid img {
+  width: 100%; height: clamp(100px, 28vw, 150px); object-fit: contain; border-radius: 5px; background: #efeeeb;
+}
+.compare-person-card {
+  display: grid; grid-template-columns: minmax(78px, 35%) minmax(0, 1fr); align-items: center; gap: 12px;
+  padding: 8px; border-radius: 10px; background: #f1eee6;
+}
+.compare-person-card img {
+  display: block; width: 100%; height: clamp(135px, 44vw, 235px); object-fit: contain;
+  border-radius: 7px; background: #efeeeb;
+}
+.compare-person-card p, .compare-picker-note { margin: 5px 0 0; }
+.compare-match > summary { margin-bottom: 6px; font-size: .9rem; }
+.compare-file-button { position: relative; min-width: 0; text-align: center; cursor: pointer; }
+.compare-file-button input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; }
+.compare-file-button:focus-within { outline: 2px solid currentColor; outline-offset: 2px; }
+.compare-color-grid, .compare-color-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.compare-color-input { display: grid; align-content: start; gap: 8px; }
+.compare-input-preview { display: block; width: 82px; height: 108px; object-fit: contain; background: #efefeb; border-radius: 8px; }
+.compare-color-input .compare-input-preview { width: 100%; height: clamp(96px, 29vw, 155px); }
+.compare-color-input input[type=file] { font-size: .78rem; }
+.compare-color-options button {
+  display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px; text-align: left;
+  border: 1px solid var(--line, #d6d9d6); border-radius: 10px; color: inherit; background: transparent; cursor: pointer;
+}
+.compare-color-options button[aria-pressed=true] { border-color: currentColor; background: #efefeb; }
+.compare-color-options img { flex: none; width: 46px; height: 57px; object-fit: contain; border-radius: 6px; background: #fff; }
+.compare-color-options span { display: grid; gap: 4px; min-width: 0; overflow-wrap: anywhere; }
+.compare-color-options small { color: var(--muted, #666); }
+.compare-result { margin: 0; text-align: center; }
+.compare-result img { display: block; width: 100%; height: min(125vw, 530px); object-fit: contain; background: #efefeb; border-radius: 12px; }
+.compare-result figcaption { margin-top: 6px; }
