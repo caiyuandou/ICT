@@ -71,7 +71,15 @@ final class TryOnAPI {
     private struct AssetReceipt: Decodable { let id: String }
     private struct CollectionStatus: Decodable { let enabled: Bool }
     private struct ComparisonReply: Decodable { let comparison: Comparison }
-    private struct ErrorReply: Decodable { let error: String }
+    private struct ErrorReply: Decodable {
+        let error: String?
+        let gatewayMessage: String?
+
+        enum CodingKeys: String, CodingKey {
+            case error
+            case gatewayMessage = "error_msg"
+        }
+    }
     private struct DeleteReply: Decodable { let deleted: Bool }
     private struct Garment: Encodable { let kind = "garment"; let dataUrl: String }
     private struct ShadeInput: Encodable { let label: String; let garmentId: String }
@@ -116,8 +124,14 @@ final class TryOnAPI {
         let (bytes, response) = try await session.data(for: request)
         guard let http = response as? HTTPURLResponse else { throw TryOnError("试穿服务返回了无效响应。") }
         guard (200...299).contains(http.statusCode) else {
-            let message = try? JSONDecoder().decode(ErrorReply.self, from: bytes).error
-            throw TryOnError(message ?? "试穿服务请求失败（\(http.statusCode)）。")
+            let reply = try? JSONDecoder().decode(ErrorReply.self, from: bytes)
+            if http.statusCode == 429 {
+                if reply?.gatewayMessage?.localizedCaseInsensitiveContains("time:1 day") == true {
+                    throw TryOnError("当前调试地址的今日额度已用完。地址恢复后可刷新状态或重新加载图片。")
+                }
+                throw TryOnError("试穿服务请求过于频繁。请稍后再试（429）。")
+            }
+            throw TryOnError(reply?.error ?? "试穿服务请求失败（\(http.statusCode)）。")
         }
         return bytes
     }
