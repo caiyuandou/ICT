@@ -27,7 +27,6 @@ final class CropSelectionView extends View {
         this.bitmap = bitmap;
         this.listener = listener;
         setContentDescription("原始采集图，在外套两角之间拖动选区");
-        setBackgroundColor(0xffefeeea);
     }
 
     @Override protected void onSizeChanged(int width, int height, int priorWidth, int priorHeight) {
@@ -48,15 +47,24 @@ final class CropSelectionView extends View {
         float top = imageBounds.top + selection.top * scaleY;
         float right = imageBounds.left + selection.right * scaleX;
         float bottom = imageBounds.top + selection.bottom * scaleY;
-        paint.setColor(0x80000000);
+        paint.setColor(0x992b2226);
         canvas.drawRect(imageBounds.left, imageBounds.top, imageBounds.right, top, paint);
         canvas.drawRect(imageBounds.left, bottom, imageBounds.right, imageBounds.bottom, paint);
         canvas.drawRect(imageBounds.left, top, left, bottom, paint);
         canvas.drawRect(right, top, imageBounds.right, bottom, paint);
-        paint.setColor(0xffffbb57);
+        paint.setColor(0xfffdf5fa);
         paint.setStyle(Paint.Style.STROKE);
-        paint.setStrokeWidth(2.5f * getResources().getDisplayMetrics().density);
+        float density = getResources().getDisplayMetrics().density;
+        paint.setStrokeWidth(1.5f * density);
         canvas.drawRect(left, top, right, bottom, paint);
+        paint.setColor(0x83ffffff);
+        paint.setStrokeWidth(density);
+        for (int guide = 1; guide <= 2; guide++) {
+            float x = left + (right - left) * guide / 3;
+            float y = top + (bottom - top) * guide / 3;
+            canvas.drawLine(x, top, x, bottom, paint);
+            canvas.drawLine(left, y, right, y, paint);
+        }
         paint.setStyle(Paint.Style.FILL);
     }
 

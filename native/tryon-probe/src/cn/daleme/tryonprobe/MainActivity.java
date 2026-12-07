@@ -6,15 +6,19 @@ import android.content.IntentSender;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Color;
 import android.graphics.ImageDecoder;
+import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
+import android.view.Gravity;
 import android.view.View;
 import android.webkit.WebView;
 import android.widget.Button;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -77,41 +81,90 @@ public final class MainActivity extends Activity {
 
     private LinearLayout screen() {
         ScrollView scroll = new ScrollView(this);
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        int inset = dp(22);
-        content.setPadding(inset, inset, inset, inset);
-        scroll.addView(content);
+        LinearLayout content = AppStyle.page(scroll);
         setContentView(scroll);
         return content;
     }
 
-    private void text(LinearLayout parent, String label, int size) {
-        TextView view = new TextView(this);
-        view.setText(label);
-        view.setTextSize(size);
-        view.setPadding(0, 0, 0, dp(14));
-        parent.addView(view);
+    private void back(LinearLayout parent, String label, View.OnClickListener click) {
+        Button button = AppStyle.button(this, "‹  " + label, AppStyle.Action.QUIET, click);
+        button.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+        parent.addView(button, new LinearLayout.LayoutParams(-2, -2));
     }
 
     private Button button(LinearLayout parent, String label, View.OnClickListener click) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setOnClickListener(click);
-        parent.addView(button);
-        return button;
+        return AppStyle.action(parent, label, AppStyle.Action.SECONDARY, click);
     }
 
     private void home() {
         editingCrop = false;
         LinearLayout layout = screen();
-        text(layout, "同款两色试穿", 27);
-        button(layout, "去淘宝采集商品图", view -> requestProbe());
-        button(layout, "核对、导入与裁剪", view -> openShots());
+
+        LinearLayout bar = new LinearLayout(this);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView mark = AppStyle.label(this, "搭", 17, AppStyle.WHITE, true);
+        mark.setGravity(Gravity.CENTER);
+        mark.setBackground(AppStyle.shape(this, AppStyle.PLUM, 12, Color.TRANSPARENT));
+        mark.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        bar.addView(mark, new LinearLayout.LayoutParams(dp(36), dp(36)));
+        TextView wordmark = AppStyle.label(this, "搭了么", 20, AppStyle.INK, true);
+        LinearLayout.LayoutParams brand = new LinearLayout.LayoutParams(0, -2, 1);
+        brand.leftMargin = dp(9);
+        bar.addView(wordmark, brand);
+        bar.addView(AppStyle.button(this, "上次试穿", AppStyle.Action.QUIET,
+            view -> openLiveTryOn(false, true)), new LinearLayout.LayoutParams(-2, -2));
+        layout.addView(bar);
+        AppStyle.space(layout, 17);
+        layout.addView(homeCover(), new LinearLayout.LayoutParams(-1, dp(328)));
+
+        AppStyle.space(layout, 14);
+        Button capture = AppStyle.action(layout, "去淘宝采集商品图   →", AppStyle.Action.PRIMARY, view -> requestProbe());
+        capture.setTextSize(15);
+        capture.setMinimumHeight(dp(52));
         button(layout, "从相册选图试穿", view -> openLiveTryOn(false, false));
-        button(layout, "恢复上次试穿", view -> openLiveTryOn(false, true));
-        button(layout, "停止浮窗", view -> stopService(new Intent(this, ProbeService.class)));
+        AppStyle.space(layout, 9);
+        LinearLayout tools = new LinearLayout(this);
+        tools.addView(AppStyle.button(this, "核对、导入与裁剪", AppStyle.Action.QUIET, view -> openShots()),
+            new LinearLayout.LayoutParams(0, -2, 3));
+        tools.addView(AppStyle.button(this, "停止浮窗", AppStyle.Action.QUIET,
+            view -> stopService(new Intent(this, ProbeService.class))), new LinearLayout.LayoutParams(0, -2, 2));
+        layout.addView(tools);
         if (hasReplay()) button(layout, "查看试穿示例", view -> openReplay());
+    }
+
+    private View homeCover() {
+        LinearLayout cover = new LinearLayout(this);
+        cover.setBackground(AppStyle.shape(this, AppStyle.TINT, 24, Color.TRANSPARENT));
+        cover.setClipToOutline(true);
+        LinearLayout copy = AppStyle.vertical(this);
+        copy.setGravity(Gravity.CENTER_VERTICAL);
+        copy.setPadding(dp(17), dp(16), dp(8), dp(16));
+        int screenWidth = getResources().getConfiguration().screenWidthDp;
+        int headline = screenWidth >= 400 ? 36 : screenWidth >= 360 ? 30 : 25;
+        TextView title = AppStyle.text(copy, "同款\n两色试穿", headline, AppStyle.PLUM, true, 15);
+        AppStyle.heading(title);
+        AppStyle.text(copy, "选同一件外套的两种颜色，看看上身效果。", 13, AppStyle.MUTED, false, 0);
+        cover.addView(copy, new LinearLayout.LayoutParams(0, -1, 1));
+        try (InputStream artwork = getAssets().open("home-coat-look.jpg")) {
+            Bitmap bitmap = BitmapFactory.decodeStream(artwork);
+            if (bitmap == null) return cover;
+            ImageView photo = AppStyle.photo(this, bitmap, 0);
+            photo.setScaleType(ImageView.ScaleType.MATRIX);
+            photo.addOnLayoutChangeListener((view, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+                int width = right - left;
+                int height = bottom - top;
+                float scale = Math.max(width / (float) bitmap.getWidth(), height / (float) bitmap.getHeight());
+                Matrix position = new Matrix();
+                position.setScale(scale, scale);
+                position.postTranslate((width - bitmap.getWidth() * scale) / 2, 0);
+                photo.setImageMatrix(position);
+            });
+            photo.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            cover.addView(photo, new LinearLayout.LayoutParams(0, -1, 1.08f));
+        } catch (IOException ignored) {
+            // The home actions remain available when the cover cannot be read.
+        }
+        return cover;
     }
 
     private void requestProbe() {
@@ -204,32 +257,44 @@ public final class MainActivity extends Activity {
     private void openShots() {
         editingCrop = false;
         LinearLayout layout = screen();
-        text(layout, "核对、导入与裁剪", 24);
-        text(layout, "同一件商品采两张不同款色的图。也可以在淘宝截图后导入，再裁出商品。", 15);
+        back(layout, "首页", view -> home());
+        AppStyle.heading(AppStyle.text(layout, "核对商品图", 28, AppStyle.INK, true, 8));
+        AppStyle.text(layout, "同一件外套采两张不同款色的图，再裁出商品。", 14, AppStyle.MUTED, false, 17);
         LinearLayout pair = new LinearLayout(this);
         pair.setOrientation(LinearLayout.HORIZONTAL);
         layout.addView(pair);
         for (int slot = 1; slot <= 2; slot++) {
             final int current = slot;
-            LinearLayout card = new LinearLayout(this);
-            card.setOrientation(LinearLayout.VERTICAL);
-            card.setPadding(dp(6), 0, dp(6), 0);
-            pair.addView(card, new LinearLayout.LayoutParams(0, -2, 1));
+            LinearLayout card = AppStyle.surface(this, 11);
+            LinearLayout.LayoutParams column = new LinearLayout.LayoutParams(0, -2, 1);
+            if (slot == 2) column.leftMargin = dp(10);
+            pair.addView(card, column);
             File raw = CaptureSlots.screen(this, current);
             File garment = CaptureSlots.garment(this, current);
-            text(card, CaptureSlots.label(current), 17);
-            text(card, garment.isFile() ? "商品图已确认" : raw.isFile() ? "已采集 · 待裁剪" : "待采集", 13);
-            button(card, "导入截图", view -> importCapture(current));
-            if (!raw.isFile()) continue;
-            ImageView image = new ImageView(this);
+            AppStyle.text(card, CaptureSlots.label(current), 16, AppStyle.INK, true, 5);
+            AppStyle.text(card, garment.isFile() ? "商品图已确认" : raw.isFile() ? "已采集 · 待裁剪" : "待采集",
+                12, AppStyle.MUTED, false, 10);
+            if (!raw.isFile()) {
+                TextView empty = AppStyle.label(this, "+", 28, AppStyle.PLUM, false);
+                empty.setGravity(Gravity.CENTER);
+                empty.setBackground(AppStyle.shape(this, AppStyle.TINT, 14, Color.TRANSPARENT));
+                empty.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+                empty.setOnClickListener(view -> importCapture(current));
+                card.addView(empty, new LinearLayout.LayoutParams(-1, dp(156)));
+                button(card, "导入截图", view -> importCapture(current));
+                continue;
+            }
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inSampleSize = 2;
-            image.setImageBitmap(BitmapFactory.decodeFile((garment.isFile() ? garment : raw).getPath(), options));
-            image.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            card.addView(image, new LinearLayout.LayoutParams(-1, dp(164)));
-            button(card, garment.isFile() ? "重新裁剪" : "裁剪商品", view -> openCrop(current));
-            if (garment.isFile()) button(card, "导出 JPG", view -> exportGarment(current));
-            button(card, "移除此图", view -> new android.app.AlertDialog.Builder(this)
+            Bitmap thumbnail = BitmapFactory.decodeFile((garment.isFile() ? garment : raw).getPath(), options);
+            ImageView image = AppStyle.photo(this, thumbnail, 14);
+            image.setContentDescription(CaptureSlots.label(current) + "的商品预览");
+            card.addView(image, new LinearLayout.LayoutParams(-1, dp(156)));
+            AppStyle.action(card, garment.isFile() ? "重新裁剪" : "裁剪商品",
+                AppStyle.Action.PRIMARY, view -> openCrop(current));
+            button(card, "导入截图", view -> importCapture(current));
+            if (garment.isFile()) AppStyle.action(card, "导出 JPG", AppStyle.Action.QUIET, view -> exportGarment(current));
+            AppStyle.action(card, "移除此图", AppStyle.Action.DANGER, view -> new android.app.AlertDialog.Builder(this)
                 .setMessage("移除" + CaptureSlots.label(current) + "的采集图和裁剪图？")
                 .setNegativeButton("取消", null).setPositiveButton("移除", (dialog, which) -> {
                     stopService(new Intent(this, ProbeService.class));
@@ -237,12 +302,14 @@ public final class MainActivity extends Activity {
                     openShots();
                 }).show());
         }
+        AppStyle.space(layout, 8);
         if (CaptureSlots.garment(this, 1).isFile() && CaptureSlots.garment(this, 2).isFile()) {
-            button(layout, "用这两张商品图试穿", view -> openLiveTryOn(true, false));
+            AppStyle.action(layout, "用这两张商品图试穿", AppStyle.Action.PRIMARY, view -> openLiveTryOn(true, false));
         }
         int next = CaptureSlots.nextEmpty(this);
-        if (next != 0) button(layout, "去淘宝采集" + CaptureSlots.label(next), view -> requestProbe());
-        if (next != 1 || CaptureSlots.screen(this, 2).isFile()) button(layout, "清空采集图，换一件商品", view -> {
+        if (next != 0) AppStyle.action(layout, "去淘宝采集" + CaptureSlots.label(next),
+            AppStyle.Action.PRIMARY, view -> requestProbe());
+        if (next != 1 || CaptureSlots.screen(this, 2).isFile()) AppStyle.action(layout, "清空采集图，换一件商品", AppStyle.Action.DANGER, view -> {
             new android.app.AlertDialog.Builder(this).setMessage("删除 App 内保存的原图和裁好的商品图？")
                 .setNegativeButton("取消", null).setPositiveButton("删除", (dialog, which) -> {
                     stopService(new Intent(this, ProbeService.class));
@@ -250,7 +317,6 @@ public final class MainActivity extends Activity {
                     openShots();
                 }).show();
         });
-        button(layout, "返回", view -> home());
     }
 
     private void openCrop(int slot) {
@@ -260,19 +326,22 @@ public final class MainActivity extends Activity {
             return;
         }
         editingCrop = true;
-        LinearLayout layout = new LinearLayout(this);
-        layout.setOrientation(LinearLayout.VERTICAL);
-        int inset = dp(14);
-        layout.setPadding(inset, inset, inset, inset);
-        setContentView(layout);
-        text(layout, "裁剪商品 · " + CaptureSlots.label(slot), 22);
-        text(layout, "拖动框选完整商品，避开商品页的按钮、文字和其他款色。", 14);
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(AppStyle.PAPER);
+        LinearLayout layout = AppStyle.vertical(this);
+        int inset = dp(18);
+        layout.setPadding(inset, dp(5), inset, dp(12));
+        int layoutWidth = dp(Math.min(520, getResources().getConfiguration().screenWidthDp));
+        root.addView(layout, new FrameLayout.LayoutParams(layoutWidth, -1, Gravity.CENTER_HORIZONTAL));
+        setContentView(root);
+        back(layout, "核对商品图", view -> openShots());
+        AppStyle.text(layout, "裁剪商品  ·  " + CaptureSlots.label(slot), 25, AppStyle.INK, true, 8);
+        AppStyle.text(layout, "拖动框选完整外套，避开商品页的文字和按钮。", 14, AppStyle.MUTED, false, 14);
 
         Rect selection = new Rect();
-        TextView size = new TextView(this);
-        size.setText("请选择商品图区域");
-        Button save = new Button(this);
-        save.setText("确认保存 " + CaptureSlots.label(slot));
+        TextView size = AppStyle.label(this, "请拖动选择商品图区域", 13, AppStyle.MUTED, false);
+        size.setGravity(Gravity.CENTER);
+        Button save = AppStyle.button(this, "确认保存 " + CaptureSlots.label(slot), AppStyle.Action.PRIMARY, null);
         save.setEnabled(false);
         CropSelectionView crop = new CropSelectionView(this, original, pixels -> {
             selection.set(pixels);
@@ -282,10 +351,11 @@ public final class MainActivity extends Activity {
             size.setText(width + " × " + height + " 像素" + (largeEnough ? "" : " · 宽高至少 256 像素"));
             save.setEnabled(largeEnough);
         });
+        crop.setBackground(AppStyle.shape(this, AppStyle.PHOTO, 18, AppStyle.BORDER));
+        crop.setClipToOutline(true);
         layout.addView(crop, new LinearLayout.LayoutParams(-1, 0, 1));
-        layout.addView(size);
-        layout.addView(save);
-        button(layout, "返回款色核对", view -> openShots());
+        layout.addView(size, new LinearLayout.LayoutParams(-1, dp(36)));
+        layout.addView(save, new LinearLayout.LayoutParams(-1, -2));
         save.setOnClickListener(view -> {
             Bitmap garment = Bitmap.createBitmap(original, selection.left, selection.top, selection.width(), selection.height());
             try {

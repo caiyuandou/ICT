@@ -10,6 +10,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
 import android.hardware.display.DisplayManager;
@@ -27,6 +28,7 @@ import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.Display;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -148,23 +150,29 @@ public final class ProbeService extends Service {
     private void showControls() {
         LinearLayout panel = new LinearLayout(overlayContext);
         panel.setOrientation(LinearLayout.HORIZONTAL);
+        panel.setGravity(Gravity.CENTER_VERTICAL);
+        panel.setPadding(AppStyle.dp(overlayContext, 3), 0, AppStyle.dp(overlayContext, 3), 0);
+        panel.setBackground(AppStyle.shape(overlayContext, AppStyle.PLUM, 26, Color.TRANSPARENT));
         int slot = CaptureSlots.nextEmpty(this);
-        Button capture = new Button(overlayContext);
-        if (slot == 0) capture.setText("核对两张图");
-        else capture.setText(slot == 1 ? "采集当前款色" : "采集另一款色");
-        capture.setOnClickListener(view -> takeAction(slot));
+        String label = slot == 0 ? "核对两张图" : slot == 1 ? "采集当前款色" : "采集另一款色";
+        Button capture = AppStyle.button(overlayContext, label, AppStyle.Action.PRIMARY, view -> takeAction(slot));
+        capture.setPadding(AppStyle.dp(overlayContext, 13), 0, AppStyle.dp(overlayContext, 10), 0);
         panel.addView(capture);
-        Button close = new Button(overlayContext);
-        close.setText("×");
+        View divider = new View(overlayContext);
+        divider.setBackgroundColor(0x65ffffff);
+        panel.addView(divider, new LinearLayout.LayoutParams(AppStyle.dp(overlayContext, 1), AppStyle.dp(overlayContext, 18)));
+        Button close = AppStyle.button(overlayContext, "×", AppStyle.Action.PRIMARY, view -> {
+            removeControls();
+            stopSelf();
+        });
+        close.setTextSize(19);
         close.setContentDescription("关闭淘宝取图浮窗");
-        close.setMinWidth(0);
-        close.setMinimumWidth(0);
-        close.setOnClickListener(view -> { removeControls(); stopSelf(); });
-        panel.addView(close);
+        panel.addView(close, new LinearLayout.LayoutParams(AppStyle.dp(overlayContext, 44), -2));
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(-2, -2,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT);
         params.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        params.x = AppStyle.dp(overlayContext, 10);
         windows.addView(panel, params);
         controls = panel;
     }

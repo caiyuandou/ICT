@@ -32,6 +32,7 @@ $classes = (New-Item -Path (Join-Path $work 'classes') -ItemType Directory).Full
 $dex = (New-Item -Path (Join-Path $work 'dex') -ItemType Directory).FullName
 Get-ChildItem -LiteralPath (Join-Path $repo 'public/seed/models') -Filter '*.jpg' -File |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $assets ('model-' + $_.Name)) }
+Copy-Item -LiteralPath (Join-Path $repo 'public/seed/studio/beige-coat-look.jpg') -Destination (Join-Path $assets 'home-coat-look.jpg')
 if ($ReplayAssetsDir -or $hasReplayInputs) {
     Copy-Item -LiteralPath (Join-Path $project 'replay.html') -Destination $assets
 }
@@ -61,8 +62,10 @@ for (const color of ['black', 'brown']) {
 $unsigned = Join-Path $work 'universal-unsigned.apk'
 $aligned = Join-Path $work 'universal-aligned.apk'
 $apk = Join-Path $destination 'Daleme-TryOn-Android-Test.apk'
+$compiledResources = Join-Path $work 'compiled-resources.zip'
+Invoke-BuildTool (Join-Path $tools 'aapt2.exe') @('compile', '--dir', (Join-Path $project 'res'), '-o', $compiledResources)
 Invoke-BuildTool (Join-Path $tools 'aapt2.exe') @('link', '-I', $platform, '--manifest', (Join-Path $project 'AndroidManifest.xml'),
-    '--java', $generated, '-A', $assets, '-o', $unsigned)
+    '--java', $generated, '-A', $assets, '-o', $unsigned, $compiledResources)
 
 $sources = @(Get-ChildItem -Path (Join-Path $project 'src'),$generated -Recurse -Filter '*.java' | ForEach-Object FullName)
 Invoke-BuildTool (Join-Path $javaBin 'javac.exe') (@('-encoding', 'UTF-8', '--release', '8', '-classpath', $platform, '-d', $classes) + $sources)
