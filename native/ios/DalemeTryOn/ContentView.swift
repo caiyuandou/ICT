@@ -32,6 +32,13 @@ private struct CropRequest: Identifiable {
 
 struct ContentView: View {
     private enum PersonSource: String, CaseIterable { case reference = "参考模特", photo = "本人全身照" }
+
+    private struct StatusQuery: Equatable {
+        let version: UUID
+        let isInForeground: Bool
+    }
+
+    @Environment(\.scenePhase) private var scenePhase
     @AppStorage("tryonOrigin") private var origin = ""
     @State private var source = PersonSource.reference
     @State private var modelID = "female-standard"
@@ -44,6 +51,7 @@ struct ContentView: View {
     @State private var confirmed = false
     @State private var busy = false
     @State private var message = ""
+    @State private var statusMessage: String?
     @State private var api: TryOnAPI?
     @State private var comparison: Comparison?
     @State private var showResults = false
@@ -213,7 +221,10 @@ struct ContentView: View {
                 Button("取消", role: .cancel) { }
             }
         }
-        .task(id: pollVersion) { await poll() }
+        .task(id: StatusQuery(version: pollVersion, isInForeground: scenePhase == .active)) {
+            guard scenePhase == .active else { return }
+            await poll()
+        }
     }
 
     private func resultsContent(_ result: Comparison, api: TryOnAPI) -> some View {
@@ -259,8 +270,13 @@ struct ContentView: View {
                         .disabled(busy)
                 }
             }
+            if let statusMessage { Text(statusMessage).font(.footnote).foregroundStyle(.secondary) }
             if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(.secondary) }
-            Button("刷新试穿状态") { pollVersion = UUID() }.disabled(busy)
+            Button("刷新试穿状态") {
+                statusMessage = nil
+                pollVersion = UUID()
+            }
+            .disabled(busy)
             Button("删除照片和试穿结果", role: .destructive) { confirmDelete = true }.disabled(busy)
         }
         .padding()
@@ -283,6 +299,7 @@ struct ContentView: View {
             api = client
             comparison = result
             activeShade = nil
+            statusMessage = nil
             pollVersion = UUID()
             showResults = true
         } catch { message = error.localizedDescription }
@@ -291,16 +308,28 @@ struct ContentView: View {
     @MainActor private func poll() async {
         guard let api, let result = comparison else { return }
         let version = pollVersion
+        let clock = ContinuousClock()
+        let deadline = clock.now + .seconds(120)
+        var interval = Duration.milliseconds(2_500)
         do {
-            while !Task.isCancelled && comparison?.id == result.id {
+            while !Task.isCancelled && comparison?.id == result.id && clock.now < deadline {
                 let updated = try await api.comparison(result.id)
                 guard !Task.isCancelled, comparison?.id == result.id, pollVersion == version else { return }
                 comparison = updated
+                statusMessage = nil
                 if !updated.colors.contains(where: { $0.pending }) { return }
-                try await Task.sleep(nanoseconds: 2_500_000_000)
+                let remaining = clock.now.duration(to: deadline)
+                if remaining <= .zero { break }
+                try await Task.sleep(for: min(interval, remaining))
+                interval = min(interval + interval, .seconds(10))
+            }
+            if !Task.isCancelled, comparison?.id == result.id, pollVersion == version {
+                statusMessage = "生成任务仍在继续。稍后可点「刷新试穿状态」查看结果。"
             }
         } catch {
-            if !Task.isCancelled, comparison?.id == result.id, pollVersion == version { message = error.localizedDescription }
+            if !Task.isCancelled, comparison?.id == result.id, pollVersion == version {
+                statusMessage = error.localizedDescription
+            }
         }
     }
 
