@@ -1,16 +1,19 @@
 param(
-    [Parameter(Mandatory)] [string] $EvidenceDir,
-    [Parameter(Mandatory)] [string] $ItemDir,
+    [string] $EvidenceDir,
+    [string] $ItemDir,
     [Parameter(Mandatory)] [string] $OutputDir,
     [string] $SigningKey,
-    [string] $AndroidPlayer = 'C:/Program Files/Unity/Hub/Editor/2022.3.62f3c1/Editor/Data/PlaybackEngines/AndroidPlayer'
+    [string] $AndroidPlayer = 'C:/Program Files/Unity/Hub/Editor/2022.3.62f3c1/Editor/Data/PlaybackEngines/AndroidPlayer',
+    [string] $ReplayAssetsDir
 )
 
 $ErrorActionPreference = 'Stop'
 $project = $PSScriptRoot
 $repo = (Resolve-Path (Join-Path $project '../..')).Path
-$evidence = (Resolve-Path -LiteralPath $EvidenceDir).Path
-$items = (Resolve-Path -LiteralPath $ItemDir).Path
+$hasReplayInputs = [bool]$EvidenceDir -and [bool]$ItemDir
+if (([bool]$EvidenceDir -ne [bool]$ItemDir) -or ($ReplayAssetsDir -and $hasReplayInputs)) {
+    throw 'Supply both EvidenceDir and ItemDir, or supply ReplayAssetsDir.'
+}
 $destination = (New-Item -Path $OutputDir -ItemType Directory -Force).FullName
 $work = (New-Item -Path (Join-Path $destination ('build-' + [Guid]::NewGuid().ToString('N'))) -ItemType Directory).FullName
 $tools = Join-Path $AndroidPlayer 'SDK/build-tools/34.0.0'
@@ -27,10 +30,19 @@ $assets = (New-Item -Path (Join-Path $work 'assets') -ItemType Directory).FullNa
 $generated = (New-Item -Path (Join-Path $work 'generated') -ItemType Directory).FullName
 $classes = (New-Item -Path (Join-Path $work 'classes') -ItemType Directory).FullName
 $dex = (New-Item -Path (Join-Path $work 'dex') -ItemType Directory).FullName
-Copy-Item -LiteralPath (Join-Path $project 'replay.html') -Destination $assets
+Get-ChildItem -LiteralPath (Join-Path $repo 'public/seed/models') -Filter '*.jpg' -File |
+    ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $assets ('model-' + $_.Name)) }
+if ($ReplayAssetsDir -or $hasReplayInputs) {
+    Copy-Item -LiteralPath (Join-Path $project 'replay.html') -Destination $assets
+}
 
-Push-Location $repo
-try {
+if ($ReplayAssetsDir) {
+    foreach ($name in 'black-item.jpg', 'brown-item.jpg', 'black-result.jpg', 'brown-result.jpg') {
+        Copy-Item -LiteralPath (Join-Path $ReplayAssetsDir $name) -Destination $assets
+    }
+} elseif ($hasReplayInputs) {
+    $evidence = (Resolve-Path -LiteralPath $EvidenceDir).Path
+    $items = (Resolve-Path -LiteralPath $ItemDir).Path
     $imageScript = @'
 import sharp from 'sharp';
 import { join } from 'node:path';
@@ -40,8 +52,11 @@ for (const color of ['black', 'brown']) {
   await sharp(join(evidence, `${color}-generated.jpg`)).resize({ width: 665 }).jpeg({ quality: 90 }).toFile(join(output, `${color}-result.jpg`));
 }
 '@
-    Invoke-BuildTool 'node' @('--input-type=module', '-e', $imageScript, $evidence, $items, $assets)
-} finally { Pop-Location }
+    Push-Location $repo
+    try {
+        Invoke-BuildTool 'node' @('--input-type=module', '-e', $imageScript, $evidence, $items, $assets)
+    } finally { Pop-Location }
+}
 
 $unsigned = Join-Path $work 'universal-unsigned.apk'
 $aligned = Join-Path $work 'universal-aligned.apk'

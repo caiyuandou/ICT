@@ -69,6 +69,11 @@ struct ContentView: View {
                             Label("查看本次试穿结果", systemImage: "photo.on.rectangle")
                         }
                     }
+                } else if !origin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                    Section {
+                        Button("恢复上次试穿") { Task { await restoreComparison() } }
+                            .disabled(busy)
+                    }
                 }
                 Section("人物底图") { personControls }
                     .disabled(busy)
@@ -120,14 +125,17 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showResults) { resultsSheet }
+        .task { await restoreComparison(automatically: true) }
     }
 
     private var canSubmit: Bool {
         let labels = garments.map { $0.label.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let item = product.trimmingCharacters(in: .whitespacesAndNewlines)
         return comparison == nil && confirmed && !origin.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-            && !product.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            && !item.isEmpty && item.utf16.count <= 100
             && garments.allSatisfy { $0.photo != nil }
-            && labels.allSatisfy { !$0.isEmpty } && labels[0].caseInsensitiveCompare(labels[1]) != .orderedSame
+            && labels.allSatisfy { !$0.isEmpty && $0.utf16.count <= 36 }
+            && labels[0].caseInsensitiveCompare(labels[1]) != .orderedSame
             && (source == .reference || (personPhoto != nil && photoConsent))
     }
 
@@ -284,6 +292,10 @@ struct ContentView: View {
 
     @MainActor private func submit() async {
         guard canSubmit, !busy else { return }
+        guard garments[0].photo?.jpeg != garments[1].photo?.jpeg else {
+            message = "两色需要各自的商品图，请替换其中一张。"
+            return
+        }
         let person: TryOnAPI.Person
         if source == .photo, let photo = personPhoto { person = .photo(photo.dataUrl) }
         else { person = .reference(modelID) }
@@ -296,13 +308,39 @@ struct ContentView: View {
         do {
             let client = try TryOnAPI(origin: origin)
             let result = try await client.submit(product: product, person: person, garments: slots)
-            api = client
-            comparison = result
-            activeShade = nil
-            statusMessage = nil
-            pollVersion = UUID()
-            showResults = true
+            openComparison(result, with: client)
         } catch { message = error.localizedDescription }
+    }
+
+    @MainActor private func restoreComparison(automatically: Bool = false) async {
+        guard comparison == nil, !busy, !origin.isEmpty else { return }
+        do {
+            let client = try TryOnAPI(origin: origin)
+            if automatically && !client.hasSavedSession { return }
+            busy = true
+            defer { busy = false }
+            let saved = try await client.latestComparison()
+            guard !Task.isCancelled else { return }
+            if let saved {
+                openComparison(saved, with: client)
+                return
+            }
+            if !automatically {
+                message = "这个地址没有可恢复的试穿。"
+            }
+        } catch {
+            if !Task.isCancelled { message = error.localizedDescription }
+        }
+    }
+
+    @MainActor private func openComparison(_ result: Comparison, with client: TryOnAPI) {
+        api = client
+        comparison = result
+        activeShade = nil
+        message = ""
+        statusMessage = nil
+        pollVersion = UUID()
+        showResults = true
     }
 
     @MainActor private func poll() async {
@@ -327,7 +365,15 @@ struct ContentView: View {
                 statusMessage = "生成任务仍在继续。稍后可点「刷新试穿状态」查看结果。"
             }
         } catch {
-            if !Task.isCancelled, comparison?.id == result.id, pollVersion == version {
+            guard !Task.isCancelled, comparison?.id == result.id, pollVersion == version else { return }
+            if (error as? TryOnError)?.httpStatus == 410 {
+                showResults = false
+                comparison = nil
+                self.api = nil
+                activeShade = nil
+                statusMessage = nil
+                message = "试穿照片已过期。"
+            } else {
                 statusMessage = error.localizedDescription
             }
         }
