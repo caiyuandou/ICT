@@ -27,7 +27,6 @@ import android.provider.Settings;
 import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.Display;
-import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.LinearLayout;
@@ -44,8 +43,6 @@ public final class ProbeService extends Service {
         ? "授权后未检测到淘宝回到前台，可以用系统截图后导入"
         : "系统没有返回可见画面，可以用系统截图后导入");
     private LinearLayout controls;
-    private Button toggle;
-    private LinearLayout actions;
     private Context overlayContext;
     private WindowManager windows;
     private TaobaoForeground foregroundApp;
@@ -69,7 +66,7 @@ public final class ProbeService extends Service {
                 .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null);
         }
         windows = overlayContext.getSystemService(WindowManager.class);
-        NotificationChannel channel = new NotificationChannel(CHANNEL, "淘宝浮窗测试", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel channel = new NotificationChannel(CHANNEL, "淘宝取图", NotificationManager.IMPORTANCE_LOW);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
 
@@ -132,11 +129,11 @@ public final class ProbeService extends Service {
     }
 
     private void foreground(boolean capturing) {
-        PendingIntent open = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent open = PendingIntent.getActivity(this, 0, MainActivity.reviewCaptures(this), PendingIntent.FLAG_IMMUTABLE);
         PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, ProbeService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         Notification note = new Notification.Builder(this, CHANNEL)
-            .setContentTitle("搭了么 · 淘宝取图测试")
-            .setContentText(capturing ? "正在采集一张图" : "进入淘宝后显示取图按钮")
+            .setContentTitle("搭了么 · 淘宝取图")
+            .setContentText(capturing ? "正在采集当前款色" : "点此核对已采集的商品图")
             .setSmallIcon(android.R.drawable.ic_menu_camera).setContentIntent(open).setOngoing(true)
             .addAction(new Notification.Action.Builder(null, "停止取图", stop).build()).build();
         if (Build.VERSION.SDK_INT >= 34) {
@@ -150,35 +147,20 @@ public final class ProbeService extends Service {
 
     private void showControls() {
         LinearLayout panel = new LinearLayout(overlayContext);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        toggle = new Button(overlayContext);
-        toggle.setText("试穿取图");
-        toggle.setOnClickListener(view -> setExpanded(actions.getVisibility() != View.VISIBLE));
-        panel.addView(toggle);
-        actions = new LinearLayout(overlayContext);
-        actions.setOrientation(LinearLayout.VERTICAL);
-        actions.setVisibility(View.GONE);
-        panel.addView(actions);
-        for (int slot = 1; slot <= 2; slot++) {
-            final int current = slot;
-            Button button = new Button(overlayContext);
-            button.setText("取图 · " + CaptureSlots.label(current));
-            button.setOnClickListener(view -> {
-                if (!foregroundApp.isActive()) { removeControls(); return; }
-                Intent request = new Intent(this, CaptureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                request.putExtra("slot", current);
-                setExpanded(false);
-                try { startActivity(request); }
-                catch (RuntimeException error) {
-                    Toast.makeText(this, "无法弹出系统采集授权", Toast.LENGTH_LONG).show();
-                }
-            });
-            actions.addView(button);
-        }
+        panel.setOrientation(LinearLayout.HORIZONTAL);
+        int slot = CaptureSlots.nextEmpty(this);
+        Button capture = new Button(overlayContext);
+        if (slot == 0) capture.setText("核对两张图");
+        else capture.setText(slot == 1 ? "采集当前款色" : "采集另一款色");
+        capture.setOnClickListener(view -> takeAction(slot));
+        panel.addView(capture);
         Button close = new Button(overlayContext);
-        close.setText("关闭浮窗");
+        close.setText("×");
+        close.setContentDescription("关闭淘宝取图浮窗");
+        close.setMinWidth(0);
+        close.setMinimumWidth(0);
         close.setOnClickListener(view -> { removeControls(); stopSelf(); });
-        actions.addView(close);
+        panel.addView(close);
         WindowManager.LayoutParams params = new WindowManager.LayoutParams(-2, -2,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
             PixelFormat.TRANSLUCENT);
@@ -187,17 +169,29 @@ public final class ProbeService extends Service {
         controls = panel;
     }
 
+    private void takeAction(int slot) {
+        if (!foregroundApp.isActive()) { removeControls(); return; }
+        try {
+            if (slot == 0) {
+                startActivity(MainActivity.reviewCaptures(this));
+                removeControls();
+                stopSelf();
+            } else {
+                Intent request = new Intent(this, CaptureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                request.putExtra("slot", slot);
+                startActivity(request);
+                removeControls();
+            }
+        } catch (RuntimeException error) {
+            String message = slot == 0 ? "请返回搭了么核对商品图" : "无法打开系统采集授权，可截图后导入";
+            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+        }
+    }
+
     private void removeControls() {
         if (controls == null) return;
         windows.removeView(controls);
         controls = null;
-        actions = null;
-        toggle = null;
-    }
-
-    private void setExpanded(boolean expanded) {
-        actions.setVisibility(expanded ? View.VISIBLE : View.GONE);
-        toggle.setText(expanded ? "收起" : "试穿取图");
     }
 
     private void beginCapture(Intent grant, int slot) {
@@ -246,7 +240,9 @@ public final class ProbeService extends Service {
             try {
                 if (!visible(frame)) return;
                 CaptureSlots.saveCapture(this, slot, frame);
-                status = "已采集 " + CaptureSlots.label(slot);
+                status = CaptureSlots.nextEmpty(this) == 0
+                    ? "两张图已采集，点「核对两张图」"
+                    : "已采集一张，请切换到同一商品的另一款色";
             } finally {
                 if (frame != padded) frame.recycle();
                 padded.recycle();

@@ -73,10 +73,8 @@ final class TryOnClient {
     }
 
     JSONObject submit(String product, String reference, byte[] person, String[] labels, byte[][] garments) throws Exception {
-        JSONObject status = collection();
+        collection();
         if (!hasSession()) throw new IOException("试穿服务未返回可恢复的安全会话。");
-        JSONObject existing = latest(status);
-        if (existing != null) return existing;
         List<String> staged = new ArrayList<>();
         String submittedPerson = null;
         try {
