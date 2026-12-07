@@ -18,17 +18,13 @@ import android.os.SystemClock;
 import android.text.InputType;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.View;
-import android.widget.AdapterView;
-import android.widget.ArrayAdapter;
+import android.view.Gravity;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Spinner;
-import android.widget.TextView;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -128,58 +124,32 @@ public final class LiveTryOnActivity extends Activity {
 
     private void showForm() {
         LinearLayout form = page(false);
-        text(form, "同款两色试穿", 26);
+        back(form);
+        AppStyle.heading(AppStyle.text(form, "开始试穿", 29, AppStyle.INK, true, 17));
         if (!message.isEmpty()) text(form, message, 14);
 
-        text(form, "人物底图", 19);
-        if (person == null) {
-            ImageView modelPreview = image(form, null, 148);
-            Spinner models = new Spinner(this);
-            ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_item, MODEL_LABELS);
-            adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-            models.setAdapter(adapter);
-            models.setSelection(reference);
-            models.setEnabled(!busy);
-            models.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                @Override public void onItemSelected(AdapterView<?> parent, View item, int position, long id) {
-                    reference = position;
-                    showReference(modelPreview, MODELS[position]);
-                }
-                @Override public void onNothingSelected(AdapterView<?> parent) { }
-            });
-            form.addView(models);
-            button(form, "选择本人全身照", () -> pick(PICK_PERSON));
-        } else {
-            image(form, BitmapFactory.decodeByteArray(person, 0, person.length), 174);
-            button(form, "更换全身照", () -> pick(PICK_PERSON));
-            button(form, "改用参考模特", () -> {
-                readForm();
-                person = null;
-                approved = false;
-                showForm();
-            });
-            CheckBox consent = new CheckBox(this);
-            consent.setText("同意将全身照交给阿里云 Aidge 处理。原图和结果保存 24 小时，可提前删除。");
-            consent.setChecked(approved);
-            consent.setEnabled(!busy);
-            consent.setOnCheckedChangeListener((view, checked) -> approved = checked);
-            form.addView(consent);
-        }
-        productField = input(form, "商品名称", product, InputType.TYPE_CLASS_TEXT);
-        LinearLayout pair = columns(form);
+        LinearLayout garmentsCard = section(form, "商品与款色");
+        productField = input(garmentsCard, "商品名称", product, InputType.TYPE_CLASS_TEXT);
+        AppStyle.space(garmentsCard, 10);
+        LinearLayout pair = columns(garmentsCard);
         for (int index = 0; index < garments.length; index++) {
             final int slot = index;
             LinearLayout column = column(pair);
-            text(column, CaptureSlots.label(index + 1), 15);
-            shadeFields[index] = input(column, "填写款色名", labels[index], InputType.TYPE_CLASS_TEXT);
+            AppStyle.text(column, CaptureSlots.label(index + 1), 14, AppStyle.INK, true, 7);
             byte[] bytes = garments[index];
-            image(column, bytes == null ? null : BitmapFactory.decodeByteArray(bytes, 0, bytes.length), 128);
-            button(column, "选商品图", () -> pick(PICK_FIRST_COLOR + slot));
+            if (bytes == null) {
+                Button picker = button(column, "＋  选商品图", AppStyle.Action.SECONDARY, () -> pick(PICK_FIRST_COLOR + slot));
+                picker.getLayoutParams().height = dp(115);
+            } else {
+                ImageView preview = image(column, BitmapFactory.decodeByteArray(bytes, 0, bytes.length), 115);
+                preview.setContentDescription(CaptureSlots.label(index + 1) + "的商品图");
+                button(column, "更换商品图", AppStyle.Action.QUIET, () -> pick(PICK_FIRST_COLOR + slot));
+            }
+            AppStyle.space(column, 6);
+            shadeFields[index] = input(column, "填写款色名", labels[index], InputType.TYPE_CLASS_TEXT);
         }
-        CheckBox confirm = new CheckBox(this);
-        confirm.setText("已核对两张图属于同一商品，款色和图片对应");
-        confirm.setChecked(confirmed);
-        confirm.setEnabled(!busy);
+        AppStyle.space(garmentsCard, 7);
+        CheckBox confirm = checkbox(garmentsCard, "已核对两张图属于同一商品，款色和图片对应", confirmed);
         confirm.setOnCheckedChangeListener((view, checked) -> confirmed = checked);
         TextWatcher resetConfirmation = new TextWatcher() {
             @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) { }
@@ -190,11 +160,56 @@ public final class LiveTryOnActivity extends Activity {
         };
         productField.addTextChangedListener(resetConfirmation);
         for (EditText shadeField : shadeFields) shadeField.addTextChangedListener(resetConfirmation);
-        form.addView(confirm);
-        text(form, "试穿服务", 19);
-        originField = input(form, "HTTPS 服务地址", origin, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        button(form, "恢复上次试穿", this::restore);
-        button(form, busy ? "正在处理…" : "提交两色试穿", this::submit);
+
+        AppStyle.space(form, 17);
+        personCard(section(form, "人物底图"));
+
+        AppStyle.space(form, 17);
+        LinearLayout service = section(form, "试穿服务");
+        originField = input(service, "HTTPS 服务地址", origin, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        AppStyle.space(form, 6);
+        button(form, busy ? "正在处理…" : "提交两色试穿", AppStyle.Action.PRIMARY, this::submit);
+        button(form, "恢复上次试穿", AppStyle.Action.QUIET, this::restore);
+    }
+
+    private void personCard(LinearLayout card) {
+        LinearLayout row = columns(card);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        Bitmap bitmap = person == null ? null : BitmapFactory.decodeByteArray(person, 0, person.length);
+        ImageView portrait = AppStyle.photo(this, bitmap, 14);
+        portrait.setContentDescription(person == null ? "参考模特预览" : "本人全身照预览");
+        row.addView(portrait, new LinearLayout.LayoutParams(dp(109), dp(162)));
+        LinearLayout options = AppStyle.vertical(this);
+        options.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout.LayoutParams side = new LinearLayout.LayoutParams(0, -2, 1);
+        side.leftMargin = dp(12);
+        row.addView(options, side);
+        if (person == null) {
+            AppStyle.text(options, "参考模特", 13, AppStyle.MUTED, true, 0);
+            showReference(portrait, MODELS[reference]);
+            Button choose = AppStyle.action(options, MODEL_LABELS[reference] + "  ▾", AppStyle.Action.SECONDARY,
+                view -> new AlertDialog.Builder(this).setTitle("选择参考模特")
+                .setSingleChoiceItems(MODEL_LABELS, reference, (dialog, selected) -> {
+                    reference = selected;
+                    ((Button) view).setText(MODEL_LABELS[selected] + "  ▾");
+                    showReference(portrait, MODELS[selected]);
+                    dialog.dismiss();
+                }).setNegativeButton("取消", null).show());
+            choose.setEnabled(!busy);
+            button(options, "选本人全身照", AppStyle.Action.QUIET, () -> pick(PICK_PERSON));
+            return;
+        }
+        AppStyle.text(options, "本人全身照", 13, AppStyle.MUTED, true, 0);
+        button(options, "更换照片", () -> pick(PICK_PERSON));
+        button(options, "改用参考模特", AppStyle.Action.QUIET, () -> {
+            readForm();
+            person = null;
+            approved = false;
+            showForm();
+        });
+        AppStyle.space(card, 7);
+        CheckBox consent = checkbox(card, "同意将全身照交给阿里云 Aidge 处理。原图和结果保存 24 小时，可提前删除。", approved);
+        consent.setOnCheckedChangeListener((view, checked) -> approved = checked);
     }
 
     private void submit() {
@@ -265,48 +280,54 @@ public final class LiveTryOnActivity extends Activity {
 
     private void showResults(boolean keepPosition) {
         LinearLayout page = page(keepPosition);
-        text(page, "两色试穿结果", 25);
-        text(page, comparison.optString("productName"), 19);
+        back(page);
+        AppStyle.heading(AppStyle.text(page, "两色试穿结果", 29, AppStyle.INK, true, 9));
+        AppStyle.text(page, comparison.optString("productName"), 17, AppStyle.MUTED, false, 15);
         JSONArray colors = comparison.optJSONArray("colors");
         if (colors == null || colors.length() == 0) return;
-        JSONObject shade = null;
+        JSONObject shade = displayedShade(colors);
         LinearLayout row = columns(page);
         for (int index = 0; index < colors.length(); index++) {
             JSONObject candidate = colors.optJSONObject(index);
             if (candidate == null) continue;
             LinearLayout cell = column(row);
-            button(cell, candidate.optString("label") + "\n" + status(candidate), () -> {
+            resultImage(cell, imagePath(candidate, "garmentUrl"), 91, false);
+            boolean current = candidate == shade;
+            button(cell, candidate.optString("label") + "\n" + status(candidate),
+                current ? AppStyle.Action.PRIMARY : AppStyle.Action.SECONDARY, () -> {
                 selectedShade = candidate.optString("id");
                 showResults(true);
-            });
-            resultImage(cell, imagePath(candidate, "garmentUrl"), 84, false);
-            if (candidate.optString("id").equals(selectedShade)) shade = candidate;
+            }).setSelected(current);
         }
-        if (shade == null) {
-            for (int index = 0; index < colors.length(); index++) {
-                JSONObject candidate = colors.optJSONObject(index);
-                if (candidate != null && !candidate.isNull("resultUrl")) { shade = candidate; break; }
-            }
-        }
-        if (shade == null) shade = colors.optJSONObject(0);
         if (shade != null) {
-            JSONObject shown = shade;
-            text(page, shown.optString("label") + " · AI 试穿", 18);
-            String path = imagePath(shown, "resultUrl");
-            if (!path.isEmpty()) resultImage(page, path, 390, true);
-            else text(page, "succeeded".equals(shown.optString("status")) ? "结果图暂时无法读取，请刷新状态。" : status(shown), 15);
-            if (!shown.isNull("error")) text(page, shown.optString("error"), 14);
-            if ("failed".equals(shown.optString("status"))) {
-                button(page, "只重试 " + shown.optString("label"), () -> retry(shown.optString("id")));
+            AppStyle.space(page, 17);
+            LinearLayout result = section(page, shade.optString("label") + " · 试穿预览");
+            String path = imagePath(shade, "resultUrl");
+            if (!path.isEmpty()) resultImage(result, path, 390, true);
+            else text(result, "succeeded".equals(shade.optString("status")) ? "结果图暂时无法读取，请刷新状态。" : status(shade), 15);
+            if (!shade.isNull("error")) text(result, shade.optString("error"), 14);
+            if ("failed".equals(shade.optString("status"))) {
+                button(result, "只重试 " + shade.optString("label"), AppStyle.Action.PRIMARY,
+                    () -> retry(shade.optString("id")));
             }
         }
         if (!message.isEmpty()) text(page, message, 14);
         button(page, "刷新试穿状态", this::startPolling);
-        button(page, "删除照片和试穿结果", () -> new AlertDialog.Builder(this)
+        button(page, "删除照片和试穿结果", AppStyle.Action.DANGER, () -> new AlertDialog.Builder(this)
                 .setMessage("删除这次试穿的人物底图和结果？")
                 .setNegativeButton("取消", null)
                 .setPositiveButton("删除", (dialog, which) -> deleteResults()).show());
-        button(page, "返回首页", this::finish);
+    }
+
+    private JSONObject displayedShade(JSONArray colors) {
+        JSONObject firstReady = null;
+        for (int index = 0; index < colors.length(); index++) {
+            JSONObject candidate = colors.optJSONObject(index);
+            if (candidate == null) continue;
+            if (candidate.optString("id").equals(selectedShade)) return candidate;
+            if (firstReady == null && !candidate.isNull("resultUrl")) firstReady = candidate;
+        }
+        return firstReady == null ? colors.optJSONObject(0) : firstReady;
     }
 
     private void retry(String colorID) {
@@ -586,12 +607,10 @@ public final class LiveTryOnActivity extends Activity {
     private LinearLayout page(boolean keepPosition) {
         int offset = keepPosition && scroll != null ? scroll.getScrollY() : 0;
         scroll = new ScrollView(this);
-        LinearLayout view = new LinearLayout(this);
-        view.setOrientation(LinearLayout.VERTICAL);
-        int inset = dp(18);
-        view.setPadding(inset, inset, inset, inset);
-        scroll.addView(view);
+        LinearLayout view = AppStyle.page(scroll);
+        view.setFocusableInTouchMode(true);
         setContentView(scroll);
+        view.requestFocus();
         if (offset > 0) scroll.post(() -> scroll.scrollTo(0, offset));
         return view;
     }
@@ -603,45 +622,72 @@ public final class LiveTryOnActivity extends Activity {
     }
 
     private LinearLayout column(LinearLayout row) {
-        LinearLayout cell = new LinearLayout(this);
-        cell.setOrientation(LinearLayout.VERTICAL);
-        cell.setPadding(dp(4), 0, dp(4), 0);
-        row.addView(cell, new LinearLayout.LayoutParams(0, -2, 1));
+        LinearLayout cell = AppStyle.vertical(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1);
+        if (row.getChildCount() > 0) lp.leftMargin = dp(10);
+        row.addView(cell, lp);
         return cell;
     }
 
-    private void text(LinearLayout parent, String value, int size) {
-        TextView label = new TextView(this);
-        label.setText(value);
-        label.setTextSize(size);
-        label.setPadding(0, dp(6), 0, dp(6));
-        parent.addView(label);
+    private LinearLayout section(LinearLayout parent, String title) {
+        AppStyle.heading(AppStyle.text(parent, title, 17, AppStyle.INK, true, 8));
+        LinearLayout card = AppStyle.surface(this, 13);
+        parent.addView(card, new LinearLayout.LayoutParams(-1, -2));
+        return card;
     }
 
-    private void button(LinearLayout parent, String label, Runnable action) {
-        Button view = new Button(this);
-        view.setText(label);
+    private void back(LinearLayout parent) {
+        Button back = AppStyle.button(this, "‹  首页", AppStyle.Action.QUIET, view -> finish());
+        back.setEnabled(!busy);
+        parent.addView(back, new LinearLayout.LayoutParams(-2, -2));
+    }
+
+    private void text(LinearLayout parent, String value, int size) {
+        AppStyle.text(parent, value, size, AppStyle.MUTED, false, 7);
+    }
+
+    private Button button(LinearLayout parent, String label, Runnable action) {
+        return button(parent, label, AppStyle.Action.SECONDARY, action);
+    }
+
+    private Button button(LinearLayout parent, String label, AppStyle.Action tone, Runnable action) {
+        Button view = AppStyle.action(parent, label, tone, ignored -> action.run());
         view.setEnabled(!busy);
-        view.setOnClickListener(ignored -> action.run());
-        parent.addView(view, new LinearLayout.LayoutParams(-1, -2));
+        return view;
     }
 
     private EditText input(LinearLayout parent, String hint, String value, int type) {
         EditText entry = new EditText(this);
-        entry.setSingleLine(true);
         entry.setInputType(type);
+        entry.setSingleLine(true);
         entry.setHint(hint);
         entry.setText(value);
+        entry.setTextSize(14);
+        entry.setTextColor(AppStyle.INK);
+        entry.setHintTextColor(AppStyle.MUTED);
+        entry.setBackground(AppStyle.shape(this, AppStyle.PAPER, 13, AppStyle.BORDER));
+        entry.setPadding(dp(11), dp(6), dp(11), dp(6));
+        entry.setMinHeight(dp(48));
+        entry.setOnFocusChangeListener((view, focused) -> entry.setBackground(
+            AppStyle.shape(this, AppStyle.PAPER, 13, focused ? AppStyle.PLUM : AppStyle.BORDER)));
         entry.setEnabled(!busy);
         parent.addView(entry, new LinearLayout.LayoutParams(-1, -2));
         return entry;
     }
 
+    private CheckBox checkbox(LinearLayout parent, String label, boolean checked) {
+        CheckBox check = new CheckBox(this);
+        check.setText(label);
+        check.setTextSize(13);
+        check.setTextColor(AppStyle.MUTED);
+        check.setChecked(checked);
+        check.setEnabled(!busy);
+        parent.addView(check, new LinearLayout.LayoutParams(-1, -2));
+        return check;
+    }
+
     private ImageView image(LinearLayout parent, Bitmap photo, int height) {
-        ImageView view = new ImageView(this);
-        view.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        view.setBackgroundColor(0xfff1f2f3);
-        if (photo != null) view.setImageBitmap(photo);
+        ImageView view = AppStyle.photo(this, photo, 14);
         parent.addView(view, new LinearLayout.LayoutParams(-1, dp(height)));
         return view;
     }
