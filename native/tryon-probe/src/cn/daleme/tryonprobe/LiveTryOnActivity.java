@@ -45,6 +45,8 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 public final class LiveTryOnActivity extends Activity {
+    static final String USE_CAPTURES = "use-captures";
+    static final String RESTORE_COMPARISON = "restore-comparison";
     private static final int PICK_PERSON = 201;
     private static final int PICK_FIRST_COLOR = 202;
     private static final int MAX_EDGE = 2048;
@@ -64,13 +66,13 @@ public final class LiveTryOnActivity extends Activity {
     private final Map<String, String> imageErrors = new HashMap<>();
     private final Set<String> loading = new HashSet<>();
     private final byte[][] garments = new byte[2][];
-    private final String[] labels = {"黑色", "深棕色"};
+    private final String[] labels = {"", ""};
     private ScrollView scroll;
     private EditText originField;
     private EditText productField;
     private final EditText[] shadeFields = new EditText[2];
     private String origin;
-    private String product = "优衣库 486816";
+    private String product = "";
     private String message = "";
     private boolean foreground;
     private boolean busy;
@@ -87,18 +89,21 @@ public final class LiveTryOnActivity extends Activity {
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
         origin = getPreferences(MODE_PRIVATE).getString("tryon-origin", "");
+        if (getIntent().getBooleanExtra(USE_CAPTURES, false)) loadCaptures();
+        showForm();
+        if (getIntent().getBooleanExtra(RESTORE_COMPARISON, false)) restore();
+    }
+
+    private void loadCaptures() {
         for (int index = 0; index < garments.length; index++) {
             java.io.File file = CaptureSlots.garment(this, index + 1);
             if (!file.isFile()) continue;
             try {
                 garments[index] = prepare(BitmapFactory.decodeFile(file.getAbsolutePath()));
-                labels[index] = CaptureSlots.label(index + 1);
             } catch (IOException ignored) {
                 // Leave this slot empty so the user can choose a replacement.
             }
         }
-        showForm();
-        restore(true);
     }
 
     @Override protected void onStart() {
@@ -165,7 +170,8 @@ public final class LiveTryOnActivity extends Activity {
         for (int index = 0; index < garments.length; index++) {
             final int slot = index;
             LinearLayout column = column(pair);
-            shadeFields[index] = input(column, "款色名", labels[index], InputType.TYPE_CLASS_TEXT);
+            text(column, CaptureSlots.label(index + 1), 15);
+            shadeFields[index] = input(column, "填写款色名", labels[index], InputType.TYPE_CLASS_TEXT);
             byte[] bytes = garments[index];
             image(column, bytes == null ? null : BitmapFactory.decodeByteArray(bytes, 0, bytes.length), 128);
             button(column, "选商品图", () -> pick(PICK_FIRST_COLOR + slot));
@@ -187,7 +193,7 @@ public final class LiveTryOnActivity extends Activity {
         form.addView(confirm);
         text(form, "试穿服务", 19);
         originField = input(form, "HTTPS 服务地址", origin, InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        button(form, "恢复上次试穿", () -> restore(false));
+        button(form, "恢复上次试穿", this::restore);
         button(form, busy ? "正在处理…" : "提交两色试穿", this::submit);
     }
 
@@ -223,12 +229,12 @@ public final class LiveTryOnActivity extends Activity {
                 value -> openComparison(submitting, value), error -> formFailure(error));
     }
 
-    private void restore(boolean automatically) {
+    private void restore() {
         readForm();
-        if (busy || origin.isEmpty()) return;
+        if (busy) return;
         final TryOnClient restoring;
         try { restoring = new TryOnClient(this, origin); }
-        catch (IOException error) { if (!automatically) formMessage(error.getMessage()); return; }
+        catch (IOException error) { formMessage(error.getMessage()); return; }
         remember(restoring);
         busy = true;
         showForm();
@@ -236,7 +242,7 @@ public final class LiveTryOnActivity extends Activity {
             if (value != null) openComparison(restoring, value);
             else {
                 busy = false;
-                if (!automatically) message = "这个地址没有可恢复的试穿。";
+                message = "这个地址没有可恢复的试穿。";
                 showForm();
             }
         }, this::formFailure);

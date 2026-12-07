@@ -3,6 +3,7 @@ package cn.daleme.tryonprobe;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.IntentSender;
+import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.ImageDecoder;
@@ -26,12 +27,13 @@ import java.io.InputStream;
 import java.io.OutputStream;
 
 public final class MainActivity extends Activity {
-    private static final int EXPORT_BLACK = 101;
-    private static final int EXPORT_BROWN = 102;
-    private static final int IMPORT_BLACK = 103;
-    private static final int IMPORT_BROWN = 104;
+    private static final int EXPORT_FIRST = 101;
+    private static final int EXPORT_SECOND = 102;
+    private static final int IMPORT_FIRST = 103;
+    private static final int IMPORT_SECOND = 104;
     private static final int SETUP_OVERLAY = 1;
     private static final int SETUP_USAGE = 2;
+    private static final String REVIEW_CAPTURES = "cn.daleme.tryonprobe.REVIEW_CAPTURES";
     private int pendingSetup;
     private boolean editingCrop;
     private WebView replay;
@@ -39,7 +41,23 @@ public final class MainActivity extends Activity {
     @Override public void onCreate(Bundle saved) {
         super.onCreate(saved);
         if (saved != null) pendingSetup = saved.getInt("pendingSetup");
-        home();
+        showEntry(getIntent());
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        showEntry(intent);
+    }
+
+    static Intent reviewCaptures(Context context) {
+        return new Intent(context, MainActivity.class).setAction(REVIEW_CAPTURES)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+    }
+
+    private void showEntry(Intent intent) {
+        if (REVIEW_CAPTURES.equals(intent.getAction())) openShots();
+        else home();
     }
 
     @Override protected void onResume() {
@@ -88,24 +106,29 @@ public final class MainActivity extends Activity {
         editingCrop = false;
         LinearLayout layout = screen();
         text(layout, "同款两色试穿", 27);
-        text(layout, "优衣库 U 工装茄克 486816 · 黑色 / 深棕色", 16);
-        button(layout, "开始试穿或查看上次结果", view -> openLiveTryOn());
-        if (hasReplay()) button(layout, "查看此次 Aidge 试穿回放", view -> openReplay());
-        text(layout, "淘宝原页取图", 21);
-        text(layout, "在淘宝打开货号 486816，切换款色后点「试穿取图」。浮窗仅在检测到淘宝在前台时显示。", 15);
-        button(layout, "开启浮窗并打开淘宝", view -> {
-            if (Settings.canDrawOverlays(this) && TaobaoForeground.hasAccess(this)) openProbe();
-            else new android.app.AlertDialog.Builder(this).setTitle("开启淘宝取图")
-                .setMessage("悬浮窗权限用于显示取图按钮。使用情况访问权限仅用于在本机判断淘宝是否在前台，应用切换记录不会保存。你也可以直接导入系统截图。")
-                .setPositiveButton("去授权", (dialog, which) -> continueProbeSetup())
-                .setNegativeButton("导入截图", (dialog, which) -> openShots()).show();
-        });
+        button(layout, "去淘宝采集商品图", view -> requestProbe());
         button(layout, "核对、导入与裁剪", view -> openShots());
+        button(layout, "从相册选图试穿", view -> openLiveTryOn(false, false));
+        button(layout, "恢复上次试穿", view -> openLiveTryOn(false, true));
         button(layout, "停止浮窗", view -> stopService(new Intent(this, ProbeService.class)));
+        if (hasReplay()) button(layout, "查看试穿示例", view -> openReplay());
     }
 
-    private void openLiveTryOn() {
-        startActivity(new Intent(this, LiveTryOnActivity.class));
+    private void requestProbe() {
+        if (Settings.canDrawOverlays(this) && TaobaoForeground.hasAccess(this)) {
+            openProbe();
+            return;
+        }
+        new android.app.AlertDialog.Builder(this).setTitle("开启淘宝取图")
+            .setMessage("悬浮窗权限用于显示取图按钮。使用情况访问权限仅在本机判断淘宝是否在前台，应用切换记录不会保存。也可以直接导入系统截图。")
+            .setPositiveButton("去授权", (dialog, which) -> continueProbeSetup())
+            .setNegativeButton("导入截图", (dialog, which) -> openShots()).show();
+    }
+
+    private void openLiveTryOn(boolean useCaptures, boolean restore) {
+        startActivity(new Intent(this, LiveTryOnActivity.class)
+            .putExtra(LiveTryOnActivity.USE_CAPTURES, useCaptures)
+            .putExtra(LiveTryOnActivity.RESTORE_COMPARISON, restore));
     }
 
     private boolean hasReplay() {
@@ -182,7 +205,7 @@ public final class MainActivity extends Activity {
         editingCrop = false;
         LinearLayout layout = screen();
         text(layout, "核对、导入与裁剪", 24);
-        text(layout, "可使用浮窗采集，也可以先在淘宝用系统截图，再按款色导入。", 15);
+        text(layout, "同一件商品采两张不同款色的图。也可以在淘宝截图后导入，再裁出商品。", 15);
         LinearLayout pair = new LinearLayout(this);
         pair.setOrientation(LinearLayout.HORIZONTAL);
         layout.addView(pair);
@@ -204,15 +227,25 @@ public final class MainActivity extends Activity {
             image.setImageBitmap(BitmapFactory.decodeFile((garment.isFile() ? garment : raw).getPath(), options));
             image.setScaleType(ImageView.ScaleType.FIT_CENTER);
             card.addView(image, new LinearLayout.LayoutParams(-1, dp(164)));
-            button(card, garment.isFile() ? "重新裁剪" : "裁剪外套", view -> openCrop(current));
+            button(card, garment.isFile() ? "重新裁剪" : "裁剪商品", view -> openCrop(current));
             if (garment.isFile()) button(card, "导出 JPG", view -> exportGarment(current));
+            button(card, "移除此图", view -> new android.app.AlertDialog.Builder(this)
+                .setMessage("移除" + CaptureSlots.label(current) + "的采集图和裁剪图？")
+                .setNegativeButton("取消", null).setPositiveButton("移除", (dialog, which) -> {
+                    stopService(new Intent(this, ProbeService.class));
+                    CaptureSlots.delete(this, current);
+                    openShots();
+                }).show());
         }
         if (CaptureSlots.garment(this, 1).isFile() && CaptureSlots.garment(this, 2).isFile()) {
-            button(layout, "用这两张商品图试穿", view -> openLiveTryOn());
+            button(layout, "用这两张商品图试穿", view -> openLiveTryOn(true, false));
         }
-        button(layout, "删除本机采集图", view -> {
+        int next = CaptureSlots.nextEmpty(this);
+        if (next != 0) button(layout, "去淘宝采集" + CaptureSlots.label(next), view -> requestProbe());
+        if (next != 1 || CaptureSlots.screen(this, 2).isFile()) button(layout, "清空采集图，换一件商品", view -> {
             new android.app.AlertDialog.Builder(this).setMessage("删除 App 内保存的原图和裁好的商品图？")
                 .setNegativeButton("取消", null).setPositiveButton("删除", (dialog, which) -> {
+                    stopService(new Intent(this, ProbeService.class));
                     for (int slot = 1; slot <= 2; slot++) CaptureSlots.delete(this, slot);
                     openShots();
                 }).show();
@@ -232,8 +265,8 @@ public final class MainActivity extends Activity {
         int inset = dp(14);
         layout.setPadding(inset, inset, inset, inset);
         setContentView(layout);
-        text(layout, "裁剪外套 · " + CaptureSlots.label(slot), 22);
-        text(layout, "从外套的一角拖到对角，把衣领、袖口和下摆框进去。", 14);
+        text(layout, "裁剪商品 · " + CaptureSlots.label(slot), 22);
+        text(layout, "拖动框选完整商品，避开商品页的按钮、文字和其他款色。", 14);
 
         Rect selection = new Rect();
         TextView size = new TextView(this);
@@ -268,13 +301,13 @@ public final class MainActivity extends Activity {
 
     private void exportGarment(int slot) {
         Intent save = new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/jpeg");
-        save.putExtra(Intent.EXTRA_TITLE, slot == 1 ? "486816-09-black.jpg" : "486816-38-dark-brown.jpg");
-        startActivityForResult(save, slot == 1 ? EXPORT_BLACK : EXPORT_BROWN);
+        save.putExtra(Intent.EXTRA_TITLE, "daleme-garment-" + slot + ".jpg");
+        startActivityForResult(save, slot == 1 ? EXPORT_FIRST : EXPORT_SECOND);
     }
 
     private void importCapture(int slot) {
         Intent choose = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*");
-        try { startActivityForResult(choose, slot == 1 ? IMPORT_BLACK : IMPORT_BROWN); }
+        try { startActivityForResult(choose, slot == 1 ? IMPORT_FIRST : IMPORT_SECOND); }
         catch (RuntimeException error) { Toast.makeText(this, "系统未能打开图片选择器", Toast.LENGTH_LONG).show(); }
     }
 
@@ -312,12 +345,12 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (result != RESULT_OK || data == null || data.getData() == null) return;
-        if (request == IMPORT_BLACK || request == IMPORT_BROWN) {
-            saveImportedCapture(data.getData(), request == IMPORT_BLACK ? 1 : 2);
+        if (request == IMPORT_FIRST || request == IMPORT_SECOND) {
+            saveImportedCapture(data.getData(), request == IMPORT_FIRST ? 1 : 2);
             return;
         }
-        if (request != EXPORT_BLACK && request != EXPORT_BROWN) return;
-        int slot = request == EXPORT_BLACK ? 1 : 2;
+        if (request != EXPORT_FIRST && request != EXPORT_SECOND) return;
+        int slot = request == EXPORT_FIRST ? 1 : 2;
         try (FileInputStream source = new FileInputStream(CaptureSlots.garment(this, slot));
              OutputStream destination = getContentResolver().openOutputStream(data.getData())) {
             if (destination == null) throw new IOException("Missing export destination");

@@ -8,7 +8,14 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 
 final class CaptureSlots {
-    static String label(int slot) { return slot == 1 ? "09 黑色" : "38 深棕色"; }
+    static String label(int slot) { return "款色 " + slot; }
+
+    static int nextEmpty(Context context) {
+        for (int slot = 1; slot <= 2; slot++) {
+            if (!screen(context, slot).isFile()) return slot;
+        }
+        return 0;
+    }
 
     static File screen(Context context, int slot) {
         return new File(context.getFilesDir(), "taobao-slot-" + slot + ".jpg");
