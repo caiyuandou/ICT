@@ -89,7 +89,8 @@ public final class MainActivity extends Activity {
         LinearLayout layout = screen();
         text(layout, "同款两色试穿", 27);
         text(layout, "优衣库 U 工装茄克 486816 · 黑色 / 深棕色", 16);
-        button(layout, "查看此次 Aidge 试穿回放", view -> openReplay());
+        button(layout, "开始试穿或查看上次结果", view -> openLiveTryOn());
+        if (hasReplay()) button(layout, "查看此次 Aidge 试穿回放", view -> openReplay());
         text(layout, "淘宝原页取图", 21);
         text(layout, "在淘宝打开货号 486816，切换款色后点「试穿取图」。浮窗仅在检测到淘宝在前台时显示。", 15);
         button(layout, "开启浮窗并打开淘宝", view -> {
@@ -101,6 +102,15 @@ public final class MainActivity extends Activity {
         });
         button(layout, "核对、导入与裁剪", view -> openShots());
         button(layout, "停止浮窗", view -> stopService(new Intent(this, ProbeService.class)));
+    }
+
+    private void openLiveTryOn() {
+        startActivity(new Intent(this, LiveTryOnActivity.class));
+    }
+
+    private boolean hasReplay() {
+        try (InputStream replayAsset = getAssets().open("replay.html")) { return true; }
+        catch (IOException error) { return false; }
     }
 
     private void continueProbeSetup() {
@@ -196,6 +206,9 @@ public final class MainActivity extends Activity {
             card.addView(image, new LinearLayout.LayoutParams(-1, dp(164)));
             button(card, garment.isFile() ? "重新裁剪" : "裁剪外套", view -> openCrop(current));
             if (garment.isFile()) button(card, "导出 JPG", view -> exportGarment(current));
+        }
+        if (CaptureSlots.garment(this, 1).isFile() && CaptureSlots.garment(this, 2).isFile()) {
+            button(layout, "用这两张商品图试穿", view -> openLiveTryOn());
         }
         button(layout, "删除本机采集图", view -> {
             new android.app.AlertDialog.Builder(this).setMessage("删除 App 内保存的原图和裁好的商品图？")
