@@ -259,7 +259,7 @@ public final class MainActivity extends Activity {
         LinearLayout layout = screen();
         back(layout, "首页", view -> home());
         AppStyle.heading(AppStyle.text(layout, "核对商品图", 28, AppStyle.INK, true, 8));
-        AppStyle.text(layout, "同一件外套采两张不同款色的图，再裁出商品。", 14, AppStyle.MUTED, false, 17);
+        AppStyle.text(layout, "核对两张图的款色和裁剪范围，裁偏了可以调整。", 14, AppStyle.MUTED, false, 17);
         LinearLayout pair = new LinearLayout(this);
         pair.setOrientation(LinearLayout.HORIZONTAL);
         layout.addView(pair);
@@ -272,7 +272,10 @@ public final class MainActivity extends Activity {
             File raw = CaptureSlots.screen(this, current);
             File garment = CaptureSlots.garment(this, current);
             AppStyle.text(card, CaptureSlots.label(current), 16, AppStyle.INK, true, 5);
-            AppStyle.text(card, garment.isFile() ? "商品图已确认" : raw.isFile() ? "已采集 · 待裁剪" : "待采集",
+            String status = garment.isFile()
+                ? CaptureSlots.isAutomatic(this, current) ? "已自动裁剪 · 待核对" : "商品图已确认"
+                : raw.isFile() ? "已采集 · 待裁剪" : "待采集";
+            AppStyle.text(card, status,
                 12, AppStyle.MUTED, false, 10);
             if (!raw.isFile()) {
                 TextView empty = AppStyle.label(this, "+", 28, AppStyle.PLUM, false);
@@ -290,8 +293,8 @@ public final class MainActivity extends Activity {
             ImageView image = AppStyle.photo(this, thumbnail, 14);
             image.setContentDescription(CaptureSlots.label(current) + "的商品预览");
             card.addView(image, new LinearLayout.LayoutParams(-1, dp(156)));
-            AppStyle.action(card, garment.isFile() ? "重新裁剪" : "裁剪商品",
-                AppStyle.Action.PRIMARY, view -> openCrop(current));
+            AppStyle.action(card, garment.isFile() ? "调整裁剪" : "裁剪商品",
+                garment.isFile() ? AppStyle.Action.SECONDARY : AppStyle.Action.PRIMARY, view -> openCrop(current));
             button(card, "导入截图", view -> importCapture(current));
             if (garment.isFile()) AppStyle.action(card, "导出 JPG", AppStyle.Action.QUIET, view -> exportGarment(current));
             AppStyle.action(card, "移除此图", AppStyle.Action.DANGER, view -> new android.app.AlertDialog.Builder(this)
@@ -336,14 +339,16 @@ public final class MainActivity extends Activity {
         setContentView(root);
         back(layout, "核对商品图", view -> openShots());
         AppStyle.text(layout, "裁剪商品  ·  " + CaptureSlots.label(slot), 25, AppStyle.INK, true, 8);
-        AppStyle.text(layout, "拖动框选完整外套，避开商品页的文字和按钮。", 14, AppStyle.MUTED, false, 14);
+        AppStyle.text(layout, "拖动边缘微调，或重新框选完整外套。", 14, AppStyle.MUTED, false, 14);
 
-        Rect selection = new Rect();
-        TextView size = AppStyle.label(this, "请拖动选择商品图区域", 13, AppStyle.MUTED, false);
+        Rect saved = CaptureSlots.cropBounds(this, slot, original);
+        Rect selection = saved == null ? new Rect() : new Rect(saved);
+        TextView size = AppStyle.label(this, selection.isEmpty() ? "请拖动选择商品图区域"
+            : selection.width() + " × " + selection.height() + " 像素", 13, AppStyle.MUTED, false);
         size.setGravity(Gravity.CENTER);
         Button save = AppStyle.button(this, "确认保存 " + CaptureSlots.label(slot), AppStyle.Action.PRIMARY, null);
-        save.setEnabled(false);
-        CropSelectionView crop = new CropSelectionView(this, original, pixels -> {
+        save.setEnabled(!selection.isEmpty());
+        CropSelectionView crop = new CropSelectionView(this, original, saved, pixels -> {
             selection.set(pixels);
             int width = selection.width();
             int height = selection.height();
@@ -357,14 +362,11 @@ public final class MainActivity extends Activity {
         layout.addView(size, new LinearLayout.LayoutParams(-1, dp(36)));
         layout.addView(save, new LinearLayout.LayoutParams(-1, -2));
         save.setOnClickListener(view -> {
-            Bitmap garment = Bitmap.createBitmap(original, selection.left, selection.top, selection.width(), selection.height());
             try {
-                CaptureSlots.write(CaptureSlots.garment(this, slot), garment);
+                CaptureSlots.saveCrop(this, slot, original, selection, false);
                 openShots();
             } catch (IOException error) {
                 Toast.makeText(this, "商品图保存失败", Toast.LENGTH_LONG).show();
-            } finally {
-                if (garment != original) garment.recycle();
             }
         });
     }

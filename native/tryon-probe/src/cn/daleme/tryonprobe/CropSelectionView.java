@@ -19,14 +19,18 @@ final class CropSelectionView extends View {
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF imageBounds = new RectF();
     private final Rect selection = new Rect();
+    private final Rect startSelection = new Rect();
     private int anchorX;
     private int anchorY;
+    private int horizontalEdge;
+    private int verticalEdge;
 
-    CropSelectionView(Context context, Bitmap bitmap, Listener listener) {
+    CropSelectionView(Context context, Bitmap bitmap, Rect initial, Listener listener) {
         super(context);
         this.bitmap = bitmap;
         this.listener = listener;
-        setContentDescription("原始采集图，在外套两角之间拖动选区");
+        if (initial != null) selection.set(initial);
+        setContentDescription("原始采集图，拖动边缘调整，或从外套两角重新框选");
     }
 
     @Override protected void onSizeChanged(int width, int height, int priorWidth, int priorHeight) {
@@ -66,6 +70,12 @@ final class CropSelectionView extends View {
             canvas.drawLine(left, y, right, y, paint);
         }
         paint.setStyle(Paint.Style.FILL);
+        paint.setColor(0xfffdf5fa);
+        float dot = 3.5f * density;
+        canvas.drawCircle(left, top, dot, paint);
+        canvas.drawCircle(right, top, dot, paint);
+        canvas.drawCircle(left, bottom, dot, paint);
+        canvas.drawCircle(right, bottom, dot, paint);
     }
 
     private static int pixel(float position, float offset, float displayedSize, int sourceSize) {
@@ -81,21 +91,47 @@ final class CropSelectionView extends View {
                 if (!imageBounds.contains(event.getX(), event.getY())) return false;
                 anchorX = x;
                 anchorY = y;
+                startSelection.set(selection);
+                int touchMarginX = Math.round(AppStyle.dp(getContext(), 20) * bitmap.getWidth() / imageBounds.width());
+                int touchMarginY = Math.round(AppStyle.dp(getContext(), 20) * bitmap.getHeight() / imageBounds.height());
+                horizontalEdge = 0;
+                verticalEdge = 0;
+                if (!selection.isEmpty() && x >= selection.left - touchMarginX && x <= selection.right + touchMarginX
+                        && y >= selection.top - touchMarginY && y <= selection.bottom + touchMarginY) {
+                    horizontalEdge = edge(x, selection.left, selection.right, touchMarginX);
+                    verticalEdge = edge(y, selection.top, selection.bottom, touchMarginY);
+                }
                 getParent().requestDisallowInterceptTouchEvent(true);
-                break;
+                return true;
             case MotionEvent.ACTION_MOVE:
             case MotionEvent.ACTION_UP:
                 break;
             case MotionEvent.ACTION_CANCEL:
                 getParent().requestDisallowInterceptTouchEvent(false);
-                selection.setEmpty();
-                listener.onSelection(new Rect());
+                selection.set(startSelection);
+                listener.onSelection(new Rect(selection));
                 invalidate();
                 return true;
             default:
                 return true;
         }
-        selection.set(Math.min(anchorX, x), Math.min(anchorY, y), Math.max(anchorX, x), Math.max(anchorY, y));
+        if (event.getActionMasked() == MotionEvent.ACTION_UP && x == anchorX && y == anchorY) {
+            selection.set(startSelection);
+            listener.onSelection(new Rect(selection));
+            invalidate();
+            getParent().requestDisallowInterceptTouchEvent(false);
+            performClick();
+            return true;
+        }
+        if (horizontalEdge == 0 && verticalEdge == 0) {
+            selection.set(Math.min(anchorX, x), Math.min(anchorY, y), Math.max(anchorX, x), Math.max(anchorY, y));
+        } else {
+            selection.set(startSelection);
+            if (horizontalEdge < 0) selection.left = Math.max(0, Math.min(startSelection.right - 1, startSelection.left + x - anchorX));
+            if (horizontalEdge > 0) selection.right = Math.min(bitmap.getWidth(), Math.max(startSelection.left + 1, startSelection.right + x - anchorX));
+            if (verticalEdge < 0) selection.top = Math.max(0, Math.min(startSelection.bottom - 1, startSelection.top + y - anchorY));
+            if (verticalEdge > 0) selection.bottom = Math.min(bitmap.getHeight(), Math.max(startSelection.top + 1, startSelection.bottom + y - anchorY));
+        }
         listener.onSelection(new Rect(selection));
         invalidate();
         if (event.getActionMasked() == MotionEvent.ACTION_UP) {
@@ -103,6 +139,13 @@ final class CropSelectionView extends View {
             performClick();
         }
         return true;
+    }
+
+    private static int edge(int position, int start, int end, int margin) {
+        int fromStart = Math.abs(position - start);
+        int fromEnd = Math.abs(position - end);
+        if (Math.min(fromStart, fromEnd) > margin) return 0;
+        return fromStart <= fromEnd ? -1 : 1;
     }
 
     @Override public boolean performClick() { return super.performClick(); }
