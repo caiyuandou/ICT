@@ -46,6 +46,7 @@ struct ContentView: View {
     @State private var message = ""
     @State private var api: TryOnAPI?
     @State private var comparison: Comparison?
+    @State private var showResults = false
     @State private var activeShade: String?
     @State private var pollVersion = UUID()
     @State private var confirmDelete = false
@@ -53,8 +54,14 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             Form {
-                if let comparison, let api { resultSection(comparison, api: api) }
                 if !message.isEmpty { Section { Text(message).foregroundStyle(.secondary) } }
+                if comparison != nil {
+                    Section {
+                        Button { showResults = true } label: {
+                            Label("查看本次试穿结果", systemImage: "photo.on.rectangle")
+                        }
+                    }
+                }
                 Section("人物底图") { personControls }
                     .disabled(busy)
                 Section("同款两个颜色") {
@@ -67,7 +74,7 @@ struct ContentView: View {
                     Button(busy ? "正在提交…" : "提交两色试穿") { Task { await submit() } }
                         .disabled(busy || !canSubmit)
                     if comparison != nil {
-                        Text("提交下一组前，请先删除上方的本次试穿。")
+                        Text("提交下一组前，请先在结果页删除本次试穿。")
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                 }
@@ -81,6 +88,13 @@ struct ContentView: View {
                 .disabled(busy)
             }
             .navigationTitle("搭了么 · 两色试穿")
+            .toolbar {
+                if comparison != nil {
+                    ToolbarItem(placement: .navigationBarTrailing) {
+                        Button("查看结果") { showResults = true }
+                    }
+                }
+            }
         }
         .sheet(isPresented: $showCamera) {
             CameraSheet { data in
@@ -97,11 +111,7 @@ struct ContentView: View {
                 confirmed = false
             }
         }
-        .confirmationDialog("删除这次试穿的照片和结果？", isPresented: $confirmDelete, titleVisibility: .visible) {
-            Button("删除本次照片和结果", role: .destructive) { Task { await deleteCurrent() } }
-            Button("取消", role: .cancel) { }
-        }
-        .task(id: pollVersion) { await poll() }
+        .sheet(isPresented: $showResults) { resultsSheet }
     }
 
     private var canSubmit: Bool {
@@ -186,8 +196,32 @@ struct ContentView: View {
         .frame(maxWidth: .infinity, alignment: .topLeading)
     }
 
-    private func resultSection(_ result: Comparison, api: TryOnAPI) -> some View {
-        Section(result.productName) {
+    private var resultsSheet: some View {
+        NavigationStack {
+            ScrollView {
+                if let comparison, let api { resultsContent(comparison, api: api) }
+            }
+            .navigationTitle("两色试穿结果")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("返回") { showResults = false }
+                }
+            }
+            .confirmationDialog("删除这次试穿的照片和结果？", isPresented: $confirmDelete, titleVisibility: .visible) {
+                Button("删除本次照片和结果", role: .destructive) { Task { await deleteCurrent() } }
+                Button("取消", role: .cancel) { }
+            }
+        }
+        .task(id: pollVersion) { await poll() }
+    }
+
+    private func resultsContent(_ result: Comparison, api: TryOnAPI) -> some View {
+        let selected = result.colors.first(where: { $0.id == activeShade })
+            ?? result.colors.first(where: { $0.resultUrl != nil })
+            ?? result.colors.first
+        return VStack(alignment: .leading, spacing: 14) {
+            Text(result.productName).font(.title3.bold())
             Text(result.personSource == "photo" ? "人物来源 · 本人全身照" : "人物来源 · 参考模特")
                 .font(.footnote).foregroundStyle(.secondary)
             HStack(alignment: .top, spacing: 12) {
@@ -199,25 +233,37 @@ struct ContentView: View {
                             Text(shade.statusLabel).font(.caption).foregroundStyle(.secondary)
                         }
                         .padding(8)
-                        .background(activeShade == shade.id ? Color.orange.opacity(0.16) : Color.clear,
+                        .background(selected?.id == shade.id ? Color.orange.opacity(0.16) : Color.clear,
                                     in: RoundedRectangle(cornerRadius: 8))
                     }
                     .buttonStyle(.plain)
                     .frame(maxWidth: .infinity)
+                    .accessibilityAddTraits(selected?.id == shade.id ? .isSelected : [])
                 }
             }
-            if let shade = result.colors.first(where: { $0.id == activeShade }) ?? result.colors.first {
-                ServerPreview(api: api, path: shade.resultUrl ?? result.personUrl, height: 365)
-                Text(shade.resultUrl == nil ? "原始底图" : "\(shade.label) · AI 试穿").font(.caption)
+            if let shade = selected {
+                Text("\(shade.label) · AI 试穿").font(.headline)
+                if let path = shade.resultUrl {
+                    ServerPreview(api: api, path: path, height: 365, canReload: true)
+                } else if shade.pending {
+                    ProgressView(shade.statusLabel)
+                        .frame(maxWidth: .infinity, minHeight: 100)
+                } else if shade.status == "succeeded" {
+                    Text("试穿图暂时无法取得，请刷新试穿状态。").foregroundStyle(.secondary)
+                } else {
+                    Text(shade.statusLabel).foregroundStyle(.secondary)
+                }
                 if let error = shade.error { Text(error).font(.footnote).foregroundStyle(.secondary) }
                 if shade.status == "failed" {
                     Button("只重试\(shade.label)") { Task { await retry(result.id, shade.id, api: api) } }
                         .disabled(busy)
                 }
             }
+            if !message.isEmpty { Text(message).font(.footnote).foregroundStyle(.secondary) }
             Button("刷新试穿状态") { pollVersion = UUID() }.disabled(busy)
             Button("删除照片和试穿结果", role: .destructive) { confirmDelete = true }.disabled(busy)
         }
+        .padding()
     }
 
     @MainActor private func submit() async {
@@ -236,8 +282,9 @@ struct ContentView: View {
             let result = try await client.submit(product: product, person: person, garments: slots)
             api = client
             comparison = result
-            activeShade = result.colors.first?.id
+            activeShade = nil
             pollVersion = UUID()
+            showResults = true
         } catch { message = error.localizedDescription }
     }
 
@@ -275,6 +322,7 @@ struct ContentView: View {
         defer { busy = false }
         do {
             try await api.deleteAsset(current.personId)
+            showResults = false
             comparison = nil
             self.api = nil
             activeShade = nil
@@ -306,14 +354,50 @@ private struct ServerPreview: View {
     let api: TryOnAPI
     let path: String?
     let height: CGFloat
+    var canReload = false
     @State private var image: UIImage?
+    @State private var loadError: String?
+    @State private var reloadID = UUID()
 
     var body: some View {
-        LocalPreview(image: image, height: height, placeholder: "photo")
-            .task(id: path) {
-                image = nil
-                guard let path, let bytes = try? await api.image(path), !Task.isCancelled else { return }
-                image = UIImage(data: bytes)
+        ZStack {
+            if let loadError, canReload {
+                VStack(spacing: 8) {
+                    Text("图片加载失败").font(.headline)
+                    Text(loadError).font(.footnote).foregroundStyle(.secondary)
+                    Button("重新加载图片") { reloadID = UUID() }
+                        .buttonStyle(.bordered)
+                }
+                .multilineTextAlignment(.center)
+                .padding()
+                .frame(maxWidth: .infinity, minHeight: 140)
+            } else if path != nil, image == nil, loadError == nil {
+                ProgressView(canReload ? "正在加载试穿图…" : "")
+                    .frame(maxWidth: .infinity)
+                    .frame(height: canReload ? 140 : height)
+            } else {
+                LocalPreview(image: image, height: height, placeholder: "photo")
             }
+        }
+        .task(id: Request(path: path, reloadID: reloadID)) {
+            image = nil
+            loadError = nil
+            guard let path else { return }
+            do {
+                let bytes = try await api.image(path)
+                guard !Task.isCancelled else { return }
+                guard let decoded = UIImage(data: bytes) else {
+                    throw TryOnError("没有收到可显示的图片。")
+                }
+                image = decoded
+            } catch {
+                if !Task.isCancelled { loadError = error.localizedDescription }
+            }
+        }
+    }
+
+    private struct Request: Equatable {
+        let path: String?
+        let reloadID: UUID
     }
 }
