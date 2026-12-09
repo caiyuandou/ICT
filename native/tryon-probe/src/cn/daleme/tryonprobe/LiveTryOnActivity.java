@@ -478,7 +478,7 @@ public final class LiveTryOnActivity extends Activity {
         Uri uri = data.getData();
         busy = true;
         showForm();
-        work(() -> prepare(decode(uri)), jpeg -> {
+        work(() -> readAlbumPhoto(getContentResolver(), uri), jpeg -> {
             if (request == PICK_PERSON) {
                 person = jpeg;
                 approved = false;
@@ -492,9 +492,13 @@ public final class LiveTryOnActivity extends Activity {
         }, this::formFailure);
     }
 
-    private Bitmap decode(Uri uri) throws IOException {
+    static byte[] readAlbumPhoto(android.content.ContentResolver resolver, Uri uri) throws IOException {
+        return prepare(decode(resolver, uri));
+    }
+
+    private static Bitmap decode(android.content.ContentResolver resolver, Uri uri) throws IOException {
         if (Build.VERSION.SDK_INT >= 28) {
-            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(getContentResolver(), uri), (decoder, info, source) -> {
+            return ImageDecoder.decodeBitmap(ImageDecoder.createSource(resolver, uri), (decoder, info, source) -> {
                 decoder.setAllocator(ImageDecoder.ALLOCATOR_SOFTWARE);
                 int width = info.getSize().getWidth(), height = info.getSize().getHeight();
                 float scale = Math.min(1, (float) MAX_EDGE / Math.max(width, height));
@@ -503,14 +507,14 @@ public final class LiveTryOnActivity extends Activity {
         }
         BitmapFactory.Options options = new BitmapFactory.Options();
         options.inJustDecodeBounds = true;
-        try (InputStream input = getContentResolver().openInputStream(uri)) { BitmapFactory.decodeStream(input, null, options); }
+        try (InputStream input = resolver.openInputStream(uri)) { BitmapFactory.decodeStream(input, null, options); }
         options.inJustDecodeBounds = false;
         options.inSampleSize = Math.max(1, (Math.max(options.outWidth, options.outHeight) + MAX_EDGE - 1) / MAX_EDGE);
         Bitmap photo;
-        try (InputStream input = getContentResolver().openInputStream(uri)) { photo = BitmapFactory.decodeStream(input, null, options); }
+        try (InputStream input = resolver.openInputStream(uri)) { photo = BitmapFactory.decodeStream(input, null, options); }
         if (photo == null) throw new IOException("无法读取图片。");
         int rotation = ExifInterface.ORIENTATION_NORMAL;
-        try (InputStream input = getContentResolver().openInputStream(uri)) {
+        try (InputStream input = resolver.openInputStream(uri)) {
             if (input != null) rotation = new ExifInterface(input).getAttributeInt(ExifInterface.TAG_ORIENTATION, rotation);
         } catch (IOException ignored) { /* Some image formats contain no EXIF. */ }
         Matrix transform = new Matrix();

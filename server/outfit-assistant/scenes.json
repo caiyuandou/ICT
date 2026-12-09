@@ -1,0 +1,418 @@
+[
+  {
+    "id": "work",
+    "label": "上班通勤",
+    "aliases": [
+      "上班",
+      "通勤",
+      "办公室",
+      "日常通勤",
+      "商务休闲"
+    ],
+    "focus": [
+      "办公着装制度",
+      "户外通勤和室内空调",
+      "日常活动量"
+    ],
+    "knowledgeIds": [
+      "work-dress-code",
+      "office-commute"
+    ]
+  },
+  {
+    "id": "client",
+    "label": "见客户／正式会议",
+    "aliases": [
+      "见客户",
+      "正式会议",
+      "会见客户",
+      "拜访客户",
+      "商务会议",
+      "客户提案",
+      "路演"
+    ],
+    "focus": [
+      "对方着装惯例",
+      "是否上台或出镜",
+      "正式度与鞋款"
+    ],
+    "knowledgeIds": [
+      "client-formality",
+      "camera-necks-and-patterns"
+    ]
+  },
+  {
+    "id": "interview",
+    "label": "面试",
+    "aliases": [
+      "面试",
+      "线下面试",
+      "视频面试",
+      "求职面试"
+    ],
+    "focus": [
+      "行业和岗位",
+      "视频或线下",
+      "坐下时衣领和门襟"
+    ],
+    "knowledgeIds": [
+      "interview-dress",
+      "camera-necks-and-patterns"
+    ]
+  },
+  {
+    "id": "date",
+    "label": "日常约会",
+    "aliases": [
+      "约会",
+      "咖啡约会",
+      "第一次约会",
+      "晚餐约会",
+      "散步约会"
+    ],
+    "focus": [
+      "场地正式度",
+      "走路时长",
+      "室内外切换"
+    ],
+    "knowledgeIds": [
+      "date-planning",
+      "date-route"
+    ]
+  },
+  {
+    "id": "family",
+    "label": "见家长／家宴",
+    "aliases": [
+      "见家长",
+      "家宴",
+      "家庭聚餐",
+      "拜访长辈",
+      "过年走亲戚"
+    ],
+    "focus": [
+      "主人偏好",
+      "久坐与室内温度",
+      "是否进门换鞋"
+    ],
+    "knowledgeIds": [
+      "family-table",
+      "seated-fit"
+    ]
+  },
+  {
+    "id": "wedding",
+    "label": "婚礼宾客",
+    "aliases": [
+      "婚礼",
+      "婚礼宾客",
+      "参加婚礼",
+      "婚宴",
+      "婚礼酒席",
+      "草坪婚礼"
+    ],
+    "focus": [
+      "请柬与主人要求",
+      "时段与场地",
+      "草地、台阶或舞池"
+    ],
+    "knowledgeIds": [
+      "wedding-invitation",
+      "wedding-terrain"
+    ]
+  },
+  {
+    "id": "banquet",
+    "label": "正式晚宴",
+    "aliases": [
+      "正式晚宴",
+      "晚宴",
+      "宴会",
+      "颁奖晚宴",
+      "年会晚宴",
+      "酒会"
+    ],
+    "focus": [
+      "请柬 dress code",
+      "入座后方便度",
+      "出场与室内的外层"
+    ],
+    "knowledgeIds": [
+      "banquet-dress",
+      "seated-fit"
+    ]
+  },
+  {
+    "id": "school",
+    "label": "校园上课",
+    "aliases": [
+      "上课",
+      "校园",
+      "到学校",
+      "日常上课",
+      "图书馆"
+    ],
+    "focus": [
+      "骑行或步行",
+      "教室温度",
+      "背包、久坐与抬臂"
+    ],
+    "knowledgeIds": [
+      "school-backpack",
+      "seated-fit"
+    ]
+  },
+  {
+    "id": "weekend",
+    "label": "周末逛街／城市漫步",
+    "aliases": [
+      "周末",
+      "逛街",
+      "城市漫步",
+      "citywalk",
+      "城市散步",
+      "步行逛街"
+    ],
+    "focus": [
+      "实际走路时长",
+      "路面和降雨",
+      "随身物品"
+    ],
+    "knowledgeIds": [
+      "weekend-walking",
+      "walking-shoes"
+    ]
+  },
+  {
+    "id": "museum",
+    "label": "看展／美术馆",
+    "aliases": [
+      "逛展",
+      "看展",
+      "画展",
+      "美术馆",
+      "博物馆",
+      "参观展览"
+    ],
+    "focus": [
+      "展厅空调温度",
+      "站立排队时长",
+      "寄存或包尺寸要求"
+    ],
+    "knowledgeIds": [
+      "museum-indoors",
+      "walking-shoes"
+    ]
+  },
+  {
+    "id": "party",
+    "label": "朋友聚会",
+    "aliases": [
+      "朋友聚会",
+      "生日聚会",
+      "朋友生日",
+      "同学聚会",
+      "朋友聚餐"
+    ],
+    "focus": [
+      "聚会类型",
+      "是否会合照",
+      "吃饭、站立或跳舞"
+    ],
+    "knowledgeIds": [
+      "party-activity",
+      "camera-necks-and-patterns"
+    ]
+  },
+  {
+    "id": "concert",
+    "label": "演唱会／Livehouse",
+    "aliases": [
+      "演唱会",
+      "livehouse",
+      "看演出",
+      "室内演出"
+    ],
+    "focus": [
+      "座席或站席",
+      "排队和室内热度",
+      "场馆携物规定"
+    ],
+    "knowledgeIds": [
+      "concert-crowds",
+      "pocket-security"
+    ]
+  },
+  {
+    "id": "festival",
+    "label": "户外音乐节",
+    "aliases": [
+      "音乐节",
+      "户外音乐节",
+      "露天音乐节",
+      "露天演出"
+    ],
+    "focus": [
+      "日晒或降雨",
+      "路面和站立时长",
+      "包和雨具入场规定"
+    ],
+    "knowledgeIds": [
+      "festival-ground",
+      "pocket-security"
+    ]
+  },
+  {
+    "id": "graduation",
+    "label": "毕业／合影拍摄",
+    "aliases": [
+      "毕业",
+      "毕业典礼",
+      "毕业照",
+      "拍毕业照",
+      "毕业合影",
+      "毕业拍照",
+      "拍照合影"
+    ],
+    "focus": [
+      "学位服或主题色",
+      "取景时是否露出领口",
+      "全身照、台阶与合照"
+    ],
+    "knowledgeIds": [
+      "graduation-camera",
+      "camera-necks-and-patterns"
+    ]
+  },
+  {
+    "id": "travel",
+    "label": "长途交通",
+    "aliases": [
+      "旅行",
+      "旅途",
+      "长途交通",
+      "机场",
+      "飞机",
+      "坐飞机",
+      "火车",
+      "高铁",
+      "坐高铁",
+      "长途车"
+    ],
+    "focus": [
+      "久坐时间",
+      "空调与起落地温差",
+      "安检和拿行李"
+    ],
+    "knowledgeIds": [
+      "travel-transit",
+      "seated-fit"
+    ]
+  },
+  {
+    "id": "business-trip",
+    "label": "商务差旅",
+    "aliases": [
+      "出差",
+      "差旅",
+      "商务差旅",
+      "商务出差",
+      "跨城办事",
+      "落地后",
+      "下飞机直接"
+    ],
+    "focus": [
+      "落地后是否直接见客户",
+      "行李容量和复穿",
+      "不同城市与时段的天气"
+    ],
+    "knowledgeIds": [
+      "business-trip-capsule",
+      "travel-transit"
+    ]
+  },
+  {
+    "id": "vacation",
+    "label": "海边／度假",
+    "aliases": [
+      "度假",
+      "海边",
+      "海边度假",
+      "沙滩",
+      "海岛",
+      "海岛度假"
+    ],
+    "focus": [
+      "沙滩步行还是餐厅",
+      "海风和日晒",
+      "是否能换装"
+    ],
+    "knowledgeIds": [
+      "vacation-shore",
+      "heat-exposure"
+    ]
+  },
+  {
+    "id": "gym",
+    "label": "室内健身",
+    "aliases": [
+      "健身",
+      "健身房",
+      "室内健身",
+      "力量训练",
+      "瑜伽",
+      "普拉提"
+    ],
+    "focus": [
+      "器械还是垫上运动",
+      "抬臂及屈伸范围",
+      "汗量与换衣条件"
+    ],
+    "knowledgeIds": [
+      "gym-movement",
+      "active-layering"
+    ]
+  },
+  {
+    "id": "outdoor-run",
+    "label": "户外跑步",
+    "aliases": [
+      "跑步",
+      "户外跑步",
+      "晨跑",
+      "夜跑",
+      "路跑"
+    ],
+    "focus": [
+      "运动强度和时段",
+      "风和出汗",
+      "收纳、可见性和活动量"
+    ],
+    "knowledgeIds": [
+      "running-setup",
+      "active-layering"
+    ]
+  },
+  {
+    "id": "hiking",
+    "label": "徒步／轻露营",
+    "aliases": [
+      "徒步",
+      "轻徒步",
+      "爬山",
+      "登山",
+      "露营",
+      "徒步露营",
+      "轻露营"
+    ],
+    "focus": [
+      "距离和爬升",
+      "预报和路面",
+      "外层功能与换层"
+    ],
+    "knowledgeIds": [
+      "hiking-layers",
+      "shell-performance"
+    ]
+  }
+]
