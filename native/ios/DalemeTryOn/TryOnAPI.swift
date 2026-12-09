@@ -44,7 +44,7 @@ struct Comparison: Decodable, Identifiable {
     let colors: [Shade]
 }
 
-private final class NoRedirectSessionDelegate: NSObject, URLSessionTaskDelegate {
+final class NoRedirectSessionDelegate: NSObject, URLSessionTaskDelegate {
     func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                     newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
         completionHandler(nil)

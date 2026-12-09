@@ -118,6 +118,14 @@ public final class MainActivity extends Activity {
         layout.addView(homeCover(), new LinearLayout.LayoutParams(-1, dp(328)));
 
         AppStyle.space(layout, 14);
+        AppStyle.action(layout, "相机试穿 · 深棕外套  →", AppStyle.Action.PRIMARY,
+            view -> startActivity(new Intent(this, ArCameraActivity.class)));
+        AppStyle.action(layout, "穿搭聊天  →", AppStyle.Action.PRIMARY,
+            view -> startActivity(new Intent(this, OutfitChatActivity.class)));
+        AppStyle.action(layout, "买前点评  →", AppStyle.Action.PRIMARY,
+            view -> startActivity(new Intent(this, OutfitReviewActivity.class)));
+        AppStyle.action(layout, "商品对比与评价  →", AppStyle.Action.SECONDARY,
+            view -> startActivity(new Intent(this, ShoppingInsightsActivity.class)));
         Button capture = AppStyle.action(layout, "去淘宝采集商品图   →", AppStyle.Action.PRIMARY, view -> requestProbe());
         capture.setTextSize(15);
         capture.setMinimumHeight(dp(52));

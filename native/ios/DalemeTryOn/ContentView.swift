@@ -45,6 +45,10 @@ struct ContentView: View {
     @State private var personPhoto: LocalPhoto?
     @State private var photoConsent = false
     @State private var showCamera = false
+    @State private var showARCamera = false
+    @State private var showOutfitReview = false
+    @State private var showOutfitChat = false
+    @State private var showShoppingInsights = false
     @State private var cropRequest: CropRequest?
     @State private var product = ""
     @State private var garments = [GarmentDraft(id: 0, label: "黑色"), GarmentDraft(id: 1, label: "深棕色")]
@@ -62,6 +66,20 @@ struct ContentView: View {
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button { showARCamera = true } label: {
+                        Label("相机试穿 · 深棕外套", systemImage: "camera")
+                    }
+                    Button { showOutfitChat = true } label: {
+                        Label("穿搭聊天", systemImage: "bubble.left.and.bubble.right")
+                    }
+                    Button { showOutfitReview = true } label: {
+                        Label("买前点评", systemImage: "checklist")
+                    }
+                    Button { showShoppingInsights = true } label: {
+                        Label("商品对比与评价", systemImage: "list.bullet.rectangle")
+                    }
+                }
                 if !message.isEmpty { Section { Text(message).foregroundStyle(.secondary) } }
                 if comparison != nil {
                     Section {
@@ -125,6 +143,10 @@ struct ContentView: View {
             }
         }
         .sheet(isPresented: $showResults) { resultsSheet }
+        .sheet(isPresented: $showOutfitReview) { OutfitReviewView() }
+        .sheet(isPresented: $showOutfitChat) { OutfitChatView() }
+        .sheet(isPresented: $showShoppingInsights) { ShoppingInsightsView() }
+        .fullScreenCover(isPresented: $showARCamera) { ARCameraView() }
         .task { await restoreComparison(automatically: true) }
     }
 
