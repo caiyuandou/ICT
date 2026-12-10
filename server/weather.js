@@ -99,6 +99,17 @@ export function getForecasts() {
   return entry.promise;
 }
 
+export async function weatherForCity(cityId, forecasts = getForecasts) {
+  if (!cityId) return { status: 'skipped' };
+  const city = weatherCities.find(entry => entry.id === cityId);
+  if (!city) throw new Error('请选择支持的城市 ID');
+  try {
+    const data = (await forecasts())[city.id];
+    if (data) return { status: 'available', city, data };
+  } catch { /* A weather outage must not block an outfit recommendation. */ }
+  return { status: 'unavailable', city };
+}
+
 function warmthOf(item) {
   const preset = catalogItemForImage(item.imageUrl);
   if (preset) return preset.warmth;
