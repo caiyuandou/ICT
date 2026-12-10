@@ -1,0 +1,247 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		8CBD10000000000000000011 /* DalemeTryOnApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD10000000000000000021 /* DalemeTryOnApp.swift */; };
+		8CBD10000000000000000012 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD10000000000000000022 /* ContentView.swift */; };
+		8CBD10000000000000000013 /* PhotoTools.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD10000000000000000023 /* PhotoTools.swift */; };
+		8CBD10000000000000000014 /* TryOnAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD10000000000000000024 /* TryOnAPI.swift */; };
+		8CBD10000000000000000015 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 8CBD10000000000000000025 /* Assets.xcassets */; };
+		8CBD10000000000000000016 /* Models in Resources */ = {isa = PBXBuildFile; fileRef = 8CBD10000000000000000026 /* Models */; };
+		8CBD10000000000000000017 /* OutfitReviewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD10000000000000000028 /* OutfitReviewView.swift */; };
+		8CBD10000000000000000018 /* OutfitChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD10000000000000000029 /* OutfitChatView.swift */; };
+		8CBD10000000000000000019 /* ShoppingInsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD1000000000000000002A /* ShoppingInsightsView.swift */; };
+		8CBD1000000000000000001A /* ARCameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD1000000000000000002B /* ARCameraView.swift */; };
+		8CBD1000000000000000001B /* ARPoseGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD1000000000000000002C /* ARPoseGeometry.swift */; };
+		8CBD1000000000000000001C /* ARJacketPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8CBD1000000000000000002D /* ARJacketPreview.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		8CBD10000000000000000021 /* DalemeTryOnApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DalemeTryOnApp.swift; sourceTree = "<group>"; };
+		8CBD10000000000000000022 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		8CBD10000000000000000023 /* PhotoTools.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoTools.swift; sourceTree = "<group>"; };
+		8CBD10000000000000000024 /* TryOnAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TryOnAPI.swift; sourceTree = "<group>"; };
+		8CBD10000000000000000025 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		8CBD10000000000000000026 /* Models */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Models; sourceTree = "<group>"; };
+		8CBD10000000000000000027 /* DalemeTryOn.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = DalemeTryOn.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8CBD10000000000000000028 /* OutfitReviewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitReviewView.swift; sourceTree = "<group>"; };
+		8CBD10000000000000000029 /* OutfitChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OutfitChatView.swift; sourceTree = "<group>"; };
+		8CBD1000000000000000002A /* ShoppingInsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShoppingInsightsView.swift; sourceTree = "<group>"; };
+		8CBD1000000000000000002B /* ARCameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARCameraView.swift; sourceTree = "<group>"; };
+		8CBD1000000000000000002C /* ARPoseGeometry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARPoseGeometry.swift; sourceTree = "<group>"; };
+		8CBD1000000000000000002D /* ARJacketPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ARJacketPreview.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		8CBD10000000000000000042 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		8CBD10000000000000000031 = {
+			isa = PBXGroup;
+			children = (
+				8CBD10000000000000000032 /* DalemeTryOn */,
+				8CBD10000000000000000033 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		8CBD10000000000000000032 /* DalemeTryOn */ = {
+			isa = PBXGroup;
+			children = (
+				8CBD10000000000000000021 /* DalemeTryOnApp.swift */,
+				8CBD10000000000000000022 /* ContentView.swift */,
+				8CBD10000000000000000023 /* PhotoTools.swift */,
+				8CBD10000000000000000024 /* TryOnAPI.swift */,
+				8CBD10000000000000000028 /* OutfitReviewView.swift */,
+				8CBD10000000000000000029 /* OutfitChatView.swift */,
+				8CBD1000000000000000002A /* ShoppingInsightsView.swift */,
+				8CBD1000000000000000002B /* ARCameraView.swift */,
+				8CBD1000000000000000002C /* ARPoseGeometry.swift */,
+				8CBD1000000000000000002D /* ARJacketPreview.swift */,
+				8CBD10000000000000000025 /* Assets.xcassets */,
+				8CBD10000000000000000026 /* Models */,
+			);
+			path = DalemeTryOn;
+			sourceTree = "<group>";
+		};
+		8CBD10000000000000000033 /* Products */ = {
+			isa = PBXGroup;
+			children = (8CBD10000000000000000027 /* DalemeTryOn.app */);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		8CBD10000000000000000002 /* DalemeTryOn */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 8CBD10000000000000000052 /* Build configuration list for PBXNativeTarget "DalemeTryOn" */;
+			buildPhases = (
+				8CBD10000000000000000041 /* Sources */,
+				8CBD10000000000000000042 /* Frameworks */,
+				8CBD10000000000000000043 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = DalemeTryOn;
+			productName = DalemeTryOn;
+			productReference = 8CBD10000000000000000027 /* DalemeTryOn.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		8CBD10000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					8CBD10000000000000000002 = {CreatedOnToolsVersion = 15.0; };
+				};
+			};
+			buildConfigurationList = 8CBD10000000000000000051 /* Build configuration list for PBXProject "DalemeTryOn" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = "zh-Hans";
+			hasScannedForEncodings = 0;
+			knownRegions = ("zh-Hans", en, Base);
+			mainGroup = 8CBD10000000000000000031;
+			productRefGroup = 8CBD10000000000000000033 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (8CBD10000000000000000002 /* DalemeTryOn */);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		8CBD10000000000000000043 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8CBD10000000000000000015 /* Assets.xcassets in Resources */,
+				8CBD10000000000000000016 /* Models in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		8CBD10000000000000000041 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8CBD10000000000000000011 /* DalemeTryOnApp.swift in Sources */,
+				8CBD10000000000000000012 /* ContentView.swift in Sources */,
+				8CBD10000000000000000013 /* PhotoTools.swift in Sources */,
+				8CBD10000000000000000014 /* TryOnAPI.swift in Sources */,
+				8CBD10000000000000000017 /* OutfitReviewView.swift in Sources */,
+				8CBD10000000000000000018 /* OutfitChatView.swift in Sources */,
+				8CBD10000000000000000019 /* ShoppingInsightsView.swift in Sources */,
+				8CBD1000000000000000001A /* ARCameraView.swift in Sources */,
+				8CBD1000000000000000001B /* ARPoseGeometry.swift in Sources */,
+				8CBD1000000000000000001C /* ARJacketPreview.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		8CBD10000000000000000061 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		8CBD10000000000000000062 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		8CBD10000000000000000063 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DalemeTryOn/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "搭了么";
+				INFOPLIST_KEY_NSCameraUsageDescription = "用于本机实时相机试穿，或拍摄由你确认后提交的全身照。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = cn.daleme.tryonios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		8CBD10000000000000000064 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 2;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = DalemeTryOn/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "搭了么";
+				INFOPLIST_KEY_NSCameraUsageDescription = "用于本机实时相机试穿，或拍摄由你确认后提交的全身照。";
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks");
+				MARKETING_VERSION = 0.2;
+				PRODUCT_BUNDLE_IDENTIFIER = cn.daleme.tryonios;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		8CBD10000000000000000051 /* Build configuration list for PBXProject "DalemeTryOn" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (8CBD10000000000000000061 /* Debug */, 8CBD10000000000000000062 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		8CBD10000000000000000052 /* Build configuration list for PBXNativeTarget "DalemeTryOn" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (8CBD10000000000000000063 /* Debug */, 8CBD10000000000000000064 /* Release */);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 8CBD10000000000000000001 /* Project object */;
+}

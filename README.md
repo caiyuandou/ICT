@@ -32,13 +32,13 @@
 
 ### 环境要求
 
-- Node.js **20 或更高版本**（推荐 LTS）：<https://nodejs.org>
+- Node.js **20.9 或更高版本**（推荐 LTS）：<https://nodejs.org>
 - Git：<https://git-scm.com>
 
 检查版本：
 
 ```bash
-node -v      # 需要 v20 及以上
+node -v      # 需要 v20.9 及以上
 git --version
 ```
 
@@ -65,10 +65,9 @@ cd ICT
 ### 2. 启动
 
 ```bash
+npm ci
 npm start
 ```
-
-> 运行所需文件随项目提供，可直接跳过 `npm install`。
 
 启动成功后终端会显示：
 
@@ -189,6 +188,8 @@ scripts/
 - **手机打不开**：确认同一 Wi-Fi，并放行系统防火墙对应端口。
 
 ## 虚拟试穿配置
+
+两色试穿模型的效果和耗时见[试穿模型评估](docs/outfit-assistant/tryon-model-evaluation.md)。
 
 试衣间使用阿里云电商经营助手 Aidge 的北京地域 `AiTryOn` OpenAPI。一次试穿提交一张人物图和一张衣服图，输出一张 1K 图片。
 

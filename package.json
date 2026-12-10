@@ -6,9 +6,23 @@
   "type": "module",
   "scripts": {
     "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
+    "dev": "node --watch server/index.js",
+    "migrate:tryon": "node server/compare/migrate.js"
   },
   "engines": {
-    "node": ">=20.0.0"
+    "node": ">=20.9.0"
+  },
+  "dependencies": {
+    "esdk-obs-nodejs": "3.26.10",
+    "pg": "8.23.1",
+    "sharp": "0.35.6"
+  },
+  "overrides": {
+    "esdk-obs-nodejs": {
+      "fast-xml-parser": "5.12.1"
+    }
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1"
   }
 }
