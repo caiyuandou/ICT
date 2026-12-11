@@ -12,6 +12,8 @@ import { catalog, catalogImage, catalogItemForImage, findCatalogItem } from './c
 import { getForecasts, weatherCities, weatherFitScore } from './weather.js';
 import * as tryonai from './tryonai.js';
 import { registerComparisons } from './compare/routes.js';
+import { registerOutfitAssistant } from './outfit-assistant/routes.js';
+import { createCacheLayer } from './redis.js';
 import { cinemaImage, cinemaJob, cinemaProfile, localCinemaRequest, selectCinemaRender } from './cinema.js';
 import {
   generateOutfits,
@@ -244,12 +246,15 @@ function publicTryonTask(task) {
   return {
     id: task.id,
     status: task.status,
+    provider: task.provider || null,
     garmentImageUrl: task.garmentImageUrl,
     garmentCategory: task.garmentCategory,
+    garmentPhotoType: task.garmentPhotoType || 'auto',
     garmentName: task.garmentName || '',
     personImageUrl: task.personImageUrl,
     resultUrl: task.resultUrl || null,
     demo: Boolean(task.demo),
+    elapsedMs: task.elapsedMs ?? null,
     error: task.error || null,
     createdAt: task.createdAt,
     updatedAt: task.updatedAt,
@@ -272,9 +277,16 @@ function listModels() {
 }
 
 async function downloadResult(url, id) {
-  const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
-  if (!res.ok) throw new Error(`下载试穿结果失败（${res.status}）`);
-  const buffer = Buffer.from(await res.arrayBuffer());
+  let buffer;
+  if (typeof url === 'string' && url.startsWith('data:image/')) {
+    const match = /^data:image\/[a-z0-9.+-]+;base64,([A-Za-z0-9+/=]+)$/i.exec(url);
+    if (!match) throw new Error('试穿图片编码无效');
+    buffer = Buffer.from(match[1], 'base64');
+  } else {
+    const res = await fetch(url, { signal: AbortSignal.timeout(30000) });
+    if (!res.ok) throw new Error(`下载试穿结果失败（${res.status}）`);
+    buffer = Buffer.from(await res.arrayBuffer());
+  }
   if (!buffer.length) throw new Error('试穿结果为空');
   const ext = detectImage(buffer) || 'png';
   const filename = `vt-${String(id).replace(/[^A-Za-z0-9-]/g, '')}.${ext}`;
@@ -907,11 +919,38 @@ addRoute('POST', '/api/cart/checkout', () => {
   return { buyUrls, total: cartTotal(items) };
 });
 
+const cloudCache = createCacheLayer({
+  redisUrl: config.redis?.url,
+  keyPrefix: config.redis?.keyPrefix,
+});
+
+addRoute('GET', '/api/cloud/status', () => ({
+  maas: {
+    configured: Boolean(config.maas?.apiKey),
+    visionModel: config.maas?.visionModel,
+    imageEditModel: config.maas?.imageEditModel,
+  },
+  redis: cloudCache.status(),
+  rds: {
+    configured: Boolean(config.comparison?.databaseUrl),
+  },
+  obs: {
+    configured: Boolean(config.comparison?.obsBucket && config.comparison?.obsEndpoint),
+    bucket: config.comparison?.obsBucket || null,
+  },
+  tryon: {
+    provider: tryonai.activeProvider(),
+    configured: !tryonai.missingConfig().length,
+    missing: tryonai.missingConfig(),
+  },
+}));
+
 addRoute('GET', '/api/profile', () => ({
   profile: db.data.profile ? publicProfile(db.data.profile) : null,
   models: listModels(),
   studio: { personImageUrl: STUDIO_PERSON, looks: STUDIO_LOOKS },
   tryon: {
+    provider: tryonai.activeProvider(),
     configured: !tryonai.missingConfig().length,
     missing: tryonai.missingConfig(),
     demo: Boolean(tryonai.missingConfig().length),
@@ -950,10 +989,11 @@ addRoute('POST', '/api/profile', ({ body }) => {
   return { profile: publicProfile(profile) };
 });
 
-// Aidge returns the image synchronously. Run the call behind the existing job API.
+// Run try-on behind the unified async job API (supports FASHN VTON / ModelArts / MaaS / Aidge).
 const activeTryons = new Set();
 async function generateTryon(task) {
   activeTryons.add(task.id);
+  const startedAt = Date.now();
   try {
     const remoteUrl = await tryonai.generate(task);
     try {
@@ -962,9 +1002,10 @@ async function generateTryon(task) {
       task.resultUrl = remoteUrl;
     }
     task.status = 'succeeded';
+    task.elapsedMs = Date.now() - startedAt;
   } catch (err) {
     task.status = 'failed';
-    task.error = err.name === 'TimeoutError' ? 'Aidge 试穿响应超时，请查阅服务记录。' : err.message;
+    task.error = err.name === 'TimeoutError' ? '试穿响应超时，请稍后重试。' : err.message;
   } finally {
     activeTryons.delete(task.id);
     task.updatedAt = now();
@@ -975,13 +1016,14 @@ async function generateTryon(task) {
 addRoute('POST', '/api/virtual-tryon', async ({ body }) => {
   const garmentImageUrl = String(body.garmentImageUrl || '');
   resolveImageFile(garmentImageUrl);
-  const category = isCategory(body.garmentCategory) ? body.garmentCategory : 'top';
+  const category = body.garmentCategory === 'dress' ? 'dress' : (isCategory(body.garmentCategory) ? body.garmentCategory : 'top');
+  const garmentPhotoType = ['auto', 'flat-lay', 'model'].includes(body.garmentPhotoType) ? body.garmentPhotoType : 'auto';
   const personImageUrl = String(body.personImageUrl || STUDIO_PERSON);
   resolveImageFile(personImageUrl);
-  const example = personImageUrl === STUDIO_PERSON &&
+  const example = !body.forceLive && personImageUrl === STUDIO_PERSON &&
     STUDIO_LOOKS.find((look) => look.imageUrl === garmentImageUrl && look.category === category);
   if (!example) {
-    if (tryonai.missingConfig().length) throw new HttpError(503, '自选照片试穿服务尚未配置，可先试穿示例款。');
+    if (tryonai.missingConfig().length) throw new HttpError(503, '自选照片试穿服务尚未配置。');
     if ([personImageUrl, garmentImageUrl].some((url) => !/\.(png|jpe?g|webp)$/i.test(url))) {
       throw new HttpError(400, '试穿需要人物和衣物的实拍照片，请上传 JPG、PNG 或 WebP。');
     }
@@ -989,19 +1031,22 @@ addRoute('POST', '/api/virtual-tryon', async ({ body }) => {
 
   const existing = db.data.tryonTasks.find(entry => activeTryons.has(entry.id) &&
     entry.personImageUrl === personImageUrl && entry.garmentImageUrl === garmentImageUrl &&
-    entry.garmentCategory === category);
+    entry.garmentCategory === category && (entry.garmentPhotoType || 'auto') === garmentPhotoType);
   if (existing) return { task: publicTryonTask(existing) };
 
   const task = {
     id: newId('VT'),
     status: example ? 'succeeded' : 'running',
+    provider: example ? 'example' : tryonai.activeProvider(),
     garmentImageUrl,
     garmentCategory: category,
-    garmentName: cleanText(body.garmentName, 24),
+    garmentPhotoType,
+    garmentName: cleanText(body.garmentName, 36),
     garmentColors: cleanColors(body.garmentColors),
     personImageUrl,
     resultUrl: example ? example.resultUrl : null,
     demo: Boolean(example),
+    elapsedMs: null,
     error: null,
     createdAt: now(),
     updatedAt: now(),
@@ -1024,10 +1069,110 @@ addRoute('GET', '/api/virtual-tryon/:id', async ({ params }) => {
   return { task: publicTryonTask(task) };
 });
 
+addRoute('POST', '/api/wardrobe/activation', ({ body }) => {
+  const rawCat = String(body?.garmentCategory || 'top').trim();
+  const category = rawCat === 'bottom' ? 'bottom' : rawCat === 'outer' ? 'outer' : 'top';
+  const name = cleanText(body?.garmentName, 36) || (category === 'bottom' ? '候选下装' : '候选上装/外套');
+  const colors = cleanColors(body?.garmentColors);
+  const priceNum = Number(body?.priceYuan);
+  const priceYuan = Number.isFinite(priceNum) && priceNum > 0 && priceNum <= 99999 ? Math.round(priceNum * 100) / 100 : null;
+
+  const wardrobe = db.data.items || [];
+  const totalWardrobe = wardrobe.length;
+  const candidate = {
+    id: 'ACT-PREVIEW',
+    name,
+    category,
+    colors: colors.length ? colors : ['中性色'],
+  };
+
+  const occasions = [
+    { id: 'commute', label: '日常通勤' },
+    { id: 'date', label: '约会聚会' },
+    { id: 'weekend', label: '周末休闲' },
+    { id: 'formal', label: '见客户' },
+  ];
+
+  const uniqueOutfits = new Map();
+  const activatedIds = new Set();
+  const coveredScenes = [];
+
+  for (const occ of occasions) {
+    const res = generateOutfits({
+      wardrobe,
+      candidate,
+      occasion: occ.label,
+      note: '',
+      excludedItemIds: [],
+      variant: 0,
+    });
+    if (res.outfits.length) {
+      coveredScenes.push(occ.label);
+      for (const outfit of res.outfits) {
+        const sig = [...outfit.itemIds].sort().join('|');
+        if (!uniqueOutfits.has(sig)) {
+          const others = outfit.itemIds
+            .filter((id) => id !== candidate.id)
+            .map((id) => wardrobe.find((w) => w.id === id))
+            .filter(Boolean);
+          for (const w of others) activatedIds.add(w.id);
+          uniqueOutfits.set(sig, {
+            scene: occ.label,
+            items: others.map((w) => w.name),
+          });
+        }
+      }
+    }
+  }
+
+  const activatedCount = activatedIds.size;
+  const activationRate = totalWardrobe ? Math.round((activatedCount / totalWardrobe) * 100) : 0;
+  const outfitCount = uniqueOutfits.size;
+  const estimatedSeasonWears = Math.max(4, Math.min(30, outfitCount * 4 + coveredScenes.length * 2));
+  const costPerWear = priceYuan ? Number((priceYuan / estimatedSeasonWears).toFixed(1)) : null;
+
+  const missingCategories = [];
+  if (category !== 'bottom' && !wardrobe.some((w) => w.category === 'bottom')) missingCategories.push('下装');
+  if (category === 'bottom' && !wardrobe.some((w) => w.category === 'top' || w.category === 'outer')) missingCategories.push('上装或外套');
+  if (!wardrobe.some((w) => w.category === 'shoes')) missingCategories.push('鞋子');
+  if (!wardrobe.some((w) => w.category === 'outer') && category !== 'outer') missingCategories.push('百搭外套');
+
+  const grade = activationRate >= 60 && outfitCount >= 3
+    ? '高复用 · 值得入手'
+    : activationRate >= 35 && outfitCount >= 2
+    ? '中等复用 · 按需购入'
+    : '低复用 · 谨防闲置';
+
+  const tip = outfitCount >= 3
+    ? `这件单品可激活你衣橱中 ${activatedCount}/${totalWardrobe} 件已有衣物，组合出 ${outfitCount} 套不重样穿搭，显著降低冲动购买后的闲置与退货风险。`
+    : missingCategories.length
+    ? `当前衣橱缺少「${missingCategories.join('、')}」，买前建议先确认是否愿意配套补充，避免单品买回后闲置。`
+    : '当前衣橱已有基础搭配单品，建议结合上身视觉复审结果理性决策。';
+
+  return {
+    garmentName: name,
+    category,
+    totalWardrobe,
+    activatedCount,
+    activationRate,
+    outfitCount,
+    coveredScenes,
+    estimatedSeasonWears,
+    priceYuan,
+    costPerWear,
+    grade,
+    missingCategories,
+    sampleCombos: [...uniqueOutfits.values()].slice(0, 4),
+    tip,
+  };
+});
+
 registerComparisons({ addRoute, HttpError, settings: config.comparison, generateImages: tryonai.generateImages,
-  providerConfigured: Boolean(config.tryon.accessKeyId && config.tryon.accessKeySecret),
+  providerConfigured: tryonai.providerConfigured(),
   references: new Map(listModels().map(model => [path.basename(model.imageUrl, '.jpg'),
     path.join(PUBLIC_DIR, 'seed', 'models', path.basename(model.imageUrl))])) });
+
+registerOutfitAssistant({ addRoute, HttpError, publicDir: PUBLIC_DIR });
 
 const MIME_TYPES = {
   '.glb': 'model/gltf-binary',

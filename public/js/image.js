@@ -62,7 +62,8 @@ function samplePalette(canvas) {
 
 export async function prepareImage(file, { maxEdge = MAX_EDGE, quality = QUALITY, background = null } = {}) {
   if (!file) throw new Error('没有选择图片');
-  if (!String(file.type || '').startsWith('image/')) throw new Error('请选择图片文件');
+  const type = String(file.type || '').toLowerCase();
+  if (type && !type.startsWith('image/')) throw new Error('请选择图片文件');
   const bitmap = await loadBitmap(file);
   const width = bitmap.width || bitmap.naturalWidth;
   const height = bitmap.height || bitmap.naturalHeight;

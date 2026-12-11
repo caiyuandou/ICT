@@ -13,40 +13,55 @@ export function renderHome(root) {
     </header>
 
     <section class="hero">
-      <span class="eyebrow">AI 穿搭搭子</span>
-      <h1>今天，<br />穿得<em>刚刚好</em>。</h1>
-      <p class="hero-sub">用已有的衣服搭今天；想买的新衣，先和衣柜碰一碰。</p>
+      <span class="eyebrow">AI 真人试穿 · 华为云创新应用</span>
+      <h1>任意淘宝好衣，<br />先<em>穿身上</em>看看。</h1>
+      <p class="hero-sub">选身材模特或拍自己全身照，上传任意淘宝商品图真实上身；搭配 AI 买前防坑点评。</p>
     </section>
 
     <section class="entry-grid">
-      <a class="entry entry--today" href="#/today">
+      <a class="entry entry--today" href="#/vtryon">
         <div class="entry-copy">
-          <span class="entry-kicker">已有衣服</span>
-          <h2>今天怎么穿</h2>
-          <p>选个场合，从衣橱里配出最多三套，照着穿就行。</p>
-          <span class="entry-cta">开始搭配 ${icon('arrow', 14)}</span>
-        </div>
-        <span class="entry-art">${icon('sun', 88)}</span>
-      </a>
-      <a class="entry entry--tryon" href="#/tryon">
-        <div class="entry-copy">
-          <span class="entry-kicker">买前先看</span>
-          <h2>买前试搭</h2>
-          <p>上传想买的单品，看看它和你衣橱里的衣服能搭成什么样。</p>
-          <span class="entry-cta">上传商品图 ${icon('arrow', 14)}</span>
-        </div>
-        <span class="entry-art">${icon('bag', 88)}</span>
-      </a>
-      <a class="entry entry--vtryon" href="#/cinema">
-        <div class="entry-copy">
-          <span class="entry-kicker">先看效果</span>
-          <h2>真人 3D 渲染</h2>
-          <p>用真人扫描和路径追踪看皮肤、面料与光影。</p>
-          <span class="entry-cta">查看渲染 ${icon('sparkle', 14)}</span>
+          <span class="entry-kicker">真实 AI 上身 · 支持淘宝截图裁剪</span>
+          <h2>AI 真人试穿</h2>
+          <p>8 款身材模特或传自己全身照，任意淘宝商品图单件/两色真实穿在身上。</p>
+          <span class="entry-cta">开始真人试穿 ${icon('sparkle', 14)}</span>
         </div>
         <span class="entry-art">${icon('sparkle', 88)}</span>
       </a>
+      <a class="entry entry--tryon" href="#/assistant">
+        <div class="entry-copy">
+          <span class="entry-kicker">华为云 MaaS · 60 条服装规则库</span>
+          <h2>AI 买前点评与穿搭助手</h2>
+          <p>双色色差防坑点评、6 部位局部换装聊天、早午晚一天搭配与淘宝评价对比。</p>
+          <span class="entry-cta">进入 AI 助手 ${icon('arrow', 14)}</span>
+        </div>
+        <span class="entry-art">${icon('bag', 88)}</span>
+      </a>
+      <a class="entry entry--vtryon" href="#/today">
+        <div class="entry-copy">
+          <span class="entry-kicker">已有衣橱</span>
+          <h2>今天怎么穿</h2>
+          <p>结合当日天气与场合，从真实衣橱编号对回最多三套方案。</p>
+          <span class="entry-cta">查看今日搭配 ${icon('arrow', 14)}</span>
+        </div>
+        <span class="entry-art">${icon('sun', 88)}</span>
+      </a>
     </section>
+
+    <div class="home-quick-links">
+      <a class="home-quick-card" href="#/tryon">
+        <strong>买前配衣橱</strong>
+        <span>新衣和现有衣橱怎么搭</span>
+      </a>
+      <a class="home-quick-card" href="#/assistant?tab=shopping">
+        <strong>淘宝口碑检索</strong>
+        <span>分析评价并直达同款搜索</span>
+      </a>
+      <a class="home-quick-card" href="#/studio3d">
+        <strong>3D 试衣间</strong>
+        <span>WebGL 多角度看版型</span>
+      </a>
+    </div>
 
     <a class="catalog-entry" href="#/catalog">
       <div>

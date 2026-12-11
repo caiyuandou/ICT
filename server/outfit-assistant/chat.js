@@ -112,7 +112,9 @@ export async function outfitChat({ message, history, prior, target, attachment, 
   let observations = [];
   if (attachment) {
     const { slot, photo, title, merchantColor } = attachment;
-    const raw = await adapters.observe(photo);
+    const raw = await adapters.observe(photo, undefined, {
+      target: [labels.get(slot), title].filter(Boolean).join(' · ') || undefined,
+    });
     if (!raw?.visual) throw new Error('商品图识别未返回有效结果。');
     const visual = Object.fromEntries(['category', 'collar', 'closure', 'pockets', 'length', 'silhouette']
       .flatMap(key => clean(raw.visual[key], 100) ? [[key, clean(raw.visual[key], 100)]] : []));

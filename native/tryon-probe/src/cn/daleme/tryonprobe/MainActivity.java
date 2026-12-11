@@ -38,6 +38,7 @@ public final class MainActivity extends Activity {
     private static final int SETUP_OVERLAY = 1;
     private static final int SETUP_USAGE = 2;
     private static final String REVIEW_CAPTURES = "cn.daleme.tryonprobe.REVIEW_CAPTURES";
+    static final String ACTION_START_TAOBAO_CAPTURE = "cn.daleme.tryonprobe.START_TAOBAO_CAPTURE";
     private int pendingSetup;
     private boolean editingCrop;
     private WebView replay;
@@ -61,7 +62,10 @@ public final class MainActivity extends Activity {
 
     private void showEntry(Intent intent) {
         if (REVIEW_CAPTURES.equals(intent.getAction())) openShots();
-        else home();
+        else if (ACTION_START_TAOBAO_CAPTURE.equals(intent.getAction())) {
+            home();
+            requestProbe();
+        } else home();
     }
 
     @Override protected void onResume() {
@@ -118,7 +122,10 @@ public final class MainActivity extends Activity {
         layout.addView(homeCover(), new LinearLayout.LayoutParams(-1, dp(328)));
 
         AppStyle.space(layout, 14);
-        AppStyle.action(layout, "相机试穿 · 深棕外套  →", AppStyle.Action.PRIMARY,
+        AppStyle.action(layout, "进入完整版搭了么（真人试穿 · AI助手）  →", AppStyle.Action.PRIMARY,
+            view -> startActivity(new Intent(this, WebAppActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
+        AppStyle.action(layout, "相机试穿 · 深棕外套  →", AppStyle.Action.SECONDARY,
             view -> startActivity(new Intent(this, ArCameraActivity.class)));
         AppStyle.action(layout, "穿搭聊天  →", AppStyle.Action.PRIMARY,
             view -> startActivity(new Intent(this, OutfitChatActivity.class)));
@@ -314,8 +321,17 @@ public final class MainActivity extends Activity {
                 }).show());
         }
         AppStyle.space(layout, 8);
+        if (CaptureSlots.garment(this, 1).isFile() || CaptureSlots.screen(this, 1).isFile()
+                || CaptureSlots.garment(this, 2).isFile() || CaptureSlots.screen(this, 2).isFile()) {
+            AppStyle.action(layout, "导入搭了么真人试穿台  →", AppStyle.Action.PRIMARY, view -> {
+                startActivity(new Intent(this, WebAppActivity.class)
+                    .putExtra(WebAppActivity.EXTRA_IMPORT_CAPTURES, true)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP));
+                finish();
+            });
+        }
         if (CaptureSlots.garment(this, 1).isFile() && CaptureSlots.garment(this, 2).isFile()) {
-            AppStyle.action(layout, "用这两张商品图试穿", AppStyle.Action.PRIMARY, view -> openLiveTryOn(true, false));
+            AppStyle.action(layout, "用这两张商品图试穿（原生页）", AppStyle.Action.SECONDARY, view -> openLiveTryOn(true, false));
         }
         int next = CaptureSlots.nextEmpty(this);
         if (next != 0) AppStyle.action(layout, "去淘宝采集" + CaptureSlots.label(next),

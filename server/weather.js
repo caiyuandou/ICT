@@ -1,5 +1,11 @@
 import { catalogItemForImage } from './catalog.js';
 import { config } from './config.js';
+import { createCacheLayer } from './redis.js';
+
+const weatherCache = createCacheLayer({
+  redisUrl: config.redis?.url,
+  keyPrefix: config.redis?.keyPrefix,
+});
 
 // The provider receives the same public city coordinates for every forecast request.
 const cityCenters = [
@@ -90,8 +96,15 @@ export function getForecasts() {
   const now = Date.now();
   const day = forecastDay.format(now);
   if (cachedForecast?.day === day && cachedForecast.expiresAt > now) return cachedForecast.promise;
+  const cacheKey = `weather:forecasts:${day}`;
   const entry = { day, expiresAt: now + 15 * 60_000, promise: null };
-  entry.promise = loadForecasts().catch((err) => {
+  entry.promise = (async () => {
+    const shared = await weatherCache.getJson(cacheKey);
+    if (shared && typeof shared === 'object' && Object.keys(shared).length) return shared;
+    const fresh = await loadForecasts();
+    await weatherCache.setJson(cacheKey, fresh, 15 * 60);
+    return fresh;
+  })().catch((err) => {
     entry.expiresAt = Date.now() + 30_000;
     throw err;
   });

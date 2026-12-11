@@ -23,7 +23,7 @@ export async function renderComparison(root) {
   const initial = await api.listComparisons();
   if (!panel.isConnected) return;
   if (!initial.enabled) {
-    panel.innerHTML = '<p class="panel">私有双款色试穿尚未启用。可以继续浏览照片试穿的示例。</p>';
+    location.hash = '#/vtryon?dual=1';
     return;
   }
   const { models, profile } = await api.getProfile();
