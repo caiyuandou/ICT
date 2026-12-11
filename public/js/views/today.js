@@ -14,6 +14,7 @@ import {
 const OCCASIONS = ['上课', '通勤', '聚会', '约会', '运动'];
 
 export function renderToday(root) {
+  if (!state.today.occasion) state.today.occasion = '通勤';
   root.innerHTML = `<div class="page">
     <header class="page-head">
       <span class="eyebrow">今天怎么穿</span>

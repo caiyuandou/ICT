@@ -38,10 +38,13 @@ export function renderCatalog(root) {
     grid.innerHTML = results.map((item) => {
       const id = esc(item.id);
       const accessory = item.category === 'earrings';
+      const isShoes = item.category === 'shoes';
       const added = owned.has(item.id);
       const saving = pending.has(item.id);
+      const tryonHref = accessory ? '#/studio3d' : isShoes ? '#/today' : `#/vtryon?item=${id}`;
+      const tryonLabel = accessory ? '3D 试戴' : isShoes ? '去搭配' : '真试穿';
       return `<article class="catalog-card${accessory ? ' catalog-card--accessory' : ''}">
-        <a class="catalog-photo" href="#/vtryon?${accessory ? 'accessory' : 'item'}=${id}" aria-label="预览${esc(item.name)}">
+        <a class="catalog-photo" href="${tryonHref}" aria-label="预览${esc(item.name)}">
           <img src="${esc(item.imageUrl)}" alt="${esc(item.name)}" width="512" height="512" loading="lazy">
         </a>
         <div class="catalog-details">
@@ -49,7 +52,7 @@ export function renderCatalog(root) {
           <p>${esc(item.material)}</p>
           <div class="catalog-actions">
             ${accessory ? '' : `<button class="btn btn--dark btn--sm" type="button" data-add="${id}" ${added || saving ? 'disabled' : ''}>${added ? '已在衣橱' : saving ? '加入中…' : '加入衣橱'}</button>`}
-            <a class="link" href="#/vtryon?${accessory ? 'accessory' : 'item'}=${id}">${accessory ? '试戴' : item.instantPreview ? '即看试穿' : '试穿'} ${icon('arrow', 12)}</a>
+            <a class="link" href="${tryonHref}">${tryonLabel} ${icon('arrow', 12)}</a>
           </div>
         </div>
       </article>`;

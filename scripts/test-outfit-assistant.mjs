@@ -9,7 +9,7 @@ import { planOutfitDay, readDayPlanInput } from '../server/outfit-assistant/day-
 import { loadColorImages } from '../server/outfit-assistant/images.js';
 import { availableScenes, knowledgeEntries, knowledgeMarkdown, resolveScenes } from '../server/outfit-assistant/knowledge.js';
 import { maasSettings } from '../server/outfit-assistant/maas.js';
-import { colorMessages, reviewMessages } from '../server/outfit-assistant/prompts.js';
+import { colorMessages, observationMessages, repairReviewMessages, reviewMessages } from '../server/outfit-assistant/prompts.js';
 import { readShoppingInput, shoppingInsights, taobaoSearch } from '../server/outfit-assistant/shopping.js';
 import { maasAdapters, reviewGarments } from '../server/outfit-assistant/workflow.js';
 
@@ -592,4 +592,79 @@ test('穿搭聊天可选当天预报，改日程或天气不可用仍给搭配',
   assert.match(unavailable.weatherNote, /上海预报暂不可用/);
   assert.equal(unavailable.card.length, 6);
   assert.equal(contexts[2].weather.status, 'unavailable');
+});
+
+test('识图阶段传递目标商品名定位全身图单品，但不泄露商家色号', async () => {
+  const observeOptions = [];
+  const result = await reviewGarments({
+    photos: [photos[0]],
+    product: 'Levi’s 501 Original 牛仔裤 00501-0115',
+    scenes: ['client'],
+    details: { colors: { A: 'Rinse 深靛蓝' } },
+  }, {
+    observe: async (photo, _emitRaw, options) => {
+      observeOptions.push(options);
+      return { visual: { category: '下装', color: '深蓝色', silhouette: '直筒' } };
+    },
+    compose: async context => composeReview(context),
+  });
+  assert.equal(result.workflowVersion, 'garment-review-v6');
+  assert.equal(result.repairAttempts, 0);
+  assert.deepEqual(observeOptions, [{ target: 'Levi’s 501 Original 牛仔裤 00501-0115' }]);
+  const [msg] = observationMessages(photos[0].dataUrl, observeOptions[0]);
+  assert.match(msg.content[1].text, /Levi’s 501 Original 牛仔裤/);
+  assert.match(msg.content[1].text, /模特全身照/);
+  assert.doesNotMatch(msg.content[1].text, /深靛蓝/);
+});
+
+test('主方案空条件配补充分支时平滑补为当前条件，双空条件仍严格拒绝', async () => {
+  const input = { photos: [photos[0]], product: '优衣库 486816', scenes: ['client'], details: { colors: { A: '38 深棕色' } } };
+  const result = await reviewGarments(input, {
+    observe,
+    compose: async context => {
+      const raw = composeReview(context, ['image:A', 'kb:client-formality']);
+      raw.byScene.client.options = [
+        { condition: null, recommendedIds: ['A'], reason: '对方明确接受商务休闲。', pairing: '搭素色衬衫和直筒西裤。' },
+        { condition: '需要上台或视频出镜', recommendedIds: ['A'], reason: '镜头下需提亮内搭。', pairing: '换浅灰或浅蓝衬衫。' },
+      ];
+      return raw;
+    },
+  });
+  assert.deepEqual(result.reviews[0].options.map(o => o.condition), ['当前条件', '需要上台或视频出镜']);
+  await assert.rejects(reviewGarments(input, {
+    observe,
+    compose: async context => {
+      const raw = composeReview(context, ['image:A', 'kb:client-formality']);
+      raw.byScene.client.options = [
+        { condition: null, recommendedIds: ['A'], reason: '理由1', pairing: '搭配1' },
+        { condition: null, recommendedIds: [], reason: '理由2', pairing: '搭配2' },
+      ];
+      return raw;
+    },
+  }), /不同的适用条件/);
+});
+
+test('点评遗漏商品图引用时触发一次精准自修复闭环，修复失败仍拦截', async () => {
+  const input = { photos: [photos[0]], product: '优衣库 486816', scenes: ['client'], details: { colors: { A: '38 深棕色' } } };
+  const repairErrors = [];
+  const repaired = await reviewGarments(input, {
+    observe,
+    compose: async context => composeReview(context, ['kb:client-formality']),
+    repairReview: async (context, invalidReply, errorMessage) => {
+      repairErrors.push(errorMessage);
+      const msgs = repairReviewMessages(context, invalidReply, errorMessage);
+      assert.equal(msgs.length, 4);
+      assert.match(msgs[3].content, /缺少 image:A/);
+      return composeReview(context, ['image:A', 'kb:client-formality']);
+    },
+  });
+  assert.equal(repaired.repairAttempts, 1);
+  assert.match(repairErrors[0], /缺少 image:A/);
+  assert.ok(repaired.reviews[0].references.includes('image:A'));
+
+  await assert.rejects(reviewGarments(input, {
+    observe,
+    compose: async context => composeReview(context, ['kb:client-formality']),
+    repairReview: async context => composeReview(context, ['kb:client-formality']),
+  }), /引用对应的商品图/);
 });

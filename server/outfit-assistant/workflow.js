@@ -2,7 +2,7 @@ import { weatherForCity } from '../weather.js';
 import { knowledgeVersion, resolveScenes, retrieveKnowledge } from './knowledge.js';
 import { extractModelJson, requestMaas } from './maas.js';
 import { colorMessages, colorPromptVersion, observationMessages, observationPromptVersion,
-  reviewMessages, reviewPromptVersion, singleReviewMessages } from './prompts.js';
+  repairReviewMessages, reviewMessages, reviewPromptVersion, singleReviewMessages } from './prompts.js';
 
 const visualFields = ['category', 'color', 'collar', 'closure', 'pockets', 'length', 'silhouette'];
 const detailFields = {
@@ -71,9 +71,10 @@ function readReview(raw, sceneProfiles, variants, referenceIds) {
     if (!Array.isArray(options) || !options.length || options.length > 3) {
       throw new Error(label + '点评缺少有效的穿搭方案');
     }
+    const emptyConditionCount = options.filter(option => !displayLine(option?.condition, 85)).length;
     const conditions = new Set();
     const displayedOptions = options.map(option => {
-      const condition = displayLine(option?.condition, 85);
+      let condition = displayLine(option?.condition, 85);
       const reason = displayLine(option?.reason);
       const pairing = displayLine(option?.pairing);
       const recommendedIds = option?.recommendedIds;
@@ -81,13 +82,17 @@ function readReview(raw, sceneProfiles, variants, referenceIds) {
           recommendedIds.some(id => !variantLabels.has(id)) || !reason || !pairing) {
         throw new Error(label + '点评的款色、理由或搭配无效');
       }
+      if (options.length > 1 && !condition && emptyConditionCount === 1) {
+        condition = '当前条件';
+      }
       if ((options.length > 1) !== Boolean(condition) || conditions.has(condition)) {
         throw new Error(label + '点评需要为各个方案写明不同的适用条件');
       }
       conditions.add(condition);
       const requiredImages = recommendedIds.length ? recommendedIds : [...variantLabels.keys()];
-      if (requiredImages.some(id => !references.includes('image:' + id))) {
-        throw new Error(label + '点评没有引用对应的商品图');
+      const missingImages = requiredImages.filter(id => !references.includes('image:' + id)).map(id => 'image:' + id);
+      if (missingImages.length) {
+        throw new Error(label + '点评没有引用对应的商品图（缺少 ' + missingImages.join('、') + '）');
       }
       const recommendation = recommendedIds.length
         ? recommendedIds.map(id => variantLabels.get(id)).join('、')
@@ -183,8 +188,8 @@ export function maasAdapters(settings) {
     reviewSingle(messages, emitRaw) {
       return complete(settings.visionModel, messages, emitRaw, 'single-review', 1400);
     },
-    observe(photo, emitRaw) {
-      return ask(settings.visionModel, observationMessages(photo.dataUrl), emitRaw, 'observe-' + photo.id);
+    observe(photo, emitRaw, options) {
+      return ask(settings.visionModel, observationMessages(photo.dataUrl, options), emitRaw, 'observe-' + photo.id);
     },
     observeTone(photo, kind, emitRaw) {
       return ask(settings.visionModel, colorMessages(photo.dataUrl, { swatch: kind === 'swatch' }),
@@ -193,6 +198,11 @@ export function maasAdapters(settings) {
     compose(context, emitRaw) {
       const maxTokens = Math.max(1800, 650 + 575 * context.scenes.length);
       return ask(settings.textModel || settings.visionModel, reviewMessages(context), emitRaw, 'review', maxTokens);
+    },
+    repairReview(context, invalidReply, errorMessage, emitRaw) {
+      const maxTokens = Math.max(1800, 650 + 575 * context.scenes.length);
+      return ask(settings.textModel || settings.visionModel,
+        repairReviewMessages(context, invalidReply, errorMessage), emitRaw, 'review-repair', maxTokens);
     },
     composeChat(messages) {
       return ask(settings.textModel || settings.visionModel, messages, undefined, 'outfit-chat', 2200);
@@ -257,7 +267,7 @@ export async function reviewSingleGarment(input, { reviewSingle, emitRaw }) {
   };
 }
 
-export async function reviewGarments(input, { observe, observeTone, compose, forecasts, emitRaw }) {
+export async function reviewGarments(input, { observe, observeTone, compose, repairReview, forecasts, emitRaw }) {
   const { photos } = input;
   if (!Array.isArray(photos) || photos.length < 1 || photos.length > 2 ||
       photos.some((photo, index) => photo?.id !== 'AB'[index] || !productImage.test(photo.dataUrl))) {
@@ -266,6 +276,7 @@ export async function reviewGarments(input, { observe, observeTone, compose, for
   const compare = photos.length === 2;
   if (compare && input.sameProductConfirmed !== true) throw new Error('请先确认两张图属于同一商品');
   if (compare && photos[0].dataUrl === photos[1].dataUrl) throw new Error('请提供不同款色的图片');
+  const product = line(input.product, 120);
   const sceneProfiles = resolveScenes(input.scenes ?? undefined);
   const scenes = sceneProfiles.map(({ id }) => id);
   const details = merchantDetails(input.details);
@@ -278,7 +289,7 @@ export async function reviewGarments(input, { observe, observeTone, compose, for
   const weather = await weatherForCity(input.city, forecasts);
   const observations = [];
   for (const photo of photos) {
-    const result = observedFields(await observe(photo, emitRaw));
+    const result = observedFields(await observe(photo, emitRaw, { target: product || undefined }));
     const label = colors[photo.id] ?? null;
     const colorAssessment = await assessColor(result.visual.color, colorImages.get(photo.id) ?? [], observeTone, emitRaw);
     observations.push({ id: photo.id, ...result, merchantColor: label, colorAssessment,
@@ -305,7 +316,7 @@ export async function reviewGarments(input, { observe, observeTone, compose, for
   const missingDetails = Object.entries(detailFields).filter(([field]) => !details[field])
     .map(([field, label]) => ({ field, label }));
   const context = {
-    product: line(input.product, 120),
+    product,
     scenes,
     sceneProfiles,
     note,
@@ -317,13 +328,25 @@ export async function reviewGarments(input, { observe, observeTone, compose, for
     knowledge: evidence,
     referenceIds,
   };
-  const validated = readReview(await compose(context, emitRaw), sceneProfiles, variants, new Set(referenceIds));
+  const allowedReferences = new Set(referenceIds);
+  const initialReview = await compose(context, emitRaw);
+  let validated;
+  let repairAttempts = 0;
+  try {
+    validated = readReview(initialReview, sceneProfiles, variants, allowedReferences);
+  } catch (error) {
+    if (typeof repairReview !== 'function') throw error;
+    repairAttempts = 1;
+    const repairedReview = await repairReview(context, initialReview, error.message, emitRaw);
+    validated = readReview(repairedReview, sceneProfiles, variants, allowedReferences);
+  }
   return {
-    workflowVersion: 'garment-review-v5',
+    workflowVersion: 'garment-review-v6',
     knowledgeVersion,
     observationPromptVersion,
     colorPromptVersion,
     reviewPromptVersion,
+    repairAttempts,
     ...context,
     ...validated,
     imageDetails,

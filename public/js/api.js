@@ -68,4 +68,11 @@ export const api = {
   retryComparisonColor: (id, color) => request(`/api/tryon-comparisons/${encodeURIComponent(id)}/colors/${encodeURIComponent(color)}/retry`, { method: 'POST' }),
   uploadComparisonImage: (body) => request('/api/tryon-comparisons/assets', { method: 'POST', body }),
   deleteComparisonImage: (id) => request(`/api/tryon-comparisons/assets/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  assistantStatus: () => request('/api/outfit-assistant/status'),
+  outfitReview: (body) => request('/api/outfit-reviews', { method: 'POST', body }),
+  outfitChat: (body) => request('/api/outfit-chat', { method: 'POST', body }),
+  outfitDayPlan: (body) => request('/api/outfit-chat/day-plan', { method: 'POST', body }),
+  shoppingInsights: (body) => request('/api/shopping-insights', { method: 'POST', body }),
+  tryonCritic: (body) => request('/api/tryon-critic', { method: 'POST', body }),
+  wardrobeActivation: (body) => request('/api/wardrobe/activation', { method: 'POST', body }),
 };

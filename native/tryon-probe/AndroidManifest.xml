@@ -11,14 +11,21 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
     <queries><package android:name="com.taobao.taobao" /></queries>
-    <application android:allowBackup="false" android:usesCleartextTraffic="false" android:extractNativeLibs="true"
+    <application android:allowBackup="false" android:usesCleartextTraffic="true" android:extractNativeLibs="true"
         android:networkSecurityConfig="@xml/network_security_config" android:label="搭了么" android:theme="@style/DalemeTheme">
-        <activity android:name=".MainActivity" android:exported="true">
+        <activity android:name=".WebAppActivity" android:exported="true" android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+            </intent-filter>
         </activity>
+        <activity android:name=".MainActivity" android:exported="true" />
         <activity android:name=".LiveTryOnActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".ArCameraActivity" android:exported="false" android:screenOrientation="portrait" />
         <activity android:name=".OutfitReviewActivity" android:exported="false" android:screenOrientation="portrait" />

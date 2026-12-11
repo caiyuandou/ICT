@@ -10,17 +10,20 @@ import { renderVirtualTryon } from './views/virtualtryon.js';
 import { renderComparison } from './views/comparison.js';
 import { renderStudio3d } from './views/studio3d.js';
 import { renderCinema } from './views/cinema.js';
+import { renderAssistant } from './views/assistant.js';
 
 const TABS = [
   { key: 'home', label: '首页', icon: 'home' },
+  { key: 'vtryon', label: '真试穿', icon: 'camera' },
+  { key: 'assistant', label: 'AI助手', icon: 'sparkle' },
   { key: 'today', label: '今天', icon: 'sun' },
-  { key: 'tryon', label: '试搭', icon: 'bag' },
   { key: 'wardrobe', label: '衣橱', icon: 'closet' },
 ];
 
 const VIEWS = {
   home: renderHome,
   today: renderToday,
+  assistant: renderAssistant,
   tryon: renderTryon,
   wardrobe: renderWardrobe,
   cart: renderCart,

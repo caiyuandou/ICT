@@ -9,19 +9,23 @@ function endpoint() {
 async function chat({ model, messages, temperature = 0.4, maxTokens = 2000 }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 90000);
+  const url = endpoint();
+  const isMaasV2 = url.includes('modelarts-maas.com/v2');
+  const body = {
+    model,
+    messages,
+    temperature,
+    ...(isMaasV2 ? { max_completion_tokens: maxTokens } : { max_tokens: maxTokens }),
+    ...(isMaasV2 && model === 'deepseek-v4.1-flash-1017' ? { reasoning_effort: 'none' } : {}),
+  };
   try {
-    const res = await fetch(endpoint(), {
+    const res = await fetch(url, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         Authorization: `Bearer ${config.ai.apiKey}`,
       },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature,
-        max_tokens: maxTokens,
-      }),
+      body: JSON.stringify(body),
       signal: controller.signal,
     });
     if (!res.ok) {

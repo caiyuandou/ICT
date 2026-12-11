@@ -73,7 +73,7 @@ export function outfitBoard(outfit, { candidateId = null, candidateOwned = false
     if (!item) return '';
     const want = candidateId && item.id === candidateId;
     return `<figure class="board-piece board-piece--${slot}">
-      <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />
+      <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="eager" decoding="sync" />
       <span class="board-tag">${escapeHtml(item.categoryLabel || categoryLabelOf(item.category))}</span>
       ${want ? `<span class="board-want">${candidateOwned ? '已购入' : '想买的'}</span>` : ''}
     </figure>`;

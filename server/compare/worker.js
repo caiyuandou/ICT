@@ -126,13 +126,18 @@ export function comparisonWorker({ db, objects, generateImages, origin, apiRoot 
         garmentImageUrl: url(task.garmentToken), garmentCategory: 'outer' });
       requestId = result.requestId;
       if (!(await resultStillAuthorized(db, task, requestId))) return;
-      const imageUrl = new URL(result.imageUrl);
-      if (imageUrl.protocol !== 'https:' || !/(^|\.)(aliyuncs|alicdn)\.com$/.test(imageUrl.hostname)) {
-        throw new Error('试穿服务返回了无法验证的图片地址');
+      let bytes;
+      if (Buffer.isBuffer(result.imageBuffer) && result.imageBuffer.length) {
+        bytes = result.imageBuffer;
+      } else {
+        const imageUrl = new URL(result.imageUrl);
+        if (imageUrl.protocol !== 'https:' || !/(^|\.)(myhuaweicloud|huaweicloud|modelarts-maas|aliyuncs|alicdn)\.com$/.test(imageUrl.hostname)) {
+          throw new Error('试穿服务返回了无法验证的图片地址');
+        }
+        const response = await fetch(imageUrl, { signal: AbortSignal.timeout(30000), redirect: 'error' });
+        if (!response.ok || !response.body) throw new Error('试穿结果下载失败');
+        bytes = await limitedBuffer(response.body);
       }
-      const response = await fetch(imageUrl, { signal: AbortSignal.timeout(30000), redirect: 'error' });
-      if (!response.ok || !response.body) throw new Error('试穿结果下载失败');
-      const bytes = await limitedBuffer(response.body);
       const { contentType } = await inspectImage(bytes);
       if (!(await resultStillAuthorized(db, task, requestId))) return;
       resultId = await stageAsset(db, objects, { owner: task.owner, kind: 'result', source: 'ai', bytes,

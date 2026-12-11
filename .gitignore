@@ -22,6 +22,10 @@ Thumbs.db
 .tmp*
 .chrome*
 .chrome-profile*
+build/
+output/
+*.keystore
+*.jks
 *.tfstate
 *.tfstate.*
 *.tfplan
