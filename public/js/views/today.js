@@ -95,6 +95,16 @@ export function renderToday(root) {
         return;
       }
       favoriteOutfit(outfit);
+    } else if (action === 'tryon-outfit') {
+      const wearableIds = (outfit.itemIds || []).filter((id) => {
+        const w = state.wardrobe.find((entry) => entry.id === id);
+        return w && !['shoes', 'earrings'].includes(w.category);
+      });
+      if (!wearableIds.length) {
+        toast('这套搭配缺少可试穿的服装照片');
+        return;
+      }
+      location.hash = `#/vtryon?outfit=${encodeURIComponent(wearableIds.join(','))}`;
     } else if (action === 'dislike') {
       dislikeOutfit(outfit);
     }
@@ -122,6 +132,7 @@ function renderResult() {
         index,
         demo: result.demo,
         favorited: isFavorited(outfit),
+        showTryon: true,
       })
     )
     .join('');

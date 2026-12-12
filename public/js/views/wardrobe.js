@@ -30,14 +30,14 @@ function paint(root) {
       <h1>${state.wardrobe.length} 件衣服，${state.favorites.length} 套收藏</h1>
       <p>每件衣物都有唯一编号，搭配按编号回显真实照片。</p>
     </header>
-    <button class="btn btn--primary btn--block" type="button" data-action="upload">
+    <label class="btn btn--primary btn--block vt-file-label">
       ${icon('plus', 16)} 上传一件衣物
-    </button>
+      <input type="file" accept="image/*" id="wardrobe-file" />
+    </label>
     <a class="btn btn--ghost btn--block" href="#/catalog">从成衣库选衣服 ${icon('arrow', 16)}</a>
     <a class="btn btn--ghost btn--block" href="#/cart">${icon('bag', 16)} 购物车${
       state.cart.length ? ` · ${state.cart.length} 件` : ''
     }</a>
-    <input type="file" accept="image/*" id="wardrobe-file" hidden />
     <div class="segmented">
       ${TABS.map(
         (tab) =>
@@ -57,8 +57,6 @@ function bind(root) {
     fileInput.value = '';
     if (file) addItem(file, root);
   });
-
-  root.querySelector('[data-action="upload"]').addEventListener('click', () => fileInput.click());
 
   root.querySelectorAll('[data-tab]').forEach((button) => {
     button.addEventListener('click', () => {

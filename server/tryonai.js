@@ -226,23 +226,25 @@ async function generateWithAidge({ personImageUrl, garmentImageUrl, garmentCateg
   return { provider: 'aidge', imageUrl: url, requestId: data.RequestId };
 }
 
+function hasAidgeFallback() {
+  return Boolean(config.tryon.accessKeyId && config.tryon.accessKeySecret && config.publicBaseUrl);
+}
+
+function toPublicImageUrl(urlOrPath) {
+  const value = String(urlOrPath || '').trim();
+  if (/^https?:\/\//i.test(value)) return value;
+  if (value.startsWith('/')) return config.publicBaseUrl + value;
+  return value;
+}
+
 export async function generate({ personImageUrl, garmentImageUrl, garmentCategory, garmentName, garmentPhotoType, seed }) {
-  const provider = activeProvider();
-  if (provider === 'huaweicloud-modelarts') {
-    const { imageUrl } = await generateWithModelArts({
-      personImageUrl, garmentImageUrl, garmentCategory, garmentName, garmentPhotoType, seed,
-    });
-    return imageUrl;
-  }
-  if (provider === 'huaweicloud-maas') {
-    const { imageUrl } = await generateWithMaas({ personImageUrl, garmentImageUrl, garmentCategory, garmentName });
-    return imageUrl;
-  }
   const { imageUrl } = await generateImages({
-    personImageUrl: config.publicBaseUrl + personImageUrl,
-    garmentImageUrl: config.publicBaseUrl + garmentImageUrl,
+    personImageUrl,
+    garmentImageUrl,
     garmentCategory,
     garmentName,
+    garmentPhotoType,
+    seed,
   });
   return imageUrl;
 }
@@ -250,15 +252,40 @@ export async function generate({ personImageUrl, garmentImageUrl, garmentCategor
 export async function generateImages({ personImageUrl, garmentImageUrl, garmentCategory, garmentName, garmentPhotoType, seed }) {
   const provider = activeProvider();
   if (provider === 'huaweicloud-modelarts') {
-    return generateWithModelArts({
-      personImageUrl, garmentImageUrl, garmentCategory, garmentName, garmentPhotoType, seed,
-    });
+    try {
+      return await generateWithModelArts({
+        personImageUrl, garmentImageUrl, garmentCategory, garmentName, garmentPhotoType, seed,
+      });
+    } catch (err) {
+      const canFallback = config.tryon.provider === 'auto' && hasAidgeFallback();
+      if (!canFallback) throw err;
+      return generateWithAidge({
+        personImageUrl: toPublicImageUrl(personImageUrl),
+        garmentImageUrl: toPublicImageUrl(garmentImageUrl),
+        garmentCategory,
+      });
+    }
   }
   if (provider === 'huaweicloud-maas') {
+    if (hasAidgeFallback() && config.tryon.provider === 'auto') {
+      try {
+        return await generateWithMaas({ personImageUrl, garmentImageUrl, garmentCategory, garmentName });
+      } catch {
+        return generateWithAidge({
+          personImageUrl: toPublicImageUrl(personImageUrl),
+          garmentImageUrl: toPublicImageUrl(garmentImageUrl),
+          garmentCategory,
+        });
+      }
+    }
     return generateWithMaas({ personImageUrl, garmentImageUrl, garmentCategory, garmentName });
   }
   if (provider === 'aidge') {
-    return generateWithAidge({ personImageUrl, garmentImageUrl, garmentCategory });
+    return generateWithAidge({
+      personImageUrl: toPublicImageUrl(personImageUrl),
+      garmentImageUrl: toPublicImageUrl(garmentImageUrl),
+      garmentCategory,
+    });
   }
   throw new Error('未配置虚拟试穿服务（请配置 MAAS_API_KEY 或 MODELARTS_TRYON_URL）');
 }

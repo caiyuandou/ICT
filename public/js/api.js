@@ -32,6 +32,7 @@ export const api = {
   createCinemaRender: (payload) => request('/api/cinema/renders', { method: 'POST', body: payload }),
   getCinemaRender: (id) => request('/api/cinema/renders/' + encodeURIComponent(id)),
   uploadImage: (dataUrl) => request('/api/uploads', { method: 'POST', body: { dataUrl } }),
+  uploadFromUrl: (url) => request('/api/uploads/from-url', { method: 'POST', body: { url } }),
   recognize: (imageUrl, palette) =>
     request('/api/recognize', { method: 'POST', body: { imageUrl, palette } }),
   matchProduct: (payload) => request('/api/products/match', { method: 'POST', body: payload }),
@@ -75,4 +76,10 @@ export const api = {
   shoppingInsights: (body) => request('/api/shopping-insights', { method: 'POST', body }),
   tryonCritic: (body) => request('/api/tryon-critic', { method: 'POST', body }),
   wardrobeActivation: (body) => request('/api/wardrobe/activation', { method: 'POST', body }),
+  parseSizeChart: (body) => request('/api/size-chart/parse', { method: 'POST', body }),
+  analyzeGarment: (body) => request('/api/garment/analyze', { method: 'POST', body }),
+  getDecisionLedger: () => request('/api/decisions/ledger'),
+  recordDecision: (body) => request('/api/decisions', { method: 'POST', body }),
+  purgePersonPhotos: (body) => request('/api/privacy/purge-person', { method: 'POST', body }),
+  evalSummary: () => request('/api/eval/summary'),
 };

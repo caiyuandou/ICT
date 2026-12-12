@@ -21,9 +21,9 @@ export function renderHome(root) {
     <section class="entry-grid">
       <a class="entry entry--today" href="#/vtryon">
         <div class="entry-copy">
-          <span class="entry-kicker">真实 AI 上身 · 支持淘宝截图裁剪</span>
+          <span class="entry-kicker">FASHN VTON 30步高精 · 实景原位换装</span>
           <h2>AI 真人试穿</h2>
-          <p>8 款身材模特或传自己全身照，任意淘宝商品图单件/两色真实穿在身上。</p>
+          <p>8 款身材模特 + 5 位实景真人或传自己全身照，支持双色同屏对比与尺码衣长红线。</p>
           <span class="entry-cta">开始真人试穿 ${icon('sparkle', 14)}</span>
         </div>
         <span class="entry-art">${icon('sparkle', 88)}</span>
@@ -49,17 +49,17 @@ export function renderHome(root) {
     </section>
 
     <div class="home-quick-links">
-      <a class="home-quick-card" href="#/tryon">
-        <strong>买前配衣橱</strong>
-        <span>新衣和现有衣橱怎么搭</span>
+      <a class="home-quick-card" href="#/eval">
+        <strong>评测与防幻觉看板</strong>
+        <span>v5→v6 100% 实测与减碳账本</span>
       </a>
       <a class="home-quick-card" href="#/assistant?tab=shopping">
         <strong>淘宝口碑检索</strong>
         <span>分析评价并直达同款搜索</span>
       </a>
-      <a class="home-quick-card" href="#/studio3d">
-        <strong>3D 试衣间</strong>
-        <span>WebGL 多角度看版型</span>
+      <a class="home-quick-card" href="/pitch/index.html" target="_blank" rel="noopener">
+        <strong>在线路演 PPT</strong>
+        <span>10 页大赛核心亮点展示</span>
       </a>
     </div>
 

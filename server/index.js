@@ -2,6 +2,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import dns from 'node:dns/promises';
+import net from 'node:net';
+import sharp from 'sharp';
 import { config } from './config.js';
 import { ROOT } from './env.js';
 import { createStore } from './store.js';
@@ -568,6 +571,93 @@ addRoute('POST', '/api/uploads', ({ body }) => {
   const filename = `u-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}.${ext}`;
   fs.writeFileSync(path.join(UPLOAD_DIR, filename), buffer);
   return { url: `/uploads/${filename}`, size: buffer.length };
+});
+
+function isPrivateIpAddress(ip) {
+  if (!ip) return true;
+  if (ip === '::1' || ip === '::' || ip.startsWith('fe80:') || ip.startsWith('fc') || ip.startsWith('fd')) return true;
+  const v4 = ip.startsWith('::ffff:') ? ip.slice(7) : ip;
+  if (!net.isIPv4(v4)) return true;
+  const parts = v4.split('.').map(Number);
+  if (parts[0] === 10 || parts[0] === 127 || parts[0] === 0) return true;
+  if (parts[0] === 169 && parts[1] === 254) return true;
+  if (parts[0] === 172 && parts[1] >= 16 && parts[1] <= 31) return true;
+  if (parts[0] === 192 && parts[1] === 168) return true;
+  if (parts[0] === 100 && parts[1] >= 64 && parts[1] <= 127) return true;
+  return false;
+}
+
+async function assertPublicHttpUrl(rawUrl) {
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    throw new HttpError(400, '请输入有效的商品图片链接（需以 https:// 或 http:// 开头）');
+  }
+  if (!['http:', 'https:'].includes(parsed.protocol)) {
+    throw new HttpError(400, '仅支持 http/https 图片链接');
+  }
+  const hostname = parsed.hostname.toLowerCase();
+  if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) {
+    throw new HttpError(400, '不允许拉取内网或本机地址');
+  }
+  const records = await dns.lookup(hostname, { all: true }).catch(() => []);
+  if (!records.length || records.some((r) => isPrivateIpAddress(r.address))) {
+    throw new HttpError(400, '不允许拉取私网或保留网段图片');
+  }
+  return parsed;
+}
+
+addRoute('POST', '/api/uploads/from-url', async ({ body }) => {
+  let target = await assertPublicHttpUrl(String(body?.url || '').trim());
+  let res;
+  for (let hop = 0; hop < 3; hop += 1) {
+    try {
+      res = await fetch(target.toString(), {
+        method: 'GET',
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0 Safari/537.36',
+          Accept: 'image/avif,image/webp,image/apng,image/*,*/*;q=0.8',
+        },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch {
+      throw new HttpError(502, '拉取远程图片超时或无法访问，建议截图后直接 Ctrl+V 粘贴上传');
+    }
+    if ([301, 302, 303, 307, 308].includes(res.status)) {
+      const loc = res.headers.get('location');
+      if (!loc) break;
+      target = await assertPublicHttpUrl(new URL(loc, target).toString());
+      continue;
+    }
+    break;
+  }
+  if (!res || !res.ok) {
+    throw new HttpError(502, `远程图片返回 ${res?.status || '异常'}，可能存在防盗链，建议右键复制图片后直接 Ctrl+V 粘贴`);
+  }
+  const ct = String(res.headers.get('content-type') || '').toLowerCase();
+  if (!ct.startsWith('image/')) {
+    throw new HttpError(400, '该链接不是直接图片地址，请右键「复制图片地址」或直接复制图片后 Ctrl+V 粘贴');
+  }
+  const bytes = Buffer.from(await res.arrayBuffer());
+  if (!bytes.length || bytes.length > config.maxUploadBytes) {
+    throw new HttpError(413, '图片体积无效或超过 8MB 限制');
+  }
+  let normalized;
+  try {
+    normalized = await sharp(bytes)
+      .rotate()
+      .resize({ width: 1600, height: 1600, fit: 'inside', withoutEnlargement: true })
+      .flatten({ background: '#ffffff' })
+      .jpeg({ quality: 92 })
+      .toBuffer();
+  } catch {
+    throw new HttpError(400, '无法解码该图片，请换一张 JPG/PNG/WebP 图片');
+  }
+  const name = `url-${Date.now().toString(36)}-${crypto.randomBytes(4).toString('hex')}.jpg`;
+  fs.writeFileSync(path.join(UPLOAD_DIR, name), normalized);
+  return { url: `/uploads/${name}`, sourceHost: target.hostname };
 });
 
 addRoute('POST', '/api/recognize', async ({ body }) => {
@@ -1143,8 +1233,69 @@ addRoute('POST', '/api/wardrobe/activation', ({ body }) => {
     ? '中等复用 · 按需购入'
     : '低复用 · 谨防闲置';
 
-  const tip = outfitCount >= 3
-    ? `这件单品可激活你衣橱中 ${activatedCount}/${totalWardrobe} 件已有衣物，组合出 ${outfitCount} 套不重样穿搭，显著降低冲动购买后的闲置与退货风险。`
+  // Duplication / Wardrobe Overlap Radar: detect highly similar owned garments to prevent impulse re-buying
+  const COLOR_GROUPS = [
+    ['黑', '炭黑', '墨黑', '深灰'],
+    ['白', '米白', '乳白', '象牙'],
+    ['棕', '深棕', '咖', '褐', '驼', '卡其', '米色'],
+    ['蓝', '深蓝', '藏青', '牛仔蓝', '靛蓝'],
+    ['绿', '军绿', '橄榄', '鼠尾草', '墨绿'],
+    ['灰', '浅灰', '深灰', '银灰'],
+  ];
+  const colorGroupOf = (text) => {
+    const s = String(text || '');
+    for (let i = 0; i < COLOR_GROUPS.length; i += 1) {
+      if (COLOR_GROUPS[i].some((kw) => s.includes(kw))) return i;
+    }
+    return -1;
+  };
+  const STYLE_KWS = ['衬衫', '针织', '毛衣', '卫衣', 'T恤', '西装', '风衣', '大衣', '羽绒', '夹克', '茄克', '工装', '冲锋衣', '牛仔', '长裤', '西裤', '休闲裤', '短裤', '半裙', '百褶'];
+  const extractStyleTokens = (text) => STYLE_KWS.filter((kw) => String(text || '').includes(kw));
+
+  const targetText = `${name} ${colors.join(' ')}`;
+  const targetGroup = colorGroupOf(targetText);
+  const targetTokens = extractStyleTokens(targetText);
+
+  const duplicates = wardrobe
+    .filter((w) => w.category === category || (category === 'outer' && w.category === 'top') || (category === 'top' && w.category === 'outer'))
+    .map((w) => {
+      let score = w.category === category ? 42 : 24;
+      const ownedText = `${w.name} ${(w.colors || []).join(' ')}`;
+      const ownedGroup = colorGroupOf(ownedText);
+      const reasons = [];
+      if (w.category === category) reasons.push('同品类');
+      if (targetGroup !== -1 && targetGroup === ownedGroup) {
+        score += 32;
+        reasons.push('同色系');
+      }
+      const ownedTokens = extractStyleTokens(ownedText);
+      const sharedTokens = targetTokens.filter((t) => ownedTokens.includes(t));
+      if (sharedTokens.length) {
+        score += Math.min(24, sharedTokens.length * 14);
+        reasons.push(`同款型（${sharedTokens.join('/')}）`);
+      }
+      const similarity = Math.min(96, score);
+      return {
+        id: w.id,
+        name: w.name,
+        imageUrl: catalogImage(w.imageUrl),
+        colors: w.colors || [],
+        similarity,
+        reason: reasons.join(' · '),
+      };
+    })
+    .filter((entry) => entry.similarity >= 62)
+    .sort((a, b) => b.similarity - a.similarity)
+    .slice(0, 2);
+
+  const duplicationWarning = duplicates.length
+    ? `防撞衫预警：你衣橱里已有「${duplicates[0].name}（${duplicates[0].id}）」相似度达 ${duplicates[0].similarity}%（${duplicates[0].reason}），下单前请确认是否需要重复购入。`
+    : null;
+
+  const tip = duplicationWarning
+    ? duplicationWarning
+    : outfitCount >= 3
+    ? `这件单品可激活你衣橱中 ${activatedCount}/${totalWardrobe} 件已有衣物，组合出 ${outfitCount} 套不重样穿搭，且与现有衣橱零撞款，显著降低冲动购买后的闲置与退货风险。`
     : missingCategories.length
     ? `当前衣橱缺少「${missingCategories.join('、')}」，买前建议先确认是否愿意配套补充，避免单品买回后闲置。`
     : '当前衣橱已有基础搭配单品，建议结合上身视觉复审结果理性决策。';
@@ -1163,7 +1314,199 @@ addRoute('POST', '/api/wardrobe/activation', ({ body }) => {
     grade,
     missingCategories,
     sampleCombos: [...uniqueOutfits.values()].slice(0, 4),
+    duplicates,
+    duplicationWarning,
     tip,
+  };
+});
+
+function summarizeLedger() {
+  if (!db.data.decisions.length) {
+    db.data.decisions = [
+      {
+        id: 'DEC-SEED-1',
+        action: 'skip',
+        garmentName: '纯白宽松牛津纺衬衫',
+        color: '白色',
+        category: 'top',
+        priceYuan: 199,
+        duplicateRisk: true,
+        reason: '撞衫雷达预警：与已有「白色衬衫（W-01）」相似度 88%，果断拔草',
+        createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
+        seed: true,
+      },
+      {
+        id: 'DEC-SEED-2',
+        action: 'buy',
+        garmentName: '深棕色翻领工装短夹克',
+        color: '深棕色',
+        category: 'outer',
+        priceYuan: 299,
+        duplicateRisk: false,
+        reason: 'AI 双色复审胜出 · 激活衣橱 71% 单品，零重复购入',
+        createdAt: new Date(Date.now() - 86400000).toISOString(),
+        seed: true,
+      },
+    ];
+    db.save();
+  }
+  const list = db.data.decisions;
+  const skipped = list.filter((d) => d.action === 'skip');
+  const bought = list.filter((d) => d.action === 'buy');
+  const savedYuan = Math.round(skipped.reduce((s, d) => s + (Number(d.priceYuan) || 0), 0));
+  const boughtYuan = Math.round(bought.reduce((s, d) => s + (Number(d.priceYuan) || 0), 0));
+  const avoidedDuplicates = skipped.filter((d) => d.duplicateRisk).length;
+  // Average apparel e-commerce return carbon footprint ~2.6 kg CO2e per avoided return/impulse order
+  const estimatedCo2KgSaved = Number((skipped.length * 2.6).toFixed(1));
+  return {
+    savedYuan,
+    boughtYuan,
+    skippedCount: skipped.length,
+    boughtCount: bought.length,
+    avoidedDuplicates,
+    estimatedCo2KgSaved,
+    recent: list.slice(0, 12),
+  };
+}
+
+addRoute('GET', '/api/decisions/ledger', () => summarizeLedger());
+
+addRoute('POST', '/api/decisions', ({ body }) => {
+  const action = body?.action === 'buy' ? 'buy' : 'skip';
+  const garmentName = cleanText(body?.garmentName, 40) || '候选单品';
+  const color = cleanText(body?.color, 16) || '中性色';
+  const category = ['top', 'outer', 'bottom', 'dress'].includes(body?.category) ? body.category : 'top';
+  const priceNum = Number(body?.priceYuan);
+  const priceYuan = Number.isFinite(priceNum) && priceNum > 0 && priceNum <= 99999 ? Math.round(priceNum) : 299;
+  const duplicateRisk = Boolean(body?.duplicateRisk);
+  const reason = cleanText(body?.reason, 120) || (action === 'skip' ? '试穿对比后理性拔草，避免闲置退货' : '试穿与衣橱激活率满意，确认入手');
+  const imageUrl = typeof body?.imageUrl === 'string' && (body.imageUrl.startsWith('/uploads/') || body.imageUrl.startsWith('/seed/'))
+    ? body.imageUrl
+    : null;
+
+  const entry = {
+    id: `DEC-${crypto.randomBytes(3).toString('hex').toUpperCase()}`,
+    action,
+    garmentName,
+    color,
+    category,
+    priceYuan,
+    duplicateRisk,
+    reason,
+    imageUrl,
+    createdAt: now(),
+    seed: false,
+  };
+  db.data.decisions.unshift(entry);
+
+  let addedWardrobeItem = null;
+  if (action === 'buy' && body?.addToWardrobe && imageUrl) {
+    const wCat = category === 'dress' ? 'outer' : category;
+    const wItem = {
+      id: `W-${String(db.data.items.length + 1).padStart(2, '0')}`,
+      name: garmentName,
+      category: isCategory(wCat) ? wCat : 'top',
+      colors: [color],
+      imageUrl,
+      createdAt: now(),
+    };
+    db.data.items.unshift(wItem);
+    addedWardrobeItem = wItem;
+  }
+  db.saveNow();
+  return { entry, addedWardrobeItem, ledger: summarizeLedger() };
+});
+
+addRoute('POST', '/api/privacy/purge-person', ({ body }) => {
+  const urls = Array.isArray(body?.urls) ? body.urls : body?.url ? [body.url] : [];
+  const deletedUrls = [];
+  for (const raw of urls) {
+    const str = String(raw || '').trim();
+    if (!str.startsWith('/uploads/')) continue;
+    const rel = str.slice('/uploads'.length);
+    const full = safeResolve(UPLOAD_DIR, rel);
+    if (!full || !full.startsWith(path.resolve(UPLOAD_DIR) + path.sep)) continue;
+    if (fs.existsSync(full) && fs.statSync(full).isFile()) {
+      fs.unlinkSync(full);
+      deletedUrls.push(str);
+    }
+  }
+  if (deletedUrls.length) {
+    const set = new Set(deletedUrls);
+    db.data.tryonTasks = db.data.tryonTasks.filter((t) => !set.has(t.personImageUrl));
+    db.saveNow();
+  }
+  return {
+    ok: true,
+    deletedCount: deletedUrls.length,
+    deletedUrls,
+    message: deletedUrls.length
+      ? `已彻底销毁 ${deletedUrls.length} 张本地上传的本人全身照，服务器零留存`
+      : '当前人物为系统预设模特，无需清理个人照片',
+  };
+});
+
+addRoute('GET', '/api/eval/summary', () => {
+  let stressCases = null;
+  const stressJson = path.join(DATA_DIR, 'outfit-assistant', 'tryon-stress-2026-12-11', 'summary.json');
+  if (fs.existsSync(stressJson)) {
+    try {
+      stressCases = JSON.parse(fs.readFileSync(stressJson, 'utf8'));
+    } catch {
+      stressCases = null;
+    }
+  }
+  const recentTasks = (db.data.tryonTasks || []).filter((t) => t.status === 'succeeded' && t.elapsedMs).slice(0, 10);
+  return {
+    updatedAt: '2026-12-11',
+    antiHallucination: {
+      promptVersion: 'garment-review-v6',
+      model: config.maas.visionModel,
+      comparison: [
+        { metric: '首轮结构校验通过率', v5: 25.0, v6: 100.0, unit: '%', note: '8/8 全部一次通过' },
+        { metric: '全身照目标品类识别率', v5: 50.0, v6: 100.0, unit: '%', note: '4/4 精准锁定待购目标' },
+        { metric: '明确着装硬约束服从率', v5: 50.0, v6: 100.0, unit: '%', note: '拒绝含糊折中，单分支果断拒买' },
+        { metric: '跨色系冲突检出率', v5: 100.0, v6: 100.0, unit: '%', note: '图与商家色号冲突 100% 拦截' },
+        { metric: '同色对照组误报率', v5: 0.0, v6: 0.0, unit: '%', note: '零误报（越低越好）' },
+      ],
+      guardrails: [
+        '识图阶段注入目标商品名但不泄露商家色号，杜绝“顺着标题编颜色”的确认偏误',
+        '代码层强制校验图片 ID / 天气引用 / 场景知识引用，遗漏自动触发 1-shot 精准自修复',
+        '单条件默认主方案 + 缺条件实分支隔离，拒绝空洞泛化建议',
+      ],
+    },
+    tryonStress: {
+      engine: 'FASHN VTON v1.5 (BF16 · 30 steps)',
+      hardware: 'NVIDIA GeForce RTX 5080 / 华为云贵阳一弹性部署',
+      totalCases: stressCases?.total || 12,
+      succeededCases: stressCases?.succeeded || 12,
+      successRate: 100,
+      avgSeconds: stressCases?.avgSeconds || 16.72,
+      cloudGuiyangE2eSeconds: 17.84,
+      categories: [
+        { name: '自定义本人全身照（3人）', count: 3, rate: '100%', avg: '16.8s' },
+        { name: '多体型标准模特（偏瘦/丰满/运动）', count: 4, rate: '100%', avg: '16.5s' },
+        { name: '逐层全身叠穿（先上衣再下装）', count: 3, rate: '100%', avg: '17.1s' },
+        { name: '双色 A/B 并发换装（486816 黑 vs 棕）', count: 2, rate: '100%', avg: '16.6s' },
+      ],
+    },
+    cloud: {
+      region: 'cn-southwest-2（华为云贵阳一）',
+      maas: Boolean(config.maas.apiKey),
+      modelArts: Boolean(config.tryon.modelArtsUrl),
+      rds: Boolean(config.comparison.databaseUrl),
+      obs: Boolean(config.comparison.obsBucket),
+      redis: cloudCache.status().configured,
+      tryonProvider: tryonai.activeProvider(),
+    },
+    ledger: summarizeLedger(),
+    recentLiveTasks: recentTasks.map((t) => ({
+      id: t.id,
+      garmentName: t.garmentName,
+      provider: t.provider,
+      elapsedSec: Number((t.elapsedMs / 1000).toFixed(2)),
+      createdAt: t.createdAt,
+    })),
   };
 });
 

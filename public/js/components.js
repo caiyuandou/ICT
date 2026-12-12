@@ -90,7 +90,7 @@ export function outfitBoard(outfit, { candidateId = null, candidateOwned = false
   return `<div class="outfit-board">${pieces}</div><div class="board-legend">${legend}</div>`;
 }
 
-export function outfitCard(outfit, { index, candidateId = null, candidateOwned = false, demo = false, favorited = false }) {
+export function outfitCard(outfit, { index, candidateId = null, candidateOwned = false, demo = false, favorited = false, showTryon = false }) {
   return `<article class="outfit-card" data-outfit-id="${escapeHtml(outfit.id)}">
     <div class="outfit-head">
       <span class="outfit-index">搭配 ${String(index + 1).padStart(2, '0')}</span>
@@ -100,6 +100,11 @@ export function outfitCard(outfit, { index, candidateId = null, candidateOwned =
     <p class="outfit-reason">${escapeHtml(outfit.reason)}</p>
     <div class="outfit-actions">
       <button class="btn ${favorited ? 'btn--soft' : 'btn--primary'}" type="button" data-action="love" ${favorited ? 'data-done="1"' : ''}>${favorited ? '已收藏' : '愿意穿'}</button>
+      ${
+        showTryon
+          ? `<button class="btn btn--dark" type="button" data-action="tryon-outfit">${icon('sparkle', 14)} 穿到我身上看看</button>`
+          : ''
+      }
       <button class="btn btn--ghost" type="button" data-action="dislike">不太喜欢</button>
     </div>
   </article>`;

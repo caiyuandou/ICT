@@ -124,6 +124,46 @@ def create_server(weights_dir, host, port, num_timesteps):
             self.send_json(404, {"error": "Not found"})
 
         def do_POST(self):
+            if self.path == "/v1/segment-person":
+                request_id = str(uuid.uuid4())
+                try:
+                    length = int(self.headers.get("Content-Length", "0"))
+                    if length <= 0 or length > 30 * 1024 * 1024:
+                        self.send_json(400, {"error": "Invalid payload size", "request_id": request_id})
+                        return
+                    body = json.loads(self.rfile.read(length).decode("utf-8"))
+                    img = decode_image(body.get("image"))
+                    import numpy as np
+                    from PIL import Image
+
+                    parser = getattr(pipe, "hp_model", None) or getattr(pipe, "human_parser", None)
+                    if parser is None:
+                        raise RuntimeError("FashnHumanParser attribute unavailable on pipeline")
+                    with gpu_lock:
+                        t0 = perf_counter()
+                        seg = parser.predict(np.array(img))
+                        if device == "cuda":
+                            torch.cuda.synchronize()
+                        elapsed = round(perf_counter() - t0, 2)
+                    # Class 0 is background; all non-zero classes represent person + apparel
+                    fg = (np.asarray(seg) > 0).astype(np.uint8) * 255
+                    mask_img = Image.fromarray(fg, mode="L")
+                    if mask_img.size != img.size:
+                        mask_img = mask_img.resize(img.size, Image.Resampling.BILINEAR)
+                    buf = io.BytesIO()
+                    mask_img.save(buf, format="PNG")
+                    b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+                    self.send_json(200, {
+                        "request_id": request_id,
+                        "engine": "FashnHumanParser",
+                        "elapsed_seconds": elapsed,
+                        "mask_base64": b64,
+                    })
+                except Exception as exc:
+                    print(f"[fashn-vton] SEGMENT ERROR request={request_id}: {exc}", flush=True)
+                    self.send_json(500, {"error": str(exc), "request_id": request_id})
+                return
+
             if self.path not in ("/v1/tryon", "/tryon", "/"):
                 self.send_json(404, {"error": "Not found"})
                 return

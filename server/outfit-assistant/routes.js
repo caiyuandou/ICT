@@ -502,4 +502,168 @@ export function registerOutfitAssistant({ addRoute, HttpError, publicDir }) {
       return buildLocalCritic('云端视觉复审超时或格式异常，已自动切换本地规则复审引擎');
     }
   });
+
+  addRoute('POST', '/api/size-chart/parse', async ({ body }) => {
+    const dataUrl = String(body?.dataUrl || '').trim();
+    if (!dataUrl.startsWith('data:image/')) {
+      throw new HttpError(400, '请上传有效的淘宝尺码表截图（JPG/PNG/WebP）。');
+    }
+    const runtime = currentRuntime();
+    if (!runtime.configured) {
+      throw new HttpError(503, '未配置华为云 MaaS，暂无法自动识别尺码表截图，可先使用一键示例尺码表或手动填写。');
+    }
+    const systemPrompt = [
+      '你是电商服装尺码表 OCR 解析助手。请从用户上传的商品尺码表截图中提取各尺码的厘米数值。',
+      '只返回严格 JSON（禁止 Markdown），格式如下：',
+      JSON.stringify({
+        garmentType: 'top 或 bottom',
+        sizes: [
+          { size: 'S', lengthCm: 66, chestCm: 112, shoulderCm: 48, sleeveCm: 58 },
+          { size: 'M', lengthCm: 68, chestCm: 118, shoulderCm: 50, sleeveCm: 60 },
+        ],
+      }),
+      '规则：所有尺寸统一换算为数字（单位厘米），无法识别的字段填 null；最多返回 6 个常见尺码（XS/S/M/L/XL/XXL）。',
+    ].join('\n');
+    try {
+      const raw = await runtime.adapters.analyzeShopping([
+        { role: 'system', content: systemPrompt },
+        {
+          role: 'user',
+          content: [
+            { type: 'image_url', image_url: { url: dataUrl } },
+            { type: 'text', text: '请提取这张尺码表截图中的各尺码衣长、胸围、肩宽、袖长（单位 cm）。' },
+          ],
+        },
+      ]);
+      const toNum = (v) => {
+        const n = Number(v);
+        return Number.isFinite(n) && n >= 20 && n <= 200 ? Math.round(n * 10) / 10 : null;
+      };
+      const sizes = (Array.isArray(raw?.sizes) ? raw.sizes : [])
+        .map((row) => ({
+          size: clean(row?.size).toUpperCase().slice(0, 8),
+          lengthCm: toNum(row?.lengthCm),
+          chestCm: toNum(row?.chestCm),
+          shoulderCm: toNum(row?.shoulderCm),
+          sleeveCm: toNum(row?.sleeveCm),
+        }))
+        .filter((row) => row.size && (row.lengthCm || row.chestCm || row.shoulderCm))
+        .slice(0, 6);
+      if (!sizes.length) throw new Error('未能从截图中识别出有效尺码数字，请裁近尺码表后重试。');
+      return {
+        provider: runtime.provider,
+        model: runtime.model,
+        garmentType: raw?.garmentType === 'bottom' ? 'bottom' : 'top',
+        sizes,
+      };
+    } catch (error) {
+      throw new HttpError(502, '尺码表识别失败：' + (error.message || '请检查图片清晰度或手动填写尺码数据。'));
+    }
+  });
+
+  addRoute('POST', '/api/garment/analyze', async ({ body }) => {
+    const rawDataUrl = String(body?.dataUrl || '').trim();
+    const rawImageUrl = String(body?.imageUrl || '').trim();
+    const fileHint = clean(body?.fileHint).slice(0, 40);
+
+    let dataUrl = rawDataUrl;
+    if (!dataUrl && rawImageUrl) {
+      const uploadsRoot = path.resolve(publicDir, '..', 'uploads');
+      const seedRoot = path.resolve(publicDir, 'seed');
+      let resolved = null;
+      if (rawImageUrl.startsWith('/uploads/')) {
+        resolved = path.resolve(uploadsRoot, '.' + rawImageUrl.slice('/uploads'.length));
+        if (!resolved.startsWith(uploadsRoot + path.sep)) resolved = null;
+      } else if (rawImageUrl.startsWith('/seed/')) {
+        resolved = path.resolve(seedRoot, '.' + rawImageUrl.slice('/seed'.length));
+        if (!resolved.startsWith(seedRoot + path.sep)) resolved = null;
+      }
+      if (!resolved) throw new HttpError(400, '请提供有效的站内商品图片。');
+      const bytes = await readFile(resolved);
+      const ext = path.extname(resolved).toLowerCase();
+      const mime = ext === '.png' ? 'image/png' : ext === '.webp' ? 'image/webp' : 'image/jpeg';
+      dataUrl = `data:${mime};base64,${bytes.toString('base64')}`;
+    }
+    if (!dataUrl.startsWith('data:image/')) {
+      throw new HttpError(400, '缺少有效的商品图片数据。');
+    }
+
+    const inferFallback = (reason = null) => {
+      const hint = fileHint || '';
+      const isBottom = /裤|裙|牛仔裤|西裤|短裤/.test(hint);
+      const isDress = /连衣裙|大衣|长款风衣|长裙/.test(hint);
+      const isOuter = /外套|夹克|茄克|风衣|冲锋衣|西装|羽绒/.test(hint);
+      const category = isDress ? 'dress' : isBottom ? 'bottom' : 'top';
+      const wardrobeCategory = isOuter ? 'outer' : isBottom ? 'bottom' : 'top';
+      return {
+        demo: true,
+        provider: reason ? 'local-heuristic-fallback' : 'local-heuristic',
+        category,
+        wardrobeCategory,
+        photoType: 'auto',
+        name: hint && /[\u4e00-\u9fa5]/.test(hint) ? hint : category === 'bottom' ? '候选下装单品' : isOuter ? '候选外套单品' : '候选上装单品',
+        color: '中性色',
+        style: '日常通勤',
+        material: '常规面料',
+        season: '春秋冬',
+        fit: '标准合身',
+        fallbackReason: reason,
+      };
+    };
+
+    const runtime = currentRuntime();
+    if (!runtime.configured) return inferFallback(null);
+
+    const systemPrompt = [
+      '你是电商服装商品图视觉建档助手。请仔细观察这张淘宝/电商服装图片，自动提取关键属性。',
+      '必须只返回严格 JSON（禁止 Markdown），字段如下：',
+      JSON.stringify({
+        category: 'top（上装/短外套） 或 bottom（裤子/半裙） 或 dress（连衣裙/长款过膝大衣）',
+        wardrobeCategory: 'top 或 outer 或 bottom',
+        photoType: 'flat-lay（平铺/挂拍/白底无真人） 或 model（真人模特穿着展示）',
+        name: '8~14字精炼中文商品名（含颜色与款型，如：深棕翻领工装短夹克）',
+        color: '主色中文名（如：深棕色、米白色、藏青色、炭黑色）',
+        style: '风格标签（如：工装休闲、利落通勤、法式温柔）',
+        material: '目测面料质感（如：斜纹棉质、针织毛线、西装垂感）',
+        season: '春秋 / 冬季 / 夏季 / 四季',
+        fit: '修身 / 合身 / 宽松廓形',
+      }),
+      '规则：不要编造品牌名或价格；严格按画面中的真实主色与款式填写。',
+    ].join('\n');
+
+    try {
+      const raw = await runtime.adapters.analyzeShopping([
+        { role: 'system', content: systemPrompt },
+        {
+          role: 'user',
+          content: [
+            { type: 'image_url', image_url: { url: dataUrl } },
+            { type: 'text', text: '请识别这件衣服的品类、图片类型、颜色、款型名称与风格。' },
+          ],
+        },
+      ]);
+      const cat = ['top', 'bottom', 'dress'].includes(raw?.category) ? raw.category : 'top';
+      const wCat = ['top', 'outer', 'bottom'].includes(raw?.wardrobeCategory)
+        ? raw.wardrobeCategory
+        : cat === 'bottom' ? 'bottom' : 'top';
+      const pType = ['flat-lay', 'model'].includes(raw?.photoType) ? raw.photoType : 'auto';
+      return {
+        demo: false,
+        provider: runtime.provider,
+        model: runtime.model,
+        category: cat,
+        wardrobeCategory: wCat,
+        photoType: pType,
+        name: clean(raw?.name).slice(0, 24) || '候选服装单品',
+        color: clean(raw?.color).slice(0, 12) || '中性色',
+        style: clean(raw?.style).slice(0, 16) || '日常百搭',
+        material: clean(raw?.material).slice(0, 16) || '常规面料',
+        season: clean(raw?.season).slice(0, 8) || '春秋冬',
+        fit: clean(raw?.fit).slice(0, 12) || '合身',
+        fallbackReason: null,
+      };
+    } catch (error) {
+      return inferFallback(error.message || '云端视觉识别暂不可用');
+    }
+  });
 }

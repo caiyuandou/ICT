@@ -11,6 +11,7 @@ import { renderComparison } from './views/comparison.js';
 import { renderStudio3d } from './views/studio3d.js';
 import { renderCinema } from './views/cinema.js';
 import { renderAssistant } from './views/assistant.js';
+import { renderEval } from './views/eval.js';
 
 const TABS = [
   { key: 'home', label: '首页', icon: 'home' },
@@ -32,6 +33,7 @@ const VIEWS = {
   compare: renderComparison,
   studio3d: renderStudio3d,
   cinema: renderCinema,
+  eval: renderEval,
 };
 
 function currentRoute() {
@@ -64,6 +66,7 @@ async function render() {
   const root = document.getElementById('app');
   if (!root) return;
   root.classList.toggle('app--studio3d', route === 'studio3d' || route === 'cinema');
+  root.classList.toggle('app--wide', route === 'vtryon' || route === 'eval');
   root.innerHTML = '';
   window.scrollTo(0, 0);
   try {

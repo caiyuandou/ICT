@@ -36,6 +36,7 @@ public final class WebAppActivity extends Activity {
     static final String EXTRA_IMPORT_CAPTURES = "import-captures";
     static final String PREF_WEB_URL = "web-demo-url";
     private static final String DEFAULT_URL = "http://127.0.0.1:3000";
+    private static final String USB_LOCAL_URL = "http://127.0.0.1:3000";
     private static final int FILE_CHOOSER_CODE = 501;
 
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -125,6 +126,7 @@ public final class WebAppActivity extends Activity {
 
         webView.setWebViewClient(new WebViewClient() {
             @Override public void onPageFinished(WebView view, String url) {
+                if (url == null || url.startsWith("about:") || url.startsWith("data:")) return;
                 pageReady = true;
                 statusLabel.setText("搭了么 · 已连接");
                 flushPendingBridgeEvents();
@@ -134,13 +136,17 @@ public final class WebAppActivity extends Activity {
                 if (request != null && !request.isForMainFrame()) return;
                 pageReady = false;
                 statusLabel.setText("未连接服务");
-                String msg = "<html><body style='font-family:sans-serif;background:#f4f1e9;color:#1a1813;padding:28px;'>"
-                    + "<h2>暂时连不上搭了么服务</h2>"
+                String msg = "<html><meta name='viewport' content='width=device-width,initial-scale=1'/><body style='font-family:sans-serif;background:#f4f1e9;color:#1a1813;padding:24px;'>"
+                    + "<h2 style='margin-top:0'>暂时连不上搭了么服务</h2>"
                     + "<p style='color:#686255;line-height:1.6'>当前地址：<code>" + escapeHtml(currentBaseUrl) + "</code></p>"
-                    + "<p style='color:#686255;line-height:1.6'>1. 手机和电脑同一 Wi-Fi 时，点右上角「地址」填 <code>http://电脑局域网IP:3000</code>；<br/>"
-                    + "2. USB 调试时在电脑运行 <code>adb reverse tcp:3000 tcp:3000</code> 后使用 <code>http://127.0.0.1:3000</code>；<br/>"
-                    + "3. 或填写华为云部署的 HTTPS 地址。</p>"
-                    + "<button onclick='location.reload()' style='padding:12px 20px;border:none;border-radius:12px;background:#f1522d;color:#fff;font-size:15px;'>重新连接</button>"
+                    + "<p style='color:#686255;line-height:1.6'>1. 手机和电脑同一局域网时，确保电脑防火墙放行 3000 端口，点「修改服务地址」填入电脑局域网 IP；<br/>"
+                    + "2. USB 调试时在电脑运行 <code>adb reverse tcp:3000 tcp:3000</code> 后点下方「切换 USB 本机地址」；<br/>"
+                    + "3. 或填入华为云部署的公网地址。</p>"
+                    + "<div style='display:flex;flex-wrap:wrap;gap:10px;margin-top:16px'>"
+                    + "<button onclick='window.DalemeNative.reconnect()' style='padding:12px 18px;border:none;border-radius:12px;background:#f1522d;color:#fff;font-size:15px;'>重新连接</button>"
+                    + "<button onclick='window.DalemeNative.openUrlDialog()' style='padding:12px 18px;border:1px solid #d5cfc2;border-radius:12px;background:#fff;color:#1a1813;font-size:15px;'>修改服务地址</button>"
+                    + "<button onclick='window.DalemeNative.useUsbLocal()' style='padding:12px 18px;border:1px solid #d5cfc2;border-radius:12px;background:#fff;color:#1a1813;font-size:15px;'>切换 USB (127.0.0.1)</button>"
+                    + "</div>"
                     + "</body></html>";
                 view.loadDataWithBaseURL(null, msg, "text/html", "utf-8", null);
             }
@@ -229,7 +235,7 @@ public final class WebAppActivity extends Activity {
         input.setHint("http://192.168.x.x:3000 或 https://...");
         new AlertDialog.Builder(this)
             .setTitle("设置搭了么服务地址")
-            .setMessage("填电脑局域网地址（同一 Wi-Fi）、USB 调试地址 http://127.0.0.1:3000 或华为云公网地址。")
+            .setMessage("局域网 Wi-Fi 填 http://电脑IP:3000（默认 " + DEFAULT_URL + "）；USB 调试用 " + USB_LOCAL_URL + "；或填华为云公网地址。")
             .setView(input)
             .setPositiveButton("保存并加载", (dialog, which) -> {
                 String value = input.getText().toString().trim();
@@ -237,12 +243,17 @@ public final class WebAppActivity extends Activity {
                     Toast.makeText(this, "地址请以 http:// 或 https:// 开头", Toast.LENGTH_SHORT).show();
                     return;
                 }
-                currentBaseUrl = value;
-                getPreferences(MODE_PRIVATE).edit().putString(PREF_WEB_URL, currentBaseUrl).apply();
-                loadCurrentTarget();
+                applyBaseUrl(value);
             })
+            .setNeutralButton("用 USB (127.0.0.1)", (dialog, which) -> applyBaseUrl(USB_LOCAL_URL))
             .setNegativeButton("取消", null)
             .show();
+    }
+
+    private void applyBaseUrl(String value) {
+        currentBaseUrl = value;
+        getPreferences(MODE_PRIVATE).edit().putString(PREF_WEB_URL, currentBaseUrl).apply();
+        loadCurrentTarget();
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -324,6 +335,18 @@ public final class WebAppActivity extends Activity {
 
         @JavascriptInterface public void importCaptures() {
             main.post(() -> pushNativeCapturesToWeb());
+        }
+
+        @JavascriptInterface public void reconnect() {
+            main.post(() -> loadCurrentTarget());
+        }
+
+        @JavascriptInterface public void openUrlDialog() {
+            main.post(() -> showUrlDialog());
+        }
+
+        @JavascriptInterface public void useUsbLocal() {
+            main.post(() -> applyBaseUrl(USB_LOCAL_URL));
         }
     }
 }
