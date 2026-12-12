@@ -102,6 +102,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "native\tryon-probe\build.ps
 
 ## 大赛配套材料索引
 
+- 1080p 60fps 全功能实战演示视频（1 分 45 秒 · 9 大章节）：[docs/competition/daleme-demo-1080p60.mp4](./docs/competition/daleme-demo-1080p60.mp4)
 - 初赛作品信息收集表（Word 可直接打开打印）：[docs/competition/作品信息收集表-初赛草稿.doc](./docs/competition/作品信息收集表-初赛草稿.doc)
 - 初赛作品信息收集表（Markdown 源文件）：[docs/competition/作品信息收集表-初赛草稿.md](./docs/competition/作品信息收集表-初赛草稿.md)
 - 11 页独立路演 PPT（离线浏览器直接打开，支持导出 16:9 PDF）：[docs/competition/daleme-ppt.html](./docs/competition/daleme-ppt.html)
