@@ -117,6 +117,32 @@ test('deterministic budget and stock verifier catches exact boundaries without g
     details: { sizing: '仅 M 码有货' },
     note: '只接受商家有现货的指定规格 L。',
   })[0].status, 'violated');
+
+  // Adversarial negation & multi-price priority cases
+  for (const text of ['M码暂无现货', 'M码无现货', 'M码没有现货', 'M码没现货', 'M码暂缺', 'M码无库存', 'M码暂无现货，S码有现货']) {
+    assert.equal(evaluateDeterministicConstraints({
+      details: { sizing: text },
+      note: '只接受商家有现货的指定尺码 M。',
+    })[0].status, 'violated', text);
+  }
+  for (const text of ['M码有现货', 'S码暂无现货，M码有现货']) {
+    assert.equal(evaluateDeterministicConstraints({
+      details: { sizing: text },
+      note: '只接受商家有现货的指定尺码 M。',
+    })[0].status, 'satisfied', text);
+  }
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sku: '标价199元，含运费总价229元' },
+    note: '预算220元。',
+  })[0].status, 'violated');
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sku: '原价399元，券后到手价199元' },
+    note: '预算220元。',
+  })[0].status, 'satisfied');
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sku: '标价199元，运费30元' },
+    note: '含运费总价预算上限 220 元（含等于）。',
+  })[0].status, 'violated');
 });
 
 test('decoupled flat schema adapts cleanly while preserving strict readReview and deterministic guardrails', async () => {
