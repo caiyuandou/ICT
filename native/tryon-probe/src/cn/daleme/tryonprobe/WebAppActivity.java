@@ -5,7 +5,6 @@ import android.app.AlertDialog;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
-import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,13 +18,11 @@ import android.view.View;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -36,10 +33,10 @@ import org.json.JSONObject;
 public final class WebAppActivity extends Activity {
     static final String EXTRA_IMPORT_CAPTURES = "import-captures";
     private static final int FILE_CHOOSER_CODE = 501;
-    private static final int SCREEN_CAPTURE_CODE = 502;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private WebView webView;
+    private StudioWebClient studio;
     private TextView statusLabel;
     private Button overlayButton;
     private ValueCallback<Uri[]> pendingFileCallback;
@@ -55,34 +52,44 @@ public final class WebAppActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.parseColor("#F4F1E9"));
+        root.setBackgroundColor(Color.WHITE);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Color.parseColor("#F4F1E9"));
+        bar.setBackgroundColor(Color.WHITE);
         int padH = dp(10);
         int padV = dp(6);
         bar.setPadding(padH, padV, padH, padV);
 
         statusLabel = AppStyle.label(this, "搭了么 App", 14, AppStyle.INK, true);
         statusLabel.setSingleLine(true);
+        statusLabel.setOnClickListener(v -> {
+            if (!pageReady) studio.useLocal();
+            else if (studio.isLocal()) loadCurrentTarget();
+            else showUrlDialog();
+        });
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, -2, 1f);
         bar.addView(statusLabel, titleLp);
 
-        overlayButton = pillButton("淘宝悬浮窗", 0xFFF1522D, Color.WHITE, v -> onOverlayButtonClick());
+        overlayButton = pillButton("淘宝悬浮窗", 0xFF0A0A0A, Color.WHITE, v -> onOverlayButtonClick());
         bar.addView(overlayButton, miniLp());
-        bar.addView(miniButton("地址", v -> showUrlDialog()), miniLp());
+        bar.addView(miniButton("连接", v -> showUrlDialog()), miniLp());
         bar.addView(miniButton("工具", v -> startActivity(new Intent(this, MainActivity.class))), miniLp());
-        root.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout toolbar = new LinearLayout(this);
+        toolbar.setOrientation(LinearLayout.VERTICAL);
+        toolbar.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        root.addView(toolbar, new LinearLayout.LayoutParams(-1, -2));
+        toolbar.setVisibility(View.GONE);
 
         View divider = new View(this);
-        divider.setBackgroundColor(Color.parseColor("#1A18131C"));
-        root.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        divider.setBackgroundColor(Color.parseColor("#E5E5E5"));
+        toolbar.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
 
         webView = new WebView(this);
-        configureWebView();
-        root.addView(webView, new LinearLayout.LayoutParams(-1, 0, 1f));
+        FrameLayout host = new FrameLayout(this);
+        configureWebView(host, toolbar);
+        root.addView(host, new LinearLayout.LayoutParams(-1, 0, 1f));
         setContentView(root);
 
         handleIncomingIntent(getIntent());
@@ -96,7 +103,7 @@ public final class WebAppActivity extends Activity {
         if (awaitingOverlayGrant) {
             awaitingOverlayGrant = false;
             if (Settings.canDrawOverlays(this)) {
-                requestProjectionThenStartOverlay();
+                chooseOverlay();
             } else {
                 Toast.makeText(this, "尚未开启悬浮窗权限，请在系统设置中允许「搭了么」显示在其他应用上层", Toast.LENGTH_LONG).show();
             }
@@ -107,8 +114,16 @@ public final class WebAppActivity extends Activity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleIncomingIntent(intent);
-        if (pageReady) flushPendingBridgeEvents();
-        else loadCurrentTarget();
+        if (studio.isLocal()) {
+            if (pendingCaptureImport && pageReady) importLocalCaptures();
+            if (pendingShareText != null) Toast.makeText(this, "重新连接后可查看分享内容", Toast.LENGTH_SHORT).show();
+        } else if (pageReady) flushPendingBridgeEvents();
+        else if (pendingShareText != null || pendingCaptureImport) loadCurrentTarget();
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) refreshOverlayButton();
     }
 
     private void refreshOverlayButton() {
@@ -116,27 +131,28 @@ public final class WebAppActivity extends Activity {
         boolean on = ProbeService.isRunning();
         overlayButton.setText(on ? "悬浮窗已开" : "淘宝悬浮窗");
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(on ? 0xFF1D8A56 : 0xFFF1522D);
-        bg.setCornerRadius(dp(12));
+        bg.setColor(on ? 0xFF117A4A : 0xFF0A0A0A);
+        bg.setCornerRadius(dp(2));
         overlayButton.setBackground(bg);
     }
 
     private void onOverlayButtonClick() {
+        refreshOverlayButton();
         if (ProbeService.isRunning()) {
             new AlertDialog.Builder(this)
                 .setTitle("淘宝悬浮试穿窗已开启")
                 .setMessage("切到淘宝商品页后，点击屏幕右侧「搭」即可弹出试穿窗口，点「抓图」可直接抓取当前商品试穿。")
-                .setPositiveButton("去淘宝试穿", (d, w) -> {
+                .setPositiveButton("去淘宝", (d, w) -> {
                     if (!AppConfig.launchTaobao(this)) {
                         Toast.makeText(this, "请手动切到淘宝 App，悬浮球会保持显示", Toast.LENGTH_LONG).show();
                     }
                 })
-                .setNeutralButton("立即弹出试穿窗", (d, w) -> {
+                .setNeutralButton("直接弹出", (d, w) -> {
                     try {
                         startForegroundService(new Intent(this, ProbeService.class).setAction(ProbeService.SHOW_POPUP));
                     } catch (RuntimeException ignored) { }
                 })
-                .setNegativeButton("关闭悬浮窗", (d, w) -> {
+                .setNegativeButton("关闭", (d, w) -> {
                     stopService(new Intent(this, ProbeService.class));
                     main.postDelayed(this::refreshOverlayButton, 200);
                     Toast.makeText(this, "已关闭淘宝悬浮窗", Toast.LENGTH_SHORT).show();
@@ -151,7 +167,7 @@ public final class WebAppActivity extends Activity {
         if (!Settings.canDrawOverlays(this)) {
             new AlertDialog.Builder(this)
                 .setTitle("开启淘宝内悬浮试穿窗")
-                .setMessage("只需授予「悬浮窗（显示在其他应用上层）」权限。\n开启后进入淘宝浏览任意衣服，点右侧「搭」悬浮球就能直接在淘宝页面上弹出 AI 试穿窗口！")
+                .setMessage("允许显示在其他应用上层后，点「搭」打开试穿窗。需要抓图时才会申请录屏权限。")
                 .setPositiveButton("去开启悬浮窗", (d, w) -> {
                     awaitingOverlayGrant = true;
                     try {
@@ -165,26 +181,21 @@ public final class WebAppActivity extends Activity {
                 .show();
             return;
         }
-        requestProjectionThenStartOverlay();
+        chooseOverlay();
     }
 
-    private void requestProjectionThenStartOverlay() {
-        try {
-            MediaProjectionManager mpm = getSystemService(MediaProjectionManager.class);
-            if (mpm != null) {
-                Toast.makeText(this, "点「立即开始」即可在淘宝一键抓商品图试穿（也可点取消仅开悬浮窗）", Toast.LENGTH_LONG).show();
-                startActivityForResult(mpm.createScreenCaptureIntent(), SCREEN_CAPTURE_CODE);
-                return;
-            }
-        } catch (RuntimeException ignored) {
-            // Fall through to starting overlay without pre-authorized screen capture.
-        }
-        launchOverlayAndTaobao(null);
+    private void chooseOverlay() {
+        new AlertDialog.Builder(this)
+            .setTitle("悬浮试穿")
+            .setMessage("可以先在这里试用，也可以带着悬浮球去淘宝。只有点「抓图」时才需要录屏权限。")
+            .setPositiveButton("去淘宝", (d, w) -> startOverlay(false))
+            .setNeutralButton("直接弹出", (d, w) -> startOverlay(true))
+            .setNegativeButton("取消", null)
+            .show();
     }
 
-    private void launchOverlayAndTaobao(Intent projectionGrant) {
-        Intent svc = new Intent(this, ProbeService.class).setAction(ProbeService.START_OVERLAY);
-        if (projectionGrant != null) svc.putExtra("grant", projectionGrant);
+    private void startOverlay(boolean here) {
+        Intent svc = new Intent(this, ProbeService.class).setAction(here ? ProbeService.SHOW_POPUP : ProbeService.START_OVERLAY);
         try {
             startForegroundService(svc);
         } catch (RuntimeException error) {
@@ -192,6 +203,7 @@ public final class WebAppActivity extends Activity {
             return;
         }
         main.postDelayed(this::refreshOverlayButton, 250);
+        if (here) return;
         boolean launched = AppConfig.launchTaobao(this);
         String tip = launched
             ? "悬浮球已开启！在淘宝点右侧「搭」弹出试穿窗，点「抓图」拍下商品直接试穿"
@@ -212,7 +224,7 @@ public final class WebAppActivity extends Activity {
         }
     }
 
-    private void configureWebView() {
+    private void configureWebView(FrameLayout host, View toolbar) {
         WebSettings s = webView.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -228,31 +240,20 @@ public final class WebAppActivity extends Activity {
 
         webView.addJavascriptInterface(new DalemeJsBridge(), "DalemeNative");
 
-        webView.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) {
-                if (url == null || url.startsWith("about:") || url.startsWith("data:")) return;
-                pageReady = true;
-                statusLabel.setText("搭了么 · 云端已连");
+        studio = new StudioWebClient(host, webView, () -> {
+            pageReady = true;
+            // Older deployments still need the standalone connection and tool buttons.
+            webView.evaluateJavascript("!!document.querySelector('#site-head [data-menu], .local-tools')",
+                present -> toolbar.setVisibility("true".equals(present) ? View.GONE : View.VISIBLE));
+            if (studio.isLocal()) {
+                if (pendingCaptureImport) importLocalCaptures();
+            } else {
+                statusLabel.setText("在线模式");
                 flushPendingBridgeEvents();
             }
-
-            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request != null && !request.isForMainFrame()) return;
-                pageReady = false;
-                statusLabel.setText("未连接服务");
-                String msg = "<html><meta name='viewport' content='width=device-width,initial-scale=1'/><body style='font-family:sans-serif;background:#f4f1e9;color:#1a1813;padding:24px;'>"
-                    + "<h2 style='margin-top:0'>暂时连不上搭了么服务</h2>"
-                    + "<p style='color:#686255;line-height:1.6'>当前地址：<code>" + escapeHtml(currentBaseUrl) + "</code></p>"
-                    + "<p style='color:#686255;line-height:1.6'>1. 默认已直连华为云公网（" + escapeHtml(AppConfig.DEFAULT_URL) + "），4G/5G/Wi-Fi 均可访问；<br/>"
-                    + "2. 如需改回本地电脑，请点下方「修改服务地址」。</p>"
-                    + "<div style='display:flex;flex-wrap:wrap;gap:10px;margin-top:16px'>"
-                    + "<button onclick='window.DalemeNative.reconnect()' style='padding:12px 18px;border:none;border-radius:12px;background:#f1522d;color:#fff;font-size:15px;'>重新连接</button>"
-                    + "<button onclick='window.DalemeNative.openUrlDialog()' style='padding:12px 18px;border:1px solid #d5cfc2;border-radius:12px;background:#fff;color:#1a1813;font-size:15px;'>修改服务地址</button>"
-                    + "<button onclick='window.DalemeNative.useUsbLocal()' style='padding:12px 18px;border:1px solid #d5cfc2;border-radius:12px;background:#fff;color:#1a1813;font-size:15px;'>切换 USB (127.0.0.1)</button>"
-                    + "</div>"
-                    + "</body></html>";
-                view.loadDataWithBaseURL(null, msg, "text/html", "utf-8", null);
-            }
+        }, () -> {
+            pageReady = false;
+            statusLabel.setText("本地模式");
         });
 
         webView.setWebChromeClient(new WebChromeClient() {
@@ -276,7 +277,7 @@ public final class WebAppActivity extends Activity {
     private void loadCurrentTarget() {
         pageReady = false;
         String base = currentBaseUrl.replaceAll("/+$", "");
-        String target = base + "/#/vtryon";
+        String target = base + (pendingCaptureImport ? "/#/vtryon" : "/#/home");
         if (pendingShareText != null) {
             try {
                 target = base + "/#/assistant?tab=shopping&share=" + URLEncoder.encode(pendingShareText, "UTF-8");
@@ -284,8 +285,13 @@ public final class WebAppActivity extends Activity {
                 target = base + "/#/assistant?tab=shopping";
             }
         }
-        statusLabel.setText("正在连接…");
-        webView.loadUrl(target);
+        statusLabel.setText("连接中…");
+        studio.connect(target);
+    }
+
+    private void importLocalCaptures() {
+        pendingCaptureImport = false;
+        pushNativeCapturesToWeb();
     }
 
     private void flushPendingBridgeEvents() {
@@ -304,6 +310,7 @@ public final class WebAppActivity extends Activity {
     private void pushNativeCapturesToWeb() {
         webView.evaluateJavascript("location.hash = '#/vtryon';", null);
         main.postDelayed(() -> {
+            if (webView == null || !pageReady) return;
             int imported = 0;
             for (int slot = 1; slot <= 2; slot++) {
                 try {
@@ -330,21 +337,26 @@ public final class WebAppActivity extends Activity {
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         input.setText(currentBaseUrl);
         input.setHint("http://服务器IP:3000 或 https://...");
-        new AlertDialog.Builder(this)
-            .setTitle("设置搭了么服务地址")
-            .setMessage("默认地址：" + AppConfig.DEFAULT_URL + "（可填华为云公网或局域网地址）。\n修改后主界面与淘宝悬浮试穿窗会同步生效。")
+        AlertDialog settings = new AlertDialog.Builder(this)
+            .setTitle("连接搭了么")
+            .setMessage("填写电脑的局域网地址或云端地址。默认地址用于 USB 调试，服务未开启时可以使用本地模式。")
             .setView(input)
-            .setPositiveButton("保存并加载", (dialog, which) -> {
-                String value = input.getText().toString().trim();
-                if (!value.startsWith("http://") && !value.startsWith("https://")) {
-                    Toast.makeText(this, "地址请以 http:// 或 https:// 开头", Toast.LENGTH_SHORT).show();
-                    return;
-                }
-                applyBaseUrl(value);
-            })
-            .setNeutralButton("恢复云端默认", (dialog, which) -> applyBaseUrl(AppConfig.DEFAULT_URL))
+            .setPositiveButton("连接", null)
+            .setNeutralButton("本地模式", (d, w) -> studio.useLocal())
             .setNegativeButton("取消", null)
             .show();
+        settings.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String value = input.getText().toString().trim();
+            Uri uri = Uri.parse(value);
+            if ((!value.startsWith("http://") && !value.startsWith("https://")) ||
+                    uri.getHost() == null || uri.getHost().isEmpty() || value.contains(" ") ||
+                    uri.getUserInfo() != null || uri.getQuery() != null || uri.getFragment() != null) {
+                input.setError("请填写完整的 http:// 或 https:// 服务地址");
+                return;
+            }
+            settings.dismiss();
+            applyBaseUrl(value);
+        });
     }
 
     private void applyBaseUrl(String value) {
@@ -360,21 +372,17 @@ public final class WebAppActivity extends Activity {
             Uri[] result = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
             pendingFileCallback.onReceiveValue(result);
             pendingFileCallback = null;
-        } else if (requestCode == SCREEN_CAPTURE_CODE) {
-            Intent grant = (resultCode == RESULT_OK && data != null) ? data : null;
-            launchOverlayAndTaobao(grant);
         }
     }
 
     @Override public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            super.onBackPressed();
-        }
+        studio.back(() -> super.onBackPressed());
     }
 
     @Override protected void onDestroy() {
+        main.removeCallbacksAndMessages(null);
+        if (studio != null) studio.dispose();
+        if (pendingFileCallback != null) pendingFileCallback.onReceiveValue(null);
         if (webView != null) {
             webView.destroy();
             webView = null;
@@ -390,13 +398,13 @@ public final class WebAppActivity extends Activity {
         b.setTextColor(textColor);
         b.setPadding(dp(10), dp(4), dp(10), dp(4));
         b.setMinHeight(0);
-        b.setMinimumHeight(dp(30));
+        b.setMinimumHeight(dp(38));
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         b.setStateListAnimator(null);
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(fillColor);
-        bg.setCornerRadius(dp(12));
+        bg.setCornerRadius(dp(2));
         b.setBackground(bg);
         b.setOnClickListener(click);
         return b;
@@ -407,7 +415,7 @@ public final class WebAppActivity extends Activity {
         b.setTextSize(12);
         b.setPadding(dp(7), dp(4), dp(7), dp(4));
         b.setMinHeight(0);
-        b.setMinimumHeight(dp(30));
+        b.setMinimumHeight(dp(38));
         b.setMinWidth(0);
         b.setMinimumWidth(0);
         return b;
@@ -423,13 +431,9 @@ public final class WebAppActivity extends Activity {
         return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
-    private static String escapeHtml(String s) {
-        return s == null ? "" : s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-    }
-
     final class DalemeJsBridge {
         @JavascriptInterface public void captureFromTaobao() {
-            main.post(() -> startTaobaoOverlayFlow());
+            main.post(WebAppActivity.this::onOverlayButtonClick);
         }
 
         @JavascriptInterface public void openArCamera() {
@@ -441,7 +445,7 @@ public final class WebAppActivity extends Activity {
         }
 
         @JavascriptInterface public void importCaptures() {
-            main.post(() -> pushNativeCapturesToWeb());
+            main.post(() -> { pendingCaptureImport = true; if (studio.isLocal()) importLocalCaptures(); else flushPendingBridgeEvents(); });
         }
 
         @JavascriptInterface public void reconnect() {

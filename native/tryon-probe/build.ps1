@@ -65,6 +65,16 @@ Copy-Item -LiteralPath (Join-Path $runtime 'jni') -Destination (Join-Path $nativ
 Get-ChildItem -LiteralPath (Join-Path $repo 'public/seed/models') -Filter '*.jpg' -File |
     ForEach-Object { Copy-Item -LiteralPath $_.FullName -Destination (Join-Path $assets ('model-' + $_.Name)) }
 Copy-Item -LiteralPath (Join-Path $repo 'public/seed/studio/beige-coat-look.jpg') -Destination (Join-Path $assets 'home-coat-look.jpg')
+Copy-Item -LiteralPath (Join-Path $project 'local.html') -Destination $assets
+# Keep offline resources at the asset root for older Android WebViews.
+foreach ($assetFile in 'cover.js', 'trench.webp', 'denim.webp', 'knit.webp') {
+    Copy-Item -LiteralPath (Join-Path $repo "public/editorial/$assetFile") -Destination $assets
+}
+Copy-Item -LiteralPath (Join-Path $repo 'public/atelier.css') -Destination $assets
+Copy-Item -LiteralPath (Join-Path $repo 'public/pitch/case.html') -Destination $assets
+foreach ($photo in 'dual-black.png', 'dual-brown.png') {
+    Copy-Item -LiteralPath (Join-Path $repo "public/pitch/img/$photo") -Destination $assets
+}
 if ($ReplayAssetsDir -or $hasReplayInputs) {
     Copy-Item -LiteralPath (Join-Path $project 'replay.html') -Destination $assets
 }

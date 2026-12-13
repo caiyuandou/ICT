@@ -37,14 +37,13 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.view.animation.DecelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
-import android.webkit.WebResourceError;
-import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -83,6 +82,7 @@ public final class ProbeService extends Service {
     private WindowManager.LayoutParams popupParams;
     private boolean popupAttached;
     private WebView popupWebView;
+    private StudioWebClient studio;
     private TextView popupTitleView;
     private TextView slotChipView;
     private TextView captureBtnView;
@@ -253,19 +253,20 @@ public final class ProbeService extends Service {
         bubbleView.setGravity(Gravity.CENTER_HORIZONTAL);
         bubbleView.setPadding(dp(2), dp(2), dp(2), dp(2));
 
-        // Top coral circular button: "搭" (tap to open in-Taobao try-on popup, drag to move)
+        // Top circular button: "搭" (tap to open in-Taobao try-on popup, drag to move)
         LinearLayout mainOrb = new LinearLayout(overlayContext);
         mainOrb.setOrientation(LinearLayout.VERTICAL);
         mainOrb.setGravity(Gravity.CENTER);
         GradientDrawable orbBg = new GradientDrawable();
         orbBg.setShape(GradientDrawable.OVAL);
-        orbBg.setColor(0xFFF1522D);
-        orbBg.setStroke(dp(2), 0xFFFFFFFF);
+        orbBg.setColor(0xFF0A0A0A);
+        orbBg.setStroke(dp(1.5f), 0xFFFFFFFF);
         mainOrb.setBackground(orbBg);
-        mainOrb.setElevation(dp(8));
+        mainOrb.setElevation(dp(10));
 
         TextView orbChar = new TextView(overlayContext);
         orbChar.setText("搭");
+        orbChar.setGravity(Gravity.CENTER);
         orbChar.setTextColor(Color.WHITE);
         orbChar.setTextSize(17);
         orbChar.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
@@ -274,6 +275,7 @@ public final class ProbeService extends Service {
 
         TextView orbSub = new TextView(overlayContext);
         orbSub.setText("试穿");
+        orbSub.setGravity(Gravity.CENTER);
         orbSub.setTextColor(0xF0FFFFFF);
         orbSub.setTextSize(9);
         orbSub.setIncludeFontPadding(false);
@@ -290,9 +292,9 @@ public final class ProbeService extends Service {
         quickSnap.setGravity(Gravity.CENTER);
         quickSnap.setPadding(dp(8), dp(5), dp(8), dp(5));
         GradientDrawable snapBg = new GradientDrawable();
-        snapBg.setColor(0xE61F1B18);
-        snapBg.setCornerRadius(dp(12));
-        snapBg.setStroke(dp(1), 0x66FFFFFF);
+        snapBg.setColor(0xF00A0A0A);
+        snapBg.setCornerRadius(dp(2));
+        snapBg.setStroke(dp(1), 0x99FFFFFF);
         quickSnap.setBackground(snapBg);
         quickSnap.setElevation(dp(6));
         LinearLayout.LayoutParams snapLp = new LinearLayout.LayoutParams(dp(52), -2);
@@ -312,7 +314,7 @@ public final class ProbeService extends Service {
         bubbleParams.x = Math.max(dp(6), dm.widthPixels - dp(66));
         bubbleParams.y = Math.round(dm.heightPixels * 0.42f);
 
-        attachDragAndTap(mainOrb, () -> expandPopup());
+        attachDragAndTap(mainOrb, this::expandPopup);
         attachDragAndTap(quickSnap, () -> requestTaobaoCapture(activeSlot));
     }
 
@@ -330,6 +332,7 @@ public final class ProbeService extends Service {
                         startX = bubbleParams.x;
                         startY = bubbleParams.y;
                         dragged = false;
+                        v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).start();
                         return true;
                     case MotionEvent.ACTION_MOVE:
                         float dx = event.getRawX() - downRawX;
@@ -343,6 +346,7 @@ public final class ProbeService extends Service {
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(140).setInterpolator(new OvershootInterpolator(1.6f)).start();
                         if (!dragged) {
                             onTap.run();
                         } else if (bubbleAttached) {
@@ -351,6 +355,9 @@ public final class ProbeService extends Service {
                             bubbleParams.x = (bubbleParams.x + dp(29) < mid) ? dp(6) : Math.max(dp(6), dm.widthPixels - dp(64));
                             try { windows.updateViewLayout(bubbleView, bubbleParams); } catch (RuntimeException ignored) { }
                         }
+                        return true;
+                    case MotionEvent.ACTION_CANCEL:
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
                         return true;
                     default:
                         return false;
@@ -364,8 +371,16 @@ public final class ProbeService extends Service {
         ensureBubbleBuilt();
         if (bubbleAttached) return;
         try {
+            bubbleView.setAlpha(0f);
+            bubbleView.setScaleX(0.84f);
+            bubbleView.setScaleY(0.84f);
             windows.addView(bubbleView, bubbleParams);
             bubbleAttached = true;
+            bubbleView.animate()
+                .alpha(1f).scaleX(1f).scaleY(1f)
+                .setDuration(220)
+                .setInterpolator(new OvershootInterpolator(1.2f))
+                .start();
         } catch (RuntimeException error) {
             Toast.makeText(this, "系统拦截悬浮球显示，请检查「悬浮窗」权限", Toast.LENGTH_LONG).show();
         }
@@ -384,51 +399,54 @@ public final class ProbeService extends Service {
         popupView = new PopupContainer(overlayContext);
         popupView.setOrientation(LinearLayout.VERTICAL);
         GradientDrawable cardBg = new GradientDrawable();
-        cardBg.setColor(0xFFF8F5F1);
-        cardBg.setCornerRadius(dp(20));
-        cardBg.setStroke(dp(1.5f), 0x331F1B18);
+        cardBg.setColor(0xFFFFFFFF);
+        cardBg.setCornerRadius(dp(4));
+        cardBg.setStroke(dp(1.5f), 0xFF0A0A0A);
         popupView.setBackground(cardBg);
         popupView.setClipToOutline(true);
-        popupView.setElevation(dp(18));
+        popupView.setElevation(dp(20));
 
-        // Top bar (dark warm header, draggable vertically so user can peek at Taobao)
+        // Top bar (Plan A jet-black architectural header, draggable vertically so user can peek at Taobao)
         LinearLayout header = new LinearLayout(overlayContext);
         header.setOrientation(LinearLayout.HORIZONTAL);
         header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setBackgroundColor(0xFF1F1B18);
+        header.setBackgroundColor(0xFF0A0A0A);
         header.setPadding(dp(12), dp(8), dp(8), dp(8));
 
         popupTitleView = new TextView(overlayContext);
-        popupTitleView.setText("搭了么 · 淘宝悬浮窗");
+        popupTitleView.setText("DALEME");
         popupTitleView.setTextColor(Color.WHITE);
-        popupTitleView.setTextSize(13);
+        popupTitleView.setTextSize(12.5f);
+        popupTitleView.setLetterSpacing(0.12f);
         popupTitleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         popupTitleView.setSingleLine(true);
         header.addView(popupTitleView, new LinearLayout.LayoutParams(0, -2, 1f));
 
         // Slot A/B selector chip for dual-color comparison
-        slotChipView = headerChip("款A", 0xFF3A342F, Color.WHITE, v -> {
+        slotChipView = headerChip("款A", 0xFF222222, Color.WHITE, v -> {
             activeSlot = activeSlot == 1 ? 2 : 1;
             updateSlotChip();
             Toast.makeText(this, "下次抓图将放入 款色 " + (activeSlot == 1 ? "A" : "B"), Toast.LENGTH_SHORT).show();
         });
         header.addView(slotChipView, chipLp(4));
 
-        // Primary 1-tap capture Taobao screen button
-        captureBtnView = headerChip("抓淘宝图", 0xFFF1522D, Color.WHITE, v -> requestTaobaoCapture(activeSlot));
+        // Primary 1-tap capture Taobao screen button (high-contrast inverted pure white CTA)
+        captureBtnView = headerChip("抓淘宝图", 0xFFFFFFFF, 0xFF0A0A0A, v -> requestTaobaoCapture(activeSlot));
         header.addView(captureBtnView, chipLp(5));
 
         // Fullscreen app button
-        TextView fullBtn = headerChip("全屏", 0xFF3A342F, 0xFFEBE6DF, v -> openFullApp(false));
+        TextView fullBtn = headerChip("全屏", 0xFF222222, 0xFFE5E5E5, v -> openFullApp(false));
         header.addView(fullBtn, chipLp(4));
 
         // Minimize back to floating bubble
-        TextView minBtn = headerChip("—", 0xFF3A342F, Color.WHITE, v -> showBubble());
+        TextView minBtn = headerChip("—", 0xFF222222, Color.WHITE, v -> showBubble());
         header.addView(minBtn, chipLp(4));
 
         // Close floating overlay completely
-        TextView closeBtn = headerChip("×", 0xFF5A2A2E, Color.WHITE, v -> stopSelf());
+        TextView closeBtn = headerChip("×", 0xFF2D1616, Color.WHITE, v -> stopSelf());
         header.addView(closeBtn, chipLp(4));
+        minBtn.setContentDescription("收起悬浮窗");
+        closeBtn.setContentDescription("关闭悬浮窗");
 
         popupView.addView(header, new LinearLayout.LayoutParams(-1, -2));
 
@@ -458,16 +476,16 @@ public final class ProbeService extends Service {
 
         // Embedded interactive WebView (MUST use ContextThemeWrapper(applicationContext) — safe on Android 8..15)
         FrameLayout bodyHost = new FrameLayout(overlayContext);
-        bodyHost.setBackgroundColor(0xFFF4F1E9);
+        bodyHost.setBackgroundColor(0xFFFFFFFF);
         try {
             Context webCtx = new ContextThemeWrapper(getApplicationContext(), android.R.style.Theme_DeviceDefault_Light);
             popupWebView = new WebView(webCtx);
-            configurePopupWebView(popupWebView);
-            bodyHost.addView(popupWebView, new FrameLayout.LayoutParams(-1, -1));
+            configurePopupWebView(bodyHost, popupWebView);
         } catch (Throwable error) {
+            popupWebView = null;
             TextView fallback = new TextView(overlayContext);
             fallback.setText("当前系统限制悬浮窗内嵌网页，请点右上角「抓淘宝图」后点「全屏」查看试穿效果。\n(" + error.getMessage() + ")");
-            fallback.setTextColor(0xFF2B2226);
+            fallback.setTextColor(0xFF0A0A0A);
             fallback.setTextSize(14);
             fallback.setPadding(dp(20), dp(24), dp(20), dp(24));
             bodyHost.addView(fallback, new FrameLayout.LayoutParams(-1, -2));
@@ -489,7 +507,7 @@ public final class ProbeService extends Service {
         popupParams.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
     }
 
-    private void configurePopupWebView(WebView wv) {
+    private void configurePopupWebView(FrameLayout bodyHost, WebView wv) {
         WebSettings s = wv.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -503,44 +521,34 @@ public final class ProbeService extends Service {
             s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         }
         wv.addJavascriptInterface(new PopupJsBridge(), "DalemeNative");
-        wv.setWebViewClient(new WebViewClient() {
-            @Override public void onPageFinished(WebView view, String url) {
-                if (url == null || url.startsWith("about:") || url.startsWith("data:")) return;
-                popupPageReady = true;
-                if (popupTitleView != null) popupTitleView.setText("搭了么 · 淘宝内试穿");
-                if (pendingInjectSlot != 0) {
-                    int slot = pendingInjectSlot;
-                    pendingInjectSlot = 0;
-                    handler.postDelayed(() -> injectSlotIntoPopupWebView(slot, 0), 500);
-                }
+        studio = new StudioWebClient(bodyHost, wv, () -> {
+            popupPageReady = true;
+            popupTitleView.setText(studio.isLocal() ? "本地对比" : "搭了么");
+            if (pendingInjectSlot != 0) {
+                int slot = pendingInjectSlot;
+                pendingInjectSlot = 0;
+                injectSlotIntoPopupWebView(slot, 0);
             }
-
-            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request != null && !request.isForMainFrame()) return;
-                popupPageReady = false;
-                if (popupTitleView != null) popupTitleView.setText("搭了么 · 连接中断");
-                String base = AppConfig.getBaseUrl(ProbeService.this);
-                String html = "<html><meta name='viewport' content='width=device-width,initial-scale=1'/>"
-                    + "<body style='font-family:sans-serif;background:#f4f1e9;color:#1a1813;padding:20px;'>"
-                    + "<h3 style='margin-top:0'>悬浮试穿窗暂时连不上服务</h3>"
-                    + "<p style='color:#686255;font-size:13px'>当前地址：" + base + "</p>"
-                    + "<button onclick='window.DalemeNative.reconnect()' style='padding:10px 16px;border:none;border-radius:10px;background:#f1522d;color:#fff;font-size:14px;'>重新加载</button>"
-                    + "<button onclick='window.DalemeNative.openFullApp()' style='margin-left:8px;padding:10px 16px;border:1px solid #ccc;border-radius:10px;background:#fff;color:#1a1813;font-size:14px;'>打开主App改地址</button>"
-                    + "</body></html>";
-                view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
-            }
+        }, () -> {
+            popupPageReady = false;
+            popupTitleView.setText("本地对比");
         });
         wv.setWebChromeClient(new WebChromeClient() {
             @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback, FileChooserParams params) {
                 deliverFileResult(null);
-                activeFileCallback = filePathCallback;
+                // Let the system picker own the screen until selection or cancellation.
+                activeFileCallback = uris -> {
+                    filePathCallback.onReceiveValue(uris);
+                    if (!stopping && !popupAttached && !bubbleAttached) expandPopup();
+                };
                 try {
                     Intent pick = new Intent(ProbeService.this, OverlayFilePickerActivity.class)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     startActivity(pick);
+                    detachPopup();
                     return true;
                 } catch (RuntimeException error) {
-                    deliverFileResult(null);
+                    activeFileCallback = null;
                     Toast.makeText(ProbeService.this, "请点顶部「抓淘宝图」或「全屏」上传照片", Toast.LENGTH_SHORT).show();
                     return false;
                 }
@@ -549,13 +557,13 @@ public final class ProbeService extends Service {
     }
 
     private void loadPopupWebIfNeeded(boolean forceReload) {
-        if (popupWebView == null) return;
+        if (popupWebView == null || studio == null) return;
         String base = AppConfig.getBaseUrl(this);
-        if (!forceReload && popupPageReady && base.equals(loadedBaseUrl)) return;
+        if (!forceReload && base.equals(loadedBaseUrl)) return;
         loadedBaseUrl = base;
         popupPageReady = false;
-        if (popupTitleView != null) popupTitleView.setText("搭了么 · 加载中…");
-        popupWebView.loadUrl(base + "/#/vtryon");
+        if (popupTitleView != null) popupTitleView.setText("连接中");
+        studio.connect(base + "/#/vtryon");
     }
 
     private void expandPopup() {
@@ -565,8 +573,17 @@ public final class ProbeService extends Service {
         updateSlotChip();
         if (!popupAttached) {
             try {
+                popupView.setAlpha(0f);
+                popupView.setScaleX(0.94f);
+                popupView.setScaleY(0.94f);
+                popupView.setTranslationY(dp(14));
                 windows.addView(popupView, popupParams);
                 popupAttached = true;
+                popupView.animate()
+                    .alpha(1f).scaleX(1f).scaleY(1f).translationY(0f)
+                    .setDuration(240)
+                    .setInterpolator(new DecelerateInterpolator(2.2f))
+                    .start();
             } catch (RuntimeException error) {
                 Toast.makeText(this, "无法弹出悬浮试穿窗，请确认已开启悬浮窗权限", Toast.LENGTH_LONG).show();
                 showBubble();
@@ -821,10 +838,14 @@ public final class ProbeService extends Service {
         tv.setTextSize(11.5f);
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         tv.setGravity(Gravity.CENTER);
-        tv.setPadding(dp(9), dp(6), dp(9), dp(6));
+        tv.setPadding(dp(6), dp(6), dp(6), dp(6));
+        tv.setSingleLine(true);
+        tv.setMinWidth(dp(34));
+        tv.setMinHeight(dp(36));
         GradientDrawable bg = new GradientDrawable();
         bg.setColor(fillColor);
-        bg.setCornerRadius(dp(11));
+        bg.setCornerRadius(dp(2));
+        if (fillColor == 0xFF222222) bg.setStroke(dp(1), 0xFF3A3A3A);
         tv.setBackground(bg);
         tv.setOnClickListener(click);
         return tv;
@@ -862,6 +883,7 @@ public final class ProbeService extends Service {
         releaseProjectionOnly();
         detachPopup();
         detachBubble();
+        if (studio != null) studio.dispose();
         if (popupWebView != null) {
             try { popupWebView.destroy(); } catch (RuntimeException ignored) { }
             popupWebView = null;
@@ -874,12 +896,10 @@ public final class ProbeService extends Service {
         PopupContainer(Context ctx) { super(ctx); }
 
         @Override public boolean dispatchKeyEvent(KeyEvent event) {
-            if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
-                if (popupWebView != null && popupWebView.canGoBack()) {
-                    popupWebView.goBack();
-                } else {
-                    showBubble();
-                }
+            if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
+                if (event.getAction() != KeyEvent.ACTION_UP) return true;
+                if (studio != null) studio.back(ProbeService.this::showBubble);
+                else showBubble();
                 return true;
             }
             return super.dispatchKeyEvent(event);

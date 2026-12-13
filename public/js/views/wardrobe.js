@@ -24,25 +24,31 @@ export function renderWardrobe(root) {
 }
 
 function paint(root) {
-  root.innerHTML = `<div class="page">
-    <header class="page-head">
-      <span class="eyebrow">我的衣橱</span>
-      <h1>${state.wardrobe.length} 件衣服，${state.favorites.length} 套收藏</h1>
-      <p>每件衣物都有唯一编号，搭配按编号回显真实照片。</p>
+  root.innerHTML = `<div class="page wardrobe-page">
+    <header class="page-head page-head--bar">
+      <div class="page-title">
+        <span class="eyebrow">MY WARDROBE · 我的衣橱</span>
+        <h1>${state.wardrobe.length} 件衣服，${state.favorites.length} 套收藏</h1>
+        <p>每件衣物都有唯一编号，搭配与购前激活测算均按编号回显真实照片。</p>
+      </div>
+      <div class="wardrobe-actions">
+        <label class="btn btn--primary btn--sm vt-file-label">
+          ${icon('plus', 15)} 上传衣物
+          <input type="file" accept="image/*" id="wardrobe-file" />
+        </label>
+        <a class="btn btn--ghost btn--sm" href="#/catalog">成衣库 ${icon('arrow', 14)}</a>
+        <a class="btn btn--ghost btn--sm" href="#/cart">${icon('bag', 14)} 购物袋${
+          state.cart.length ? ` · ${state.cart.length}` : ''
+        }</a>
+      </div>
     </header>
-    <label class="btn btn--primary btn--block vt-file-label">
-      ${icon('plus', 16)} 上传一件衣物
-      <input type="file" accept="image/*" id="wardrobe-file" />
-    </label>
-    <a class="btn btn--ghost btn--block" href="#/catalog">从成衣库选衣服 ${icon('arrow', 16)}</a>
-    <a class="btn btn--ghost btn--block" href="#/cart">${icon('bag', 16)} 购物车${
-      state.cart.length ? ` · ${state.cart.length} 件` : ''
-    }</a>
-    <div class="segmented">
-      ${TABS.map(
-        (tab) =>
-          `<button type="button" class="${tab.key === activeTab ? 'is-active' : ''}" data-tab="${tab.key}">${tab.label}</button>`
-      ).join('')}
+    <div class="wardrobe-toolbar">
+      <div class="segmented">
+        ${TABS.map(
+          (tab) =>
+            `<button type="button" class="${tab.key === activeTab ? 'is-active' : ''}" data-tab="${tab.key}">${tab.label}</button>`
+        ).join('')}
+      </div>
     </div>
     <section id="wardrobe-body"></section>
   </div>`;
@@ -139,7 +145,7 @@ function closetHtml() {
     </div>
     ${
       items.length
-        ? `<div class="item-grid">${items.map(itemCard).join('')}</div>`
+        ? `<div class="item-grid">${items.map((item, idx) => itemCard(item, idx)).join('')}</div>`
         : `<div class="empty">
             <div class="empty-art">${icon('closet', 24)}</div>
             <h3>${activeFilter === 'all' ? '衣橱还是空的' : '这个类别还没有衣服'}</h3>
@@ -150,24 +156,28 @@ function closetHtml() {
   </div>`;
 }
 
-function itemCard(item) {
-  return `<article class="item-card">
+function itemCard(item, idx = 0) {
+  const wearable = !['shoes', 'earrings'].includes(item.category);
+  return `<article class="item-card" style="--i:${Math.min(idx, 7)}">
     <div class="item-media">
       <img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" />
       <button class="item-del" type="button" data-delete-item="${escapeHtml(item.id)}" aria-label="删除 ${escapeHtml(item.name)}">${icon('close', 14)}</button>
       ${item.source === 'seed' ? '<span class="item-tag badge badge--seed">示例</span>' : ''}
+      ${wearable ? `<a class="item-tryon-pill" href="#/vtryon?outfit=${encodeURIComponent(item.id)}">${icon('hanger', 15)} 试穿</a>` : ''}
     </div>
     <div class="item-meta">
       <h4>${escapeHtml(item.name)}</h4>
       <p>${escapeHtml(item.categoryLabel || categoryLabelOf(item.category))}${
         item.colors && item.colors.length ? ` · ${escapeHtml(item.colors.join(' / '))}` : ''
       }</p>
-      <span class="code">${escapeHtml(item.id)}</span>
-      ${
-        item.product
-          ? `<a class="item-buy" href="${escapeHtml(item.product.buyUrl)}" target="_blank" rel="noopener noreferrer">同款 ¥${Number(item.product.price) || 0}</a>`
-          : ''
-      }
+      <div class="item-foot-row">
+        <span class="code">${escapeHtml(item.id)}</span>
+        ${
+          item.product
+            ? `<a class="item-buy" href="${escapeHtml(item.product.buyUrl)}" target="_blank" rel="noopener noreferrer">同款 ¥${Number(item.product.price) || 0}</a>`
+            : ''
+        }
+      </div>
     </div>
   </article>`;
 }

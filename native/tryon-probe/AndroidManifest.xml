@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="cn.daleme.tryonprobe" android:versionCode="13" android:versionName="1.3">
+    package="cn.daleme.tryonprobe" android:versionCode="16" android:versionName="1.6">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -17,7 +17,7 @@
         <package android:name="com.jingdong.app.mall" />
         <package android:name="com.xingin.xhs" />
     </queries>
-    <application android:allowBackup="false" android:usesCleartextTraffic="true" android:extractNativeLibs="true"
+    <application android:icon="@drawable/ic_daleme" android:allowBackup="false" android:usesCleartextTraffic="true" android:extractNativeLibs="true"
         android:networkSecurityConfig="@xml/network_security_config" android:label="搭了么" android:theme="@style/DalemeTheme">
         <activity android:name=".WebAppActivity" android:exported="true" android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|keyboardHidden">

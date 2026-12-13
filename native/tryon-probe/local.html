@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; img-src file: data: blob:; script-src 'self' file: 'unsafe-inline'; connect-src 'none'">
+  <title>搭了么 · 本地试衣间</title>
+  <link rel="stylesheet" href="atelier.css">
+</head>
+<body class="local-studio">
+  <main class="edition">
+    <header class="mast">
+      <div class="signature">DALEME<span>搭了么</span></div>
+      <div class="local-actions">
+        <button id="connect">重新连接 ↗</button>
+        <button class="local-tools" aria-label="更多功能"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h13"/></svg></button>
+      </div>
+    </header>
+    <section id="feature"></section>
+    <section>
+      <div class="section-line">
+        <h2>两款放一起看</h2>
+        <button id="reset">恢复示例</button>
+      </div>
+      <div class="pair">
+        <article>
+          <button class="look" aria-label="放大款 A"><img src="dual-black.png" alt="款 A"><b>A</b></button>
+          <label>＋ 选择图片<input type="file" accept="image/*" aria-label="选择款 A"></label>
+        </article>
+        <article>
+          <button class="look" aria-label="放大款 B"><img src="dual-brown.png" alt="款 B"><b>B</b></button>
+          <label>＋ 选择图片<input type="file" accept="image/*" aria-label="选择款 B"></label>
+        </article>
+      </div>
+      <p id="note" role="status">示例试穿图 · 轻点放大，也可以换成自己的商品图。</p>
+    </section>
+    <a class="story" href="case.html">这件夹克，值得买吗？ <span>体验案例 ↗</span></a>
+    <p class="local-hint">当前使用本地功能，选图仅供本次对比。连接服务后可生成 AI 试穿图、使用个人衣橱。</p>
+  </main>
+  <dialog aria-label="查看大图">
+    <img alt="款式预览">
+    <button>关闭</button>
+  </dialog>
+  <dialog class="tool-dialog" aria-label="本地模式">
+    <div class="sheet-title">本地模式</div>
+    <button data-action="captureFromTaobao">淘宝悬浮窗</button>
+    <button data-action="openArCamera">相机 AR 试穿</button>
+    <button data-action="openUrlDialog">连接设置</button>
+    <button data-action="openNativeTools">手机工具</button>
+    <button>关闭</button>
+  </dialog>
+  <script src="cover.js"></script>
+  <script>
+    const bridge = window.DalemeNative;
+    if (bridge && bridge.minimizePopup) document.body.classList.add('compact');
+    const note = document.querySelector('#note');
+    const initial = note.textContent;
+    const looks = Array.from(document.querySelectorAll('.look img'));
+    const examples = looks.map(img => img.src);
+    const zoom = document.querySelector('dialog');
+    const preview = zoom.querySelector('img');
+    zoom.onclick = () => zoom.close ? zoom.close() : zoom.removeAttribute('open');
+    const tools = document.querySelector('.tool-dialog');
+    document.querySelector('.local-tools').onclick = () => tools.showModal ? tools.showModal() : tools.setAttribute('open', '');
+    tools.onclick = event => {
+      const button = event.target.closest('button');
+      if (!button && event.target !== tools) return;
+      tools.close ? tools.close() : tools.removeAttribute('open');
+      if (button && button.dataset.action) bridge[button.dataset.action]();
+    };
+    window.__dalemeCloseSheet = () => {
+      if (tools.hasAttribute('open')) {
+        tools.close ? tools.close() : tools.removeAttribute('open');
+        return true;
+      }
+      if (!zoom.hasAttribute('open')) return false;
+      zoom.onclick();
+      return true;
+    };
+
+    function replaceLook(index, url) {
+      const img = looks[index];
+      if (img.src.startsWith('blob:')) URL.revokeObjectURL(img.src);
+      img.src = url;
+      note.textContent = '仅在本机对比，重新连接或离开本页会清除临时选图。';
+    }
+    looks.forEach((img, index) => {
+      const button = img.parentNode;
+      button.onclick = () => {
+        preview.src = img.src;
+        if (zoom.showModal) zoom.showModal();
+        else zoom.setAttribute('open', '');
+      };
+      const input = button.parentNode.querySelector('input');
+      input.onchange = () => {
+        const file = input.files[0];
+        if (!file) return;
+        input.value = '';
+        const url = URL.createObjectURL(file);
+        const test = new Image();
+        test.onload = () => replaceLook(index, url);
+        test.onerror = () => {
+          URL.revokeObjectURL(url);
+          note.textContent = '图片无法打开，请换一张。';
+        };
+        test.src = url;
+      };
+    });
+    window.__dalemeReceiveNativeCapture = (slot, data) => {
+      replaceLook(slot === 2 ? 1 : 0, data);
+      document.querySelector('.pair').scrollIntoView({block:'center'});
+    };
+    document.querySelector('#reset').onclick = () => {
+      examples.forEach((url, index) => replaceLook(index, url));
+      note.textContent = initial;
+    };
+    document.querySelector('#connect').onclick = () => bridge.reconnect();
+    if (!document.body.classList.contains('compact')) {
+      window.mountDalemeCover(document.querySelector('#feature'), {
+        local: true,
+        onLocal(index) {
+          if (index === 0) bridge.openArCamera();
+          if (index === 1) document.querySelector('.pair').scrollIntoView({block:'center', behavior:'smooth'});
+          if (index === 2) location.href = 'case.html';
+        }
+      });
+    }
+  </script>
+</body>
+</html>

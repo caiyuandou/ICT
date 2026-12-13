@@ -286,16 +286,17 @@ async function openCropperSheet(imageSrc, title = '框选目标衣服（去掉�
 }
 
 export async function renderVirtualTryon(root) {
-  root.innerHTML = `<section class="page vt-live">
+  const popup = Boolean(window.DalemeNative?.minimizePopup);
+  root.innerHTML = `<section class="page vt-live${popup ? ' vt-popup' : ''}">
     <header class="page-head">
       <a class="back" href="#/home">${icon('chevron', 16)} 首页</a>
       <div class="page-title">
         <h1>AI 真人试穿</h1>
-        <p>选择模特或本人照片，预览商品上身效果</p>
+        <p>选一张人像和一件衣服，预览上身效果</p>
       </div>
       <a class="btn btn--ghost btn--sm" href="#/eval">评测看板</a>
     </header>
-    <div class="vt-live-body">正在连接试穿引擎…</div>
+    <div class="vt-live-body"><span class="studio-loader">正在打开试衣间…</span></div>
   </section>`;
 
   const body = root.querySelector('.vt-live-body');
@@ -467,8 +468,12 @@ export async function renderVirtualTryon(root) {
     } else {
       const displaySrc = resultUrl && viewMode !== 'before' ? resultUrl : personUrl;
       stageInner = `<div class="vt-stage-single">
+        <img class="stage-glow" src="${esc(displaySrc)}" alt="" aria-hidden="true">
         <img class="vt-stage-img" src="${esc(displaySrc)}" alt="${resultUrl && viewMode !== 'before' ? '试穿效果' : '人物原照'}" />
         ${rulerOverlay}
+        ${!resultUrl && !waiting && !showSizeRuler ? `<button type="button" class="stage-garment" data-show-garments>
+          ${slot.imageUrl ? `<img src="${esc(slot.imageUrl)}" alt="">更换单品` : icon('plus',21) + '选单品'}
+        </button>` : ''}
         ${
           waiting
             ? `<div class="vt-stage-overlay">
@@ -583,13 +588,11 @@ export async function renderVirtualTryon(root) {
                 ${posterBusy ? '正在排版海报…' : '生成买前决策海报'}
               </button>
             </div>`
-          : `<p class="muted vt-stage-caption">当前人物：${esc(personLabel)}${slot.imageUrl ? ` · 已选衣服：${esc(slot.name || slot.label)}` : ' · 请在下方上传任意淘宝商品图'}</p>`
+          : `<p class="muted vt-stage-caption">当前人物：${esc(personLabel)}${slot.imageUrl ? ` · 已选衣服：${esc(slot.name || slot.label)}` : ' · 选一件商品开始试穿'}</p>`
       }
       ${task?.status === 'failed' ? `<p class="vt-error-msg">${esc(task.error || '试穿生成失败，请重试')}</p>` : ''}
     </section>
-    ${renderCriticPanel(succeededSlots)}
-    ${renderActivationPanel(slot)}
-    ${renderLedgerPanel()}`;
+    ${renderCriticPanel(succeededSlots)}`;
   }
 
   function renderLedgerPanel() {
@@ -874,6 +877,7 @@ export async function renderVirtualTryon(root) {
     );
     const catalogImgs = state.catalog.filter((c) => !['shoes', 'earrings'].includes(c.category)).slice(0, 12);
 
+    const previousPerson = body.querySelector('.vt-stage-img')?.getAttribute('src');
     body.innerHTML = `<div class="vt-workspace">
       <div class="vt-col-stage">
         ${renderStage()}
@@ -883,8 +887,8 @@ export async function renderVirtualTryon(root) {
       ${
         hasNativeBridge()
           ? `<section class="vt-native-bar">
-              <button type="button" class="btn btn--primary btn--sm" data-native-taobao>去淘宝浮窗采图</button>
-              <button type="button" class="btn btn--dark btn--sm" data-native-ar>相机实时 AR 试穿</button>
+              <button type="button" class="btn btn--primary btn--sm" ${popup ? 'data-pick-product' : 'data-native-taobao'}>${popup ? '选商品图' : '淘宝悬浮窗'}</button>
+              <button type="button" class="btn btn--dark btn--sm" data-native-ar>相机 AR 试穿</button>
             </section>`
           : ''
       }
@@ -893,18 +897,18 @@ export async function renderVirtualTryon(root) {
         <div class="vt-step-head">
           <span class="vt-step-num">1</span>
           <div>
-            <h3>选模特 或 拍/传本人全身照</h3>
-            <p class="muted">直接点选下方身材模特，或上传自己正面站立全身照</p>
+            <h3>选择试穿人像</h3>
+            <p class="muted">选择模特，或使用自己的正面全身照</p>
           </div>
         </div>
 
         <div class="vt-person-actions">
           <label class="btn btn--dark btn--sm vt-file-label">
-            ${icon('plus', 15)} 上传本人全身照
+            ${icon('plus', 15)} 相册选图
             <input type="file" accept="image/*" data-person-file="album" ${busy ? 'disabled' : ''} />
           </label>
           <label class="btn btn--ghost btn--sm vt-file-label">
-            ${icon('camera', 15)} 手机拍全身照
+            ${icon('camera', 15)} 拍全身照
             <input type="file" accept="image/*" capture="user" data-person-file="camera" ${busy ? 'disabled' : ''} />
           </label>
           <div class="vt-gender-tabs">
@@ -916,7 +920,7 @@ export async function renderVirtualTryon(root) {
 
         ${
           personGenderTab === 'scene'
-            ? `<p class="muted" style="font-size:12px">由 FASHN VTON v1.5 直接在真实生活照中原位换装，保留真实街拍/室内光影与自然姿势，非后期抠图贴背景。</p>`
+            ? `<p class="muted" style="font-size:12px">选一张街拍或室内照，看看不同光线下的上身效果。</p>`
             : ''
         }
 
@@ -956,8 +960,8 @@ export async function renderVirtualTryon(root) {
         <div class="vt-step-head">
           <span class="vt-step-num">2</span>
           <div>
-            <h3>上传任意淘宝商品图（支持框选裁剪 & 双色对比）</h3>
-            <p class="muted">支持商品白底图、淘宝详情截图或模特穿搭图，支持 Ctrl+V 直接粘贴</p>
+            <h3>选择商品图</h3>
+            <p class="muted">支持平铺图、商品截图或模特图，可裁剪和对比两色</p>
           </div>
         </div>
 
@@ -977,7 +981,7 @@ export async function renderVirtualTryon(root) {
                   ${
                     s.imageUrl
                       ? `<img src="${esc(s.imageUrl)}" alt="${esc(s.label)}" /><span class="vt-garment-replace">点击更换</span>`
-                      : `<span>${icon('plus', 20)}<br />点击选图或拖入淘宝商品图</span>`
+                      : `<span>${icon('plus', 20)}<br />添加商品图</span>`
                   }
                   <input type="file" accept="image/*" data-garment-file="${idx}" ${busy ? 'disabled' : ''} />
                 </label>
@@ -999,14 +1003,14 @@ export async function renderVirtualTryon(root) {
               ? `<button type="button" class="vt-add-second" data-add-slot ${busy ? 'disabled' : ''}>
                   ${icon('plus', 20)}
                   <strong>添加同款第二色</strong>
-                  <span>两色同时穿在身上对比</span>
+                  <span>并排看上身效果</span>
                 </button>`
               : ''
           }
         </div>
 
         <form class="vt-url-form" data-url-form>
-          <input type="url" name="imageUrl" placeholder="粘贴电商商品图片链接（https://...）直接拉图试穿" autocomplete="off" ${busy ? 'disabled' : ''} />
+          <input type="url" name="imageUrl" placeholder="粘贴商品图片链接" autocomplete="off" ${busy ? 'disabled' : ''} />
           <button type="submit" class="btn btn--dark btn--sm" ${busy ? 'disabled' : ''}>链接拉图</button>
         </form>
 
@@ -1045,7 +1049,7 @@ export async function renderVirtualTryon(root) {
         ${!tryon.configured ? `<p class="vt-error-msg">当前试穿引擎未配置：${esc(tryon.missing?.join('、') || '')}</p>` : ''}
 
         <details class="vt-sub-details">
-          <summary>也可从我的衣橱或成衣库快速挑一件试穿（同样走真实 AI 生成）</summary>
+          <summary>从衣橱或成衣库选择</summary>
           <div class="vt-quick-picker">
             ${[...wardrobeImgs, ...catalogImgs]
               .map(
@@ -1059,9 +1063,14 @@ export async function renderVirtualTryon(root) {
         </details>
       </section>
 
+      ${renderActivationPanel(slot)}
       ${renderSizeFitPanel()}
+      ${renderLedgerPanel()}
       </div>
     </div>`;
+
+    const portrait = body.querySelector('.vt-stage-single .vt-stage-img');
+    if (portrait && portrait.getAttribute('src') !== previousPerson) portrait.classList.add('portrait-enter');
 
     // Bind slider range
     const range = body.querySelector('.vt-compare-range');
@@ -1217,6 +1226,16 @@ export async function renderVirtualTryon(root) {
       const btn = event.target.closest('button');
       if (!btn || btn.disabled) return;
 
+      if (btn.hasAttribute('data-show-garments')) {
+        body.querySelector('.vt-garment-slots')?.closest('section')?.scrollIntoView({
+          block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+        });
+        return;
+      }
+      if (btn.hasAttribute('data-pick-product')) {
+        body.querySelector('[data-garment-file="' + activeSlotIndex + '"]')?.click();
+        return;
+      }
       if (btn.hasAttribute('data-native-taobao')) {
         window.DalemeNative?.captureFromTaobao?.();
         return;

@@ -19,15 +19,15 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 
 final class AppStyle {
-    static final int PAPER = 0xfff8f5f1;
-    static final int WHITE = 0xfffffdfa;
-    static final int INK = 0xff2b2226;
-    static final int MUTED = 0xff665b61;
-    static final int PLUM = 0xff59394f;
-    static final int TINT = 0xffefe3eb;
-    static final int BORDER = 0xffe5dbde;
-    static final int PHOTO = 0xffeee9e4;
-    static final int DANGER = 0xff953d48;
+    static final int PAPER = 0xffffffff;
+    static final int WHITE = 0xffffffff;
+    static final int INK = 0xff0a0a0a;
+    static final int MUTED = 0xff666666;
+    static final int PLUM = 0xff0a0a0a;
+    static final int TINT = 0xfff5f5f5;
+    static final int BORDER = 0xffe5e5e5;
+    static final int PHOTO = 0xfff4f4f4;
+    static final int DANGER = 0xffb91c1c;
 
     enum Action { PRIMARY, SECONDARY, QUIET, DANGER }
 
@@ -98,7 +98,7 @@ final class AppStyle {
 
     static LinearLayout surface(Context context, int padding) {
         LinearLayout panel = vertical(context);
-        panel.setBackground(shape(context, WHITE, 21, BORDER));
+        panel.setBackground(shape(context, WHITE, 2, BORDER));
         int inset = dp(context, padding);
         panel.setPadding(inset, inset, inset, inset);
         return panel;
@@ -119,10 +119,10 @@ final class AppStyle {
             new int[][] { new int[] { -android.R.attr.state_enabled }, new int[] { } },
             new int[] { MUTED, ink }));
         StateListDrawable faces = new StateListDrawable();
-        faces.addState(new int[] { -android.R.attr.state_enabled }, shape(context, PHOTO, 15, Color.TRANSPARENT));
-        faces.addState(new int[] { }, shape(context, fill, 15, stroke));
-        button.setBackground(new RippleDrawable(ColorStateList.valueOf(primary ? 0x30ffffff : 0x1b59394f),
-            faces, shape(context, Color.WHITE, 15, Color.TRANSPARENT)));
+        faces.addState(new int[] { -android.R.attr.state_enabled }, shape(context, PHOTO, 2, Color.TRANSPARENT));
+        faces.addState(new int[] { }, shape(context, fill, 2, stroke));
+        button.setBackground(new RippleDrawable(ColorStateList.valueOf(primary ? 0x33ffffff : 0x18000000),
+            faces, shape(context, Color.WHITE, 2, Color.TRANSPARENT)));
         button.setStateListAnimator(null);
         button.setMinimumHeight(dp(context, 48));
         button.setMinimumWidth(0);

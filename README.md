@@ -4,7 +4,7 @@
 
 **明天要见客户，这件深棕色工装夹克值得买吗？** 客户允许商务休闲时，夹克可以进入备选。客户要求成套西装时，即使外观复审看好深棕色，也建议换款。
 
-[离线交互样例](docs/competition/一件夹克的购买决定.html)　[演示视频](docs/competition/搭了么-购前决策演示.mp4)　[演示文稿](docs/competition/搭了么-初赛路演.pptx)　[评测与云端证据](docs/competition/验证说明.md)
+[离线交互样例](docs/competition/一件夹克的购买决定.html)　[1080p60 演示视频](docs/competition/daleme-demo-1080p60.mp4)　[15 页详细路演 PPT](docs/competition/搭了么-初赛路演.pptx)　[官方模板 Word 终版](docs/competition/【赛题1-模板1】创新赛-作品信息收集表-搭了么（终版）.docx)　[评测与云端证据](docs/competition/验证说明.md)
 
 下载 HTML 后可直接双击。样例回放历史试穿图和点评。切换场合或勾选旧衣会调用与试穿台相同的决策规则，无需联网。
 
@@ -75,17 +75,17 @@ node scripts/build-purchase-demo.mjs
 
 本地的 auto-deploy Skill 与 Terraform 工作目录不随仓库发布。使用赛事账号按授权配置 ECS、RDS、私有 OBS 和可选 DCS，连接参数见 [.env.example](.env.example)。先验明目标数据库，再运行 `npm run migrate:tryon` 初始化双款色表。生产环境需另行配置 HTTPS、登录和照片访问隔离。演示服务应使用授权样图。
 
-### 构建 Android 混合安装包（APK）
+### 构建 Android 混合安装包（APK v1.6 · 建筑黑白极简统一版）
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "native\tryon-probe\build.ps1" -OutputDir "build\daleme-app"
 ```
-生成的 APK 通过 `apksigner` v2/v3 签名与 `zipalign` 校验，支持 **淘宝内悬浮弹窗试穿**（仅需悬浮窗权限，点击右侧「搭」悬浮球或「抓图」即可直接在淘宝商品页上方弹出可交互 AI 试穿窗并自动填入款 A / 款 B，全程不跳出淘宝），顶部同时支持一键配置「华为云公网地址 / 局域网地址 / USB `127.0.0.1:3000`」。
+生成的 APK（v1.6）通过 `apksigner` v2/v3 签名与 `zipalign` 校验，与 Web 端统一为 **方案 A 建筑黑白极简（纯白/极黑/原生微动效）**，支持 **淘宝内悬浮弹窗试穿**（免 `UsageStats` 权限阻塞，点击右侧曜石黑「搭」悬浮球或「抓图」即可直接在淘宝商品页上方弹出可交互 AI 试穿窗并自动轮换写入款 A / 款 B，全程不跳出淘宝），同时支持断网自动降级本地对比模式与端侧 LiteRT MoveNet 骨骼实时 AR 试穿。
 
 ---
 
 ## 初赛材料
 
-[作品信息表内容稿](docs/competition/搭了么-初赛作品信息表.docx)　[离线路演](docs/competition/daleme-ppt.html)　[逐页讲稿](docs/competition/路演讲稿.md)　[用户试验工具](docs/competition/用户对照试验.html)
+[官方模板 Word 终版](docs/competition/【赛题1-模板1】创新赛-作品信息收集表-搭了么（终版）.docx)　[15 页详细路演 PPT](docs/competition/搭了么-初赛路演.pptx)　[逐页答辩讲稿](docs/competition/路演讲稿.md)　[离线交互样例](docs/competition/一件夹克的购买决定.html)　[用户对照试验工具](docs/competition/用户对照试验.html)
 
 提交前请核对组委会模板、队伍资料及图像使用授权。旧版视频保留作研发记录，演示以新版为准。
 

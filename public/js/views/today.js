@@ -15,30 +15,59 @@ const OCCASIONS = ['上课', '通勤', '聚会', '约会', '运动'];
 
 export function renderToday(root) {
   if (!state.today.occasion) state.today.occasion = '通勤';
-  root.innerHTML = `<div class="page">
-    <header class="page-head">
-      <span class="eyebrow">今天怎么穿</span>
-      <h1>给今天定个调</h1>
-      <p>从你已经拥有的衣服里，搭最多三套。</p>
+  root.innerHTML = `<div class="page today-page">
+    <header class="page-head page-head--bar">
+      <div class="page-title">
+        <span class="eyebrow">DAILY STYLING · 今日搭配</span>
+        <h1>给今天定个调</h1>
+        <p>结合今日天气与日程，从你的真实衣橱里智能组合最多三套方案。</p>
+      </div>
+      <a class="btn btn--ghost btn--sm" href="#/wardrobe">我的衣橱（${state.wardrobe.length} 件）${icon('arrow', 14)}</a>
     </header>
 
-    <div id="today-weather"></div>
-    <section class="panel">
-      <div class="field">
-        <span class="field-label">今天去干嘛</span>
-        <div class="chips" id="occasion-chips">
-          ${OCCASIONS.map(
-            (occasion) =>
-              `<button class="chip chip--occasion${state.today.occasion === occasion ? ' is-active' : ''}" type="button" data-occasion="${occasion}">${occasion}</button>`
-          ).join('')}
-        </div>
+    <div class="today-layout">
+      <div class="today-controls">
+        <div id="today-weather"></div>
+        <section class="panel today-form-panel">
+          <div class="field">
+            <span class="field-label">今天去干嘛</span>
+            <div class="chips" id="occasion-chips">
+              ${OCCASIONS.map(
+                (occasion) =>
+                  `<button class="chip chip--occasion${state.today.occasion === occasion ? ' is-active' : ''}" type="button" data-occasion="${occasion}">${occasion}</button>`
+              ).join('')}
+            </div>
+          </div>
+          <div class="field">
+            <label class="field-label" for="today-note">还有一句想说的（可不填）</label>
+            <input id="today-note" type="text" maxlength="60" value="${escapeHtml(state.today.note)}" placeholder="比如：今天想穿那条黑裙子、下午要见客户" autocomplete="off" />
+          </div>
+          <button class="btn btn--primary btn--block today-go-btn" type="button" id="today-generate">${icon('sparkle', 16)} 帮我配一套</button>
+        </section>
       </div>
-      <div class="field">
-        <label class="field-label" for="today-note">还有一句想说的（可不填）</label>
-        <input id="today-note" type="text" maxlength="60" value="${escapeHtml(state.today.note)}" placeholder="比如：今天想穿那条黑裙子" autocomplete="off" />
-      </div>
-      <button class="btn btn--primary btn--block" type="button" id="today-generate">帮我配一套</button>
-    </section>
+
+      ${
+        state.wardrobe.length
+          ? `<aside class="today-closet-peek">
+              <div class="section-head">
+                <h3>衣橱待命单品</h3>
+                <a class="link" href="#/wardrobe">管理衣橱 ${icon('arrow', 13)}</a>
+              </div>
+              <div class="today-peek-grid">
+                ${state.wardrobe
+                  .slice(0, 6)
+                  .map(
+                    (item, idx) => `<a class="today-peek-item" style="--i:${idx}" href="#/vtryon?outfit=${encodeURIComponent(item.id)}">
+                      <div class="today-peek-img"><img src="${escapeHtml(item.imageUrl)}" alt="${escapeHtml(item.name)}" loading="lazy" /></div>
+                      <span>${escapeHtml(item.name)}</span>
+                    </a>`
+                  )
+                  .join('')}
+              </div>
+            </aside>`
+          : ''
+      }
+    </div>
 
     <section id="today-result"></section>
   </div>`;

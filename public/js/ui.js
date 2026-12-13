@@ -1,5 +1,7 @@
 const paths = {
   home: '<path d="M3.5 10.4 12 3.5l8.5 6.9"/><path d="M5.8 9.4V20.5h12.4V9.4"/><path d="M9.8 20.5v-5.6h4.4v5.6"/>',
+  search: '<circle cx="10.5" cy="10.5" r="7.25"/><path d="m16 16 5 5"/>',
+  menu: '<path d="M3 6.5h18M3 12h18M3 17.5h13"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.1 5.1l1.6 1.6M17.3 17.3l1.6 1.6M18.9 5.1l-1.6 1.6M6.7 17.3l-1.6 1.6"/>',
   bag: '<path d="M5.2 8.2h13.6l-1.1 12.3H6.3L5.2 8.2Z"/><path d="M8.8 8.2V6.4a3.2 3.2 0 0 1 6.4 0v1.8"/>',
   closet: '<rect x="4" y="3" width="16" height="18" rx="2.2"/><path d="M12 3v18"/><path d="M9.2 10.4v2.4M14.8 10.4v2.4"/>',
@@ -55,8 +57,27 @@ export function showBusy(text = '处理中…') {
 export function hideBusy() {
   const busy = document.getElementById('busy');
   if (busy) busy.hidden = true;
-  document.body.classList.remove('is-locked');
+  updateLock();
 }
+
+const sheets = [];
+function updateLock() {
+  const busy = document.getElementById('busy');
+  document.body.classList.toggle('is-locked', sheets.length > 0 || Boolean(busy && !busy.hidden));
+}
+
+function closeTopSheet() {
+  if (!sheets.length) return false;
+  sheets[sheets.length - 1]();
+  return true;
+}
+window.__dalemeCloseSheet = closeTopSheet;
+window.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && closeTopSheet()) event.preventDefault();
+});
+window.addEventListener('hashchange', () => {
+  for (const close of sheets.slice().reverse()) close();
+});
 
 export function openSheet(contentHtml, { onClose } = {}) {
   const mask = document.createElement('div');
@@ -64,18 +85,20 @@ export function openSheet(contentHtml, { onClose } = {}) {
   mask.innerHTML = `<section class="sheet" role="dialog" aria-modal="true"><div class="sheet-grip"></div>${contentHtml}</section>`;
   document.body.appendChild(mask);
   document.body.classList.add('is-locked');
-  requestAnimationFrame(() => mask.classList.add('is-open'));
+  requestAnimationFrame(() => { if (!closed) mask.classList.add('is-open'); });
 
   let closed = false;
   const close = () => {
     if (closed) return;
     closed = true;
     mask.classList.remove('is-open');
-    document.body.classList.remove('is-locked');
+    sheets.splice(sheets.indexOf(close), 1);
+    updateLock();
     setTimeout(() => mask.remove(), 240);
     if (onClose) onClose();
   };
 
+  sheets.push(close);
   mask.addEventListener('click', (event) => {
     if (event.target === mask) close();
   });
