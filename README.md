@@ -24,7 +24,8 @@
 |---|---|---|
 | [12 次试穿](docs/competition/evidence/tryon-stress.json) | 12 次返回图片，平均 16.72 秒 | 单次任务计时，未评定实物还原率 |
 | [旧版](docs/competition/evidence/baseline.json)与[新版点评](docs/competition/evidence/benchmark-v6.json) | 首次结构校验从 2/8 到 8/8，新版未触发修复 | 4 组图片各测 2 个条件。直接聊天首要判断同为 8/8 |
-| [100 题三组对照](docs/competition/evidence/purchase-comparison.json) | 20 图 × 5 维共 100 题实测：`direct` 86/100、`prompt` 79/100、`workflow` **90/100**（留出集 **19/20**），已完成 90/90 零误判、零负例错收 | 合成商家资料与预设题型；10 条被严格引用/格式校验拦为未完成；workflow 平均 2.11 次 / 6.49 秒（direct 1.72 秒） |
+| [100 题三组对照（v5 → v6）](docs/competition/evidence/purchase-comparison.json) | 20 图 × 5 维共 100 题：由 [v5](docs/competition/evidence/purchase-comparison-v5.json) 90/100（10% 未完成）升至 **v6 100/100**（开发集 80/80、留出集 20/20，0 未完成、0 误判、0 负例错收）；对照 `direct` 88/100、`prompt` 78/100 | 合成商家资料与预设题型；严格校验零放宽；workflow 平均 2.00 次 / 5.91 秒（direct 3.22 秒） |
+| [36 题独立验证集](docs/competition/evidence/independent-validation.json) | 12 张未见平铺/全身模特图 × 3 维：`direct` 34/36、`prompt` 29/36（1 次负例错收）、**workflow (v6) 36/36**（0 未完成、0 误判、0 负例错收） | 实验构造条件；平均 2.00 次 / 5.66 秒 |
 | [衣橱接口复算](docs/competition/evidence/wardrobe.json) | 5 件旧衣参与 3 套搭配 | 以 299 元、20 次估算为每次 14.95 元 |
 | [云端记录](docs/competition/evidence/cloud.json) | 贵阳一 ECS 到 RDS 协商 TLS 1.3，OBS 内网访问及写入通过 | 历史探测，当前服务状态需另查 |
 
@@ -62,6 +63,7 @@ python scripts/fashn-tryon-server.py --host 127.0.0.1 --port 8188 --steps 30
 ```bash
 npm test
 npm run benchmark:plan
+npm run benchmark:independent
 node scripts/build-purchase-demo.mjs
 ```
 

@@ -1,4 +1,5 @@
 import { weatherForCity } from '../weather.js';
+import { evaluateDeterministicConstraints, verifyDeterministicConsistency } from './constraints.js';
 import { knowledgeVersion, resolveScenes, retrieveKnowledge } from './knowledge.js';
 import { extractModelJson, requestMaas } from './maas.js';
 import { colorMessages, colorPromptVersion, observationMessages, observationPromptVersion,
@@ -51,9 +52,47 @@ function observedFields(raw) {
   };
 }
 
+/**
+ * Lossless structural adapter from the decoupled flat LLM schema
+ * ({ summary, scenes: [{ scene, decisions, explanations, references }], ask })
+ * to the canonical { summary, byScene, ask } object validated strictly by readReview.
+ * Never fabricates missing summaries, scenes, decisions, explanations, or references.
+ */
+export function adaptReviewPayload(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return raw;
+  if (raw.byScene && typeof raw.byScene === 'object' && !Array.isArray(raw.byScene)) return raw;
+  if (!Array.isArray(raw.scenes)) return raw;
+
+  const byScene = {};
+  for (const item of raw.scenes) {
+    const sceneId = typeof item?.scene === 'string' ? item.scene.trim() : '';
+    if (!sceneId || Object.hasOwn(byScene, sceneId)) {
+      throw new Error('点评缺少总结或场景结果（scenes 项缺少或重复 scene 标识）');
+    }
+    let options;
+    if (Array.isArray(item.decisions) || Array.isArray(item.explanations)) {
+      if (!Array.isArray(item.decisions) || !Array.isArray(item.explanations)
+          || !item.decisions.length || item.decisions.length !== item.explanations.length) {
+        throw new Error(sceneId + ' 点评的 decisions 与 explanations 必须非空且长度一致');
+      }
+      options = item.decisions.map((decision, idx) => ({
+        condition: decision?.condition ?? null,
+        recommendedIds: decision?.recommendedIds,
+        reason: item.explanations[idx]?.reason,
+        pairing: item.explanations[idx]?.pairing,
+      }));
+    } else {
+      options = item.options;
+    }
+    byScene[sceneId] = { options, references: item.references };
+  }
+  return { summary: raw.summary, byScene, ask: raw.ask };
+}
+
 export function readReview(raw, sceneProfiles, variants, referenceIds) {
-  const summary = displayLine(raw?.summary);
-  const rawScenes = raw?.byScene;
+  const canonical = adaptReviewPayload(raw);
+  const summary = displayLine(canonical?.summary);
+  const rawScenes = canonical?.byScene;
   if (!summary || !rawScenes || Object.keys(rawScenes).length !== sceneProfiles.length) {
     throw new Error('点评缺少总结或场景结果');
   }
@@ -105,7 +144,7 @@ export function readReview(raw, sceneProfiles, variants, referenceIds) {
     });
     return { scene, label, options: displayedOptions, references: [...new Set(references)] };
   });
-  return { summary, reviews, followUp: listOfLines(raw.ask).map(value => displayLine(value)) };
+  return { summary, reviews, followUp: listOfLines(canonical.ask).map(value => displayLine(value)) };
 }
 
 export function merchantDetails(raw) {
@@ -186,7 +225,13 @@ export function maasAdapters(settings) {
     return reply.content;
   }
   async function ask(model, messages, emitRaw, step, maxTokens) {
-    return extractModelJson(await complete(model, messages, emitRaw, step, maxTokens));
+    const content = await complete(model, messages, emitRaw, step, maxTokens);
+    try {
+      return extractModelJson(content);
+    } catch (error) {
+      error.rawContent = content;
+      throw error;
+    }
   }
   return {
     reviewSingle(messages, emitRaw) {
@@ -319,6 +364,7 @@ export async function reviewGarments(input, { observe, observeTone, compose, rep
   ];
   const missingDetails = Object.entries(detailFields).filter(([field]) => !details[field])
     .map(([field, label]) => ({ field, label }));
+  const deterministicChecks = evaluateDeterministicConstraints({ details, note });
   const context = {
     product,
     scenes,
@@ -328,21 +374,45 @@ export async function reviewGarments(input, { observe, observeTone, compose, rep
     variants,
     merchantDetails: details,
     missingDetails,
+    deterministicChecks,
     weather,
     knowledge: evidence,
     referenceIds,
   };
   const allowedReferences = new Set(referenceIds);
-  const initialReview = await compose(context, emitRaw);
+  const maxRepairs = 2;
   let validated;
   let repairAttempts = 0;
+  let lastReply = '';
+  let lastError;
+
+  const validateCandidate = candidate => {
+    const parsed = readReview(candidate, sceneProfiles, variants, allowedReferences);
+    verifyDeterministicConsistency(parsed, deterministicChecks);
+    return parsed;
+  };
+
   try {
-    validated = readReview(initialReview, sceneProfiles, variants, allowedReferences);
+    lastReply = await compose(context, emitRaw);
+    validated = validateCandidate(lastReply);
   } catch (error) {
-    if (typeof repairReview !== 'function') throw error;
-    repairAttempts = 1;
-    const repairedReview = await repairReview(context, initialReview, error.message, emitRaw);
-    validated = readReview(repairedReview, sceneProfiles, variants, allowedReferences);
+    if (error?.code || typeof repairReview !== 'function') throw error;
+    lastError = error;
+    if (typeof error?.rawContent === 'string') lastReply = error.rawContent;
+    while (repairAttempts < maxRepairs) {
+      repairAttempts++;
+      try {
+        lastReply = await repairReview(context, lastReply, lastError.message, emitRaw);
+        validated = validateCandidate(lastReply);
+        lastError = null;
+        break;
+      } catch (repairError) {
+        if (repairError?.code) throw repairError;
+        lastError = repairError;
+        if (typeof repairError?.rawContent === 'string') lastReply = repairError.rawContent;
+      }
+    }
+    if (lastError) throw lastError;
   }
   return {
     workflowVersion: 'garment-review-v6',

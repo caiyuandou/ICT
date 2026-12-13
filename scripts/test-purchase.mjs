@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { checkColor, readReview } from '../server/outfit-assistant/workflow.js';
+import { checkColor, readReview, reviewGarments } from '../server/outfit-assistant/workflow.js';
+import { evaluateDeterministicConstraints, verifyDeterministicConsistency } from '../server/outfit-assistant/constraints.js';
 import { validateModelOutfits } from '../server/recommend.js';
 import { purchaseAdvice } from '../public/js/purchase.js';
 import { readEvidence } from '../server/evidence.js';
@@ -79,4 +80,103 @@ test('unconfigured critic never picks A or fabricates scores',async () => {
   const items = ['09','38'].map(code=>({resultImageUrl:'/seed/assistant/486816-'+code+'.jpg'}));
   const result = await routes.get('/api/tryon-critic')({body:{items}});
   assert.deepEqual([result.demo,result.winner,result.scores],[true,null,null]);
+});
+
+test('deterministic budget and stock verifier catches exact boundaries without guesswork', () => {
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sku: '风衣，含税到手价 150 元' },
+    note: '预算上限 150 元，含等于。',
+  })[0].status, 'satisfied');
+
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sku: '风衣，含税到手价 150 元' },
+    note: '预算上限 150 元（不含等于）。',
+  })[0].status, 'violated');
+
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sku: '乐福鞋，含税到手价 158 元' },
+    note: '预算上限 157 元，含等于。',
+  })[0].status, 'violated');
+
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sku: '乐福鞋' },
+    note: '预算上限 200 元，含等于。',
+  })[0].status, 'insufficient');
+
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sizing: 'X2 有现货' },
+    note: '只接受商家有现货的指定规格 X2。',
+  })[0].status, 'satisfied');
+
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sizing: 'X2 售罄，仅 X1 有货' },
+    note: '只接受商家有现货的指定规格 X2。',
+  })[0].status, 'violated');
+
+  assert.equal(evaluateDeterministicConstraints({
+    details: { sizing: '仅 M 码有货' },
+    note: '只接受商家有现货的指定规格 L。',
+  })[0].status, 'violated');
+});
+
+test('decoupled flat schema adapts cleanly while preserving strict readReview and deterministic guardrails', async () => {
+  const flatValid = {
+    summary: '符合预算上限，可以推荐。',
+    scenes: [{
+      scene: 'weekend',
+      decisions: [{ condition: null, recommendedIds: ['A'] }],
+      explanations: [{ reason: '到手价 150 元未超预算。', pairing: '搭直筒裤和休闲鞋。' }],
+      references: ['image:A', 'kb:weekend-walking'],
+    }],
+    ask: [],
+  };
+  const parsed = readReview(
+    flatValid,
+    [{ id: 'weekend', label: '周末', knowledgeIds: ['weekend-walking'] }],
+    [{ id: 'A', label: '款色 A' }],
+    new Set(['image:A', 'kb:weekend-walking']),
+  );
+  assert.deepEqual(parsed.reviews[0].options[0].recommendedIds, ['A']);
+  assert.equal(parsed.reviews[0].options[0].reason, '到手价 150 元未超预算。');
+
+  // Strict check: missing references in flat schema is still strictly rejected.
+  assert.throws(() => readReview(
+    { ...flatValid, scenes: [{ ...flatValid.scenes[0], references: [] }] },
+    [{ id: 'weekend', label: '周末', knowledgeIds: ['weekend-walking'] }],
+    [{ id: 'A', label: '款色 A' }],
+    new Set(['image:A', 'kb:weekend-walking']),
+  ), /无效引用/);
+
+  // Deterministic consistency check catches model contradicting a violated budget check.
+  const violated = evaluateDeterministicConstraints({
+    details: { sku: '外套，含税到手价 201 元' },
+    note: '预算上限 200 元，含等于。',
+  });
+  assert.throws(() => verifyDeterministicConsistency(parsed, violated), /程序硬约束校验冲突/);
+
+  // Targeted repair recovers from a JSON syntax error inside compose.
+  const tinyJpg = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACf/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AVN//2Q==';
+  let repairCalls = 0;
+  const recovered = await reviewGarments({
+    photos: [{ id: 'A', dataUrl: tinyJpg, evidence: { digest: 'demo' } }],
+    product: '风衣',
+    details: { sku: '风衣，含税到手价 150 元' },
+    note: '预算上限 150 元，含等于。',
+    scenes: ['weekend'],
+  }, {
+    observe: async () => ({ visual: { category: '风衣', color: '卡其色' }, uncertainty: [] }),
+    compose: async () => {
+      const err = new SyntaxError('Unexpected token in JSON');
+      err.rawContent = '{"summary": "broken"';
+      throw err;
+    },
+    repairReview: async (_ctx, _invalid, errorMessage) => {
+      repairCalls++;
+      assert.match(errorMessage, /JSON/);
+      return flatValid;
+    },
+  });
+  assert.equal(repairCalls, 1);
+  assert.equal(recovered.repairAttempts, 1);
+  assert.deepEqual(recovered.reviews[0].options[0].recommendedIds, ['A']);
 });

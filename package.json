@@ -9,7 +9,8 @@
     "dev": "node --watch server/index.js",
     "migrate:tryon": "node server/compare/migrate.js",
     "test": "node --test scripts/test-cloud-integrations.mjs scripts/test-outfit-assistant.mjs scripts/test-purchase.mjs scripts/test-tryon-privacy.mjs",
-    "benchmark:plan": "node scripts/compare-purchase.mjs"
+    "benchmark:plan": "node scripts/compare-purchase.mjs",
+    "benchmark:independent": "node scripts/compare-independent.mjs"
   },
   "engines": {
     "node": ">=20.9.0"

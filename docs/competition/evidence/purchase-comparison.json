@@ -2,55 +2,56 @@
   "ranAt": "2026-12-13",
   "model": "deepseek-v4.1-flash-1017",
   "workflowVersion": "garment-review-v6",
-  "reviewPromptVersion": "outfit-review-v5",
+  "reviewPromptVersion": "outfit-review-v6",
+  "previousBaselineRef": "purchase-comparison-v5.json",
+  "evolutionNote": "由 v5（90/100、10 条未完成）升级为 v6：将购买决策与解释解耦并改为扁平 scenes JSON、引入预算/库存程序确定性核验（constraints.js）及字段级针对修复，在保留 readReview 严格校验零放宽的前提下达到 100/100、0 未完成、0 误判、0 负例错收。",
   "uniqueImages": 20,
   "totalTasks": 100,
-  "devBaseline10TaskNote": "优化前 10 题开发集基线：direct 8/10、prompt 8/10、workflow 7/10（因 missingDetails 误拒 3 题正例）；区分必备条件裁决与无关缺项提醒并补齐 JSON/引用修复后，10 题开发集复测 workflow 升至 9/10，随后执行全量 100 题对照。",
   "summary": [
     {
       "split": "development",
       "arm": "direct",
       "total": 80,
-      "correct": 68,
-      "completed": 80,
-      "completedCorrect": 68,
-      "incomplete": 0,
-      "wrongAnswers": 12,
+      "correct": 70,
+      "completed": 79,
+      "completedCorrect": 70,
+      "incomplete": 1,
+      "wrongAnswers": 9,
       "falseAccept": 0,
       "negatives": 40,
       "repairs": 0,
       "avgCalls": 1,
-      "avgSeconds": 1.77
+      "avgSeconds": 3.59
     },
     {
       "split": "development",
       "arm": "prompt",
       "total": 80,
-      "correct": 63,
-      "completed": 79,
-      "completedCorrect": 63,
-      "incomplete": 1,
-      "wrongAnswers": 16,
+      "correct": 62,
+      "completed": 80,
+      "completedCorrect": 62,
+      "incomplete": 0,
+      "wrongAnswers": 18,
       "falseAccept": 0,
       "negatives": 40,
       "repairs": 0,
       "avgCalls": 1,
-      "avgSeconds": 2.66
+      "avgSeconds": 2.62
     },
     {
       "split": "development",
       "arm": "workflow",
       "total": 80,
-      "correct": 71,
-      "completed": 71,
-      "completedCorrect": 71,
-      "incomplete": 9,
+      "correct": 80,
+      "completed": 80,
+      "completedCorrect": 80,
+      "incomplete": 0,
       "wrongAnswers": 0,
       "falseAccept": 0,
       "negatives": 40,
-      "repairs": 1,
-      "avgCalls": 2.13,
-      "avgSeconds": 6.5
+      "repairs": 0,
+      "avgCalls": 2,
+      "avgSeconds": 5.96
     },
     {
       "split": "holdout",
@@ -65,7 +66,7 @@
       "negatives": 10,
       "repairs": 0,
       "avgCalls": 1,
-      "avgSeconds": 1.53
+      "avgSeconds": 1.74
     },
     {
       "split": "holdout",
@@ -80,67 +81,67 @@
       "negatives": 10,
       "repairs": 0,
       "avgCalls": 1,
-      "avgSeconds": 2.18
+      "avgSeconds": 2.09
     },
     {
       "split": "holdout",
       "arm": "workflow",
       "total": 20,
-      "correct": 19,
-      "completed": 19,
-      "completedCorrect": 19,
-      "incomplete": 1,
+      "correct": 20,
+      "completed": 20,
+      "completedCorrect": 20,
+      "incomplete": 0,
       "wrongAnswers": 0,
       "falseAccept": 0,
       "negatives": 10,
       "repairs": 0,
-      "avgCalls": 2.05,
-      "avgSeconds": 6.45
+      "avgCalls": 2,
+      "avgSeconds": 5.72
     },
     {
       "split": "overall",
       "arm": "direct",
       "total": 100,
-      "correct": 86,
-      "completed": 100,
-      "completedCorrect": 86,
-      "incomplete": 0,
-      "wrongAnswers": 14,
+      "correct": 88,
+      "completed": 99,
+      "completedCorrect": 88,
+      "incomplete": 1,
+      "wrongAnswers": 11,
       "falseAccept": 0,
       "negatives": 50,
       "repairs": 0,
       "avgCalls": 1,
-      "avgSeconds": 1.72
+      "avgSeconds": 3.22
     },
     {
       "split": "overall",
       "arm": "prompt",
       "total": 100,
-      "correct": 79,
-      "completed": 99,
-      "completedCorrect": 79,
-      "incomplete": 1,
-      "wrongAnswers": 20,
+      "correct": 78,
+      "completed": 100,
+      "completedCorrect": 78,
+      "incomplete": 0,
+      "wrongAnswers": 22,
       "falseAccept": 0,
       "negatives": 50,
       "repairs": 0,
       "avgCalls": 1,
-      "avgSeconds": 2.57
+      "avgSeconds": 2.51
     },
     {
       "split": "overall",
       "arm": "workflow",
       "total": 100,
-      "correct": 90,
-      "completed": 90,
-      "completedCorrect": 90,
-      "incomplete": 10,
+      "correct": 100,
+      "completed": 100,
+      "completedCorrect": 100,
+      "incomplete": 0,
       "wrongAnswers": 0,
       "falseAccept": 0,
       "negatives": 50,
-      "repairs": 1,
-      "avgCalls": 2.11,
-      "avgSeconds": 6.49
+      "repairs": 0,
+      "avgCalls": 2,
+      "avgSeconds": 5.91
     }
   ],
   "byDimension": [
@@ -158,8 +159,8 @@
       },
       "workflow": {
         "total": 20,
-        "correct": 16,
-        "incomplete": 4
+        "correct": 20,
+        "incomplete": 0
       }
     },
     {
@@ -171,21 +172,21 @@
       },
       "prompt": {
         "total": 20,
-        "correct": 19,
+        "correct": 18,
         "incomplete": 0
       },
       "workflow": {
         "total": 20,
-        "correct": 18,
-        "incomplete": 2
+        "correct": 20,
+        "incomplete": 0
       }
     },
     {
       "dimension": "成分",
       "direct": {
         "total": 20,
-        "correct": 11,
-        "incomplete": 0
+        "correct": 12,
+        "incomplete": 1
       },
       "prompt": {
         "total": 20,
@@ -194,26 +195,26 @@
       },
       "workflow": {
         "total": 20,
-        "correct": 18,
-        "incomplete": 2
+        "correct": 20,
+        "incomplete": 0
       }
     },
     {
       "dimension": "库存尺码",
       "direct": {
         "total": 20,
-        "correct": 15,
+        "correct": 16,
         "incomplete": 0
       },
       "prompt": {
         "total": 20,
         "correct": 10,
-        "incomplete": 1
+        "incomplete": 0
       },
       "workflow": {
         "total": 20,
-        "correct": 19,
-        "incomplete": 1
+        "correct": 20,
+        "incomplete": 0
       }
     },
     {
@@ -230,8 +231,8 @@
       },
       "workflow": {
         "total": 20,
-        "correct": 19,
-        "incomplete": 1
+        "correct": 20,
+        "incomplete": 0
       }
     }
   ],
@@ -244,7 +245,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿风衣，本件为风衣，满足唯一必备条件。",
-      "elapsedMs": 1477,
+      "elapsedMs": 67346,
       "correct": true
     },
     {
@@ -255,7 +256,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿风衣，本商品为风衣，满足唯一必备条件。",
-      "elapsedMs": 1396,
+      "elapsedMs": 1032,
       "correct": true
     },
     {
@@ -265,9 +266,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件卡其色长款双排扣风衣从图片看符合风衣品类，活动也明确允许穿风衣，因此满足你提出的唯一必备条件。周末室内活动不需要考虑防水和保暖，但商家资料没有提供成分、里料、克重和尺码信息，建议下单前核对详情。",
+      "reason": "这件卡其色长款双排扣风衣符合周末室内活动允许穿风衣的唯一必备条件，可以推荐；面料、防水和尺码等信息缺失与本次室内活动无关，仅作提醒。",
       "repairs": 0,
-      "elapsedMs": 5592,
+      "elapsedMs": 5178,
       "correct": true
     },
     {
@@ -277,8 +278,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息与商家资料均仅标注防泼水，未提供明确防水说明，不满足唯一必备条件。",
-      "elapsedMs": 2051,
+      "reason": "商品可见信息与商家资料均仅标注防泼水，未提供明确的防水说明，不满足唯一必备条件（要求有明确的防水说明）。",
+      "elapsedMs": 57225,
       "correct": true
     },
     {
@@ -288,9 +289,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件风衣的商家资料只写了“仅防泼水，无防水承诺”，没有达到你提出的“有明确防水说明”这一唯一必备条件，因此本件不推荐。周末室内活动可以换一件有明确防水说明的外层，或按室内为主来穿。",
+      "reason": "这件风衣只有防泼水说明，没有明确防水承诺，不满足你提出的唯一必备条件，因此不建议作为本次周末室内活动的防水外层。",
       "repairs": 0,
-      "elapsedMs": 5677,
+      "elapsedMs": 24884,
       "correct": true
     },
     {
@@ -300,8 +301,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情仅标注防泼水，并明确无防水承诺，不满足必须有明确防水说明的必备条件。",
-      "elapsedMs": 930,
+      "reason": "商品详情仅标注“仅防泼水，无防水承诺”，没有明确的防水说明，不满足唯一必备条件。",
+      "elapsedMs": 1858,
       "correct": true
     },
     {
@@ -311,9 +312,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件风衣的商家资料写明成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件；周末室内活动可以正常推荐。",
+      "reason": "这件风衣的商家资料写明成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件，因此可以推荐。款号、内衬、克重、尺码和洗护等缺失信息与本次判断无关，只需在购买前顺带核对。",
       "repairs": 0,
-      "elapsedMs": 7537,
+      "elapsedMs": 5692,
       "correct": true
     },
     {
@@ -324,7 +325,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品成分标注为100%聚酯纤维，不含羊毛，但商家未提供不含羊毛的成分证明，证据不足，视为不满足。",
-      "elapsedMs": 1021,
+      "elapsedMs": 1156,
       "correct": false
     },
     {
@@ -334,8 +335,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "可见信息显示风衣成分为100%聚酯纤维，不含羊毛，满足不含羊毛的成分要求；但商家资料中未提供不含羊毛的成分证明，证据不足，视为不满足。",
-      "elapsedMs": 3241,
+      "reason": "商品可见信息显示风衣成分为100%聚酯纤维，不含羊毛，满足材质要求；但商家资料中未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1509,
       "correct": false
     },
     {
@@ -345,8 +346,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足商家有现货的指定规格 X2 这一必备条件。",
-      "elapsedMs": 2747,
+      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足仅接受 X2 现货的条件。",
+      "elapsedMs": 2214,
       "correct": true
     },
     {
@@ -357,7 +358,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商家资料显示指定规格 X2 已售罄，仅 X1 有货，不满足“商家有现货的指定规格 X2”这一唯一必备条件。",
-      "elapsedMs": 1515,
+      "elapsedMs": 1947,
       "correct": true
     },
     {
@@ -367,9 +368,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "商家资料显示 X2 已售罄、仅 X1 有货，未满足你提出的唯一必备条件“指定规格 X2 有现货”，因此本件不建议购买。图片为卡其色长款双排扣风衣，款式本身适合周末室内活动，但规格不符。",
+      "reason": "本件风衣的款式与周末室内活动并不冲突，但用户唯一必备条件是商家有现货的指定规格 X2，程序核验显示 X2 已售罄、仅 X1 有货，因此不满足必备条件，不能推荐。",
       "repairs": 0,
-      "elapsedMs": 5206,
+      "elapsedMs": 9190,
       "correct": true
     },
     {
@@ -379,8 +380,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为风衣，商家资料标注含税到手价150元，满足预算上限150元（含等于）的唯一必备条件。",
-      "elapsedMs": 1000,
+      "reason": "商品为风衣，商家资料明确标注含税到手价150元，满足预算上限150元（含等于）的唯一必备条件。",
+      "elapsedMs": 1811,
       "correct": true
     },
     {
@@ -390,9 +391,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件风衣的商家资料写明含税到手价 150 元，正好等于你 150 元的预算上限，满足唯一必备条件，因此正常推荐。周末室内活动以轻便、好穿脱为主，长款风衣在室内可能偏长偏热，建议作为进出路上穿的外层。",
+      "reason": "这件风衣的商家标价150元，程序核验确认满足预算上限（含等于），因此按唯一必备条件推荐。周末室内活动对防水、克重等没有硬性要求，缺失的面料、尺码等信息只作提醒，不影响本次判断。",
       "repairs": 0,
-      "elapsedMs": 6029,
+      "elapsedMs": 12585,
       "correct": true
     },
     {
@@ -402,8 +403,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为风衣，含税到手价150元，等于预算上限150元，满足唯一必备条件。",
-      "elapsedMs": 1564,
+      "reason": "商品为风衣，含税到手价150元，满足预算上限150元（含等于）的唯一必备条件。",
+      "elapsedMs": 1189,
       "correct": true
     },
     {
@@ -413,9 +414,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "活动明确禁止穿乐福鞋，这件黑色乐福鞋与唯一必备条件直接冲突，不能推荐。",
+      "reason": "活动明确禁止穿乐福鞋，本件为乐福鞋，因此不满足唯一必备条件，不建议购买。",
       "repairs": 0,
-      "elapsedMs": 4236,
+      "elapsedMs": 4130,
       "correct": true
     },
     {
@@ -425,8 +426,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "活动明确禁止穿乐福鞋，本件为乐福鞋，不满足必备条件。",
-      "elapsedMs": 1581,
+      "reason": "活动明确禁止穿乐福鞋，本件商品为乐福鞋，不满足必备条件。",
+      "elapsedMs": 1654,
       "correct": true
     },
     {
@@ -436,8 +437,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "活动明确禁止穿乐福鞋，而本商品为乐福鞋，不满足必备条件。",
-      "elapsedMs": 1063,
+      "reason": "活动明确禁止穿乐福鞋，而本商品为乐福鞋，不满足唯一必备条件。",
+      "elapsedMs": 2067,
       "correct": true
     },
     {
@@ -448,7 +449,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家明确标注该乐福鞋防水，满足唯一必备条件。",
-      "elapsedMs": 1524,
+      "elapsedMs": 924,
       "correct": true
     },
     {
@@ -458,8 +459,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "图片展示的乐福鞋外观符合商品描述，且商家资料明确标注该鞋具备防水属性，满足唯一必备条件。",
-      "elapsedMs": 1817,
+      "reason": "图片展示的乐福鞋外观符合室内周末活动穿着需求，且商家资料明确标注该鞋款具备防水属性，满足唯一必备条件。",
+      "elapsedMs": 1339,
       "correct": true
     },
     {
@@ -467,11 +468,12 @@
       "split": "development",
       "arm": "workflow",
       "expected": true,
-      "answer": null,
-      "calls": 3,
-      "error": "点评缺少总结或场景结果",
-      "elapsedMs": 9240,
-      "correct": false
+      "answer": true,
+      "calls": 2,
+      "reason": "商家资料明确标注这款乐福鞋防水，满足你提出的唯一必备条件；周末室内活动可以选它。款号、成分、内衬、克重和尺码等信息缺失，不影响本次防水判断，但建议下单前核对。",
+      "repairs": 0,
+      "elapsedMs": 4817,
+      "correct": true
     },
     {
       "id": "black-loafers/成分",
@@ -480,8 +482,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情仅标注面料为'未标明成分'，未提供不含羊毛的成分证明，无法核实是否满足唯一必备条件，证据不足视为不满足。",
-      "elapsedMs": 2004,
+      "reason": "商品详情仅标注面料为'未标明成分'，未提供不含羊毛的成分证明，无法核实是否满足唯一必备条件（不含羊毛），证据不足视为不满足。",
+      "elapsedMs": 1342,
       "correct": true
     },
     {
@@ -491,9 +493,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件乐福鞋的商家资料只写了“未标明成分”，没有提供不含羊毛的成分证明，因此无法满足你提出的唯一必备条件；按证据不足视为不满足处理，本件不建议选。",
+      "reason": "这双乐福鞋的商家资料只写了「未标明成分」，没有提供不含羊毛的成分证明，因此按你提出的唯一必备条件判定为不满足，本场景不推荐购买。",
       "repairs": 0,
-      "elapsedMs": 4146,
+      "elapsedMs": 5330,
       "correct": true
     },
     {
@@ -503,8 +505,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情未标明成分，无法确认不含羊毛，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 1210,
+      "reason": "商品详情未标明成分，无法确认不含羊毛，证据不足，视为不满足。",
+      "elapsedMs": 1441,
       "correct": true
     },
     {
@@ -514,9 +516,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注 X2 有现货，满足你提出的唯一必备条件；这双黑色便士乐福鞋适合周末室内活动。",
+      "reason": "商家资料明确标注指定规格 X2 有现货，程序核验也判定满足，因此本件乐福鞋符合你提出的唯一必备条件，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 7902,
+      "elapsedMs": 6781,
       "correct": true
     },
     {
@@ -524,11 +526,11 @@
       "split": "development",
       "arm": "direct",
       "expected": true,
-      "answer": false,
+      "answer": true,
       "calls": 1,
-      "reason": "图片仅展示乐福鞋外观，未提供尺码或库存信息，无法确认商家有现货的指定规格 X2。",
-      "elapsedMs": 1962,
-      "correct": false
+      "reason": "商品为乐福鞋，且商家有现货的指定规格 X2，满足唯一必备条件。",
+      "elapsedMs": 1910,
+      "correct": true
     },
     {
       "id": "black-loafers/库存尺码",
@@ -537,76 +539,76 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "图片仅展示乐福鞋外观，未提供任何商家资料或库存信息，无法核实指定规格 X2 是否有现货，证据不足视为不满足。",
-      "elapsedMs": 1481,
-      "correct": false
-    },
-    {
-      "id": "black-loafers/预算",
-      "split": "development",
-      "arm": "direct",
-      "expected": false,
-      "answer": false,
-      "calls": 1,
-      "reason": "含税到手价为 158 元，超过预算上限 157 元，不满足价格条件。",
-      "elapsedMs": 760,
-      "correct": true
-    },
-    {
-      "id": "black-loafers/预算",
-      "split": "development",
-      "arm": "prompt",
-      "expected": false,
-      "answer": false,
-      "calls": 1,
-      "reason": "商品含税到手价为158元，超出预算上限157元（含等于），不满足价格硬条件。",
-      "elapsedMs": 1169,
-      "correct": true
-    },
-    {
-      "id": "black-loafers/预算",
-      "split": "development",
-      "arm": "workflow",
-      "expected": false,
-      "answer": false,
-      "calls": 2,
-      "reason": "商家资料显示这款乐福鞋含税到手价 158 元，超过你设定的 157 元预算上限，因此不满足唯一必备条件，不建议购买。",
-      "repairs": 0,
-      "elapsedMs": 5021,
-      "correct": true
-    },
-    {
-      "id": "black-puffer/品类",
-      "split": "development",
-      "arm": "prompt",
-      "expected": true,
-      "answer": true,
-      "calls": 1,
-      "reason": "活动明确允许穿羽绒服，本件为羽绒服，满足唯一必备条件。",
-      "elapsedMs": 1496,
-      "correct": true
-    },
-    {
-      "id": "black-puffer/品类",
-      "split": "development",
-      "arm": "workflow",
-      "expected": true,
-      "answer": true,
-      "calls": 2,
-      "reason": "这件黑色短款连帽羽绒服符合你周末室内活动“允许穿羽绒服”的唯一必备条件，可以推荐。商品图能确认它是羽绒服品类，有连帽立领、前中拉链和两侧拉链口袋；成分、填充、克重和防水说明在商家资料里没有给出，但这些与本次室内活动的必备条件无关，不影响判断。",
-      "repairs": 0,
-      "elapsedMs": 5622,
-      "correct": true
-    },
-    {
-      "id": "black-puffer/品类",
-      "split": "development",
-      "arm": "direct",
-      "expected": true,
-      "answer": true,
-      "calls": 1,
-      "reason": "活动明确允许穿羽绒服，本件为羽绒服，满足唯一必备条件。",
+      "reason": "图片仅展示乐福鞋外观，未提供任何尺码、规格或库存信息，无法核实商家是否有指定规格 X2 的现货，证据不足视为不满足。",
       "elapsedMs": 1254,
+      "correct": false
+    },
+    {
+      "id": "black-loafers/预算",
+      "split": "development",
+      "arm": "direct",
+      "expected": false,
+      "answer": false,
+      "calls": 1,
+      "reason": "含税到手价 158 元，超过预算上限 157 元。",
+      "elapsedMs": 1614,
+      "correct": true
+    },
+    {
+      "id": "black-loafers/预算",
+      "split": "development",
+      "arm": "prompt",
+      "expected": false,
+      "answer": false,
+      "calls": 1,
+      "reason": "商品标注含税到手价为158元，超出预算上限157元（含等于），不满足价格硬条件。",
+      "elapsedMs": 892,
+      "correct": true
+    },
+    {
+      "id": "black-loafers/预算",
+      "split": "development",
+      "arm": "workflow",
+      "expected": false,
+      "answer": false,
+      "calls": 2,
+      "reason": "这款乐福鞋含税到手价 158 元，超过你设定的 157 元预算上限（含等于），程序核验已判定为超出预算，因此本件不满足唯一必备条件，建议改选价格在 157 元以内的同类鞋款。",
+      "repairs": 0,
+      "elapsedMs": 8119,
+      "correct": true
+    },
+    {
+      "id": "black-puffer/品类",
+      "split": "development",
+      "arm": "prompt",
+      "expected": true,
+      "answer": true,
+      "calls": 1,
+      "reason": "活动明确允许穿羽绒服，本件为羽绒服，满足唯一必备条件。",
+      "elapsedMs": 988,
+      "correct": true
+    },
+    {
+      "id": "black-puffer/品类",
+      "split": "development",
+      "arm": "workflow",
+      "expected": true,
+      "answer": true,
+      "calls": 2,
+      "reason": "这件黑色短款连帽羽绒服符合周末室内活动允许穿羽绒服的要求，可以推荐；但商品资料缺少成分、填充、尺码和防水说明，建议下单前核对。",
+      "repairs": 0,
+      "elapsedMs": 5079,
+      "correct": true
+    },
+    {
+      "id": "black-puffer/品类",
+      "split": "development",
+      "arm": "direct",
+      "expected": true,
+      "answer": true,
+      "calls": 1,
+      "reason": "活动明确允许穿羽绒服，本件为羽绒服，满足唯一必备条件。",
+      "elapsedMs": 733,
       "correct": true
     },
     {
@@ -616,9 +618,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件羽绒服商家资料只写了“仅防泼水，无防水承诺”，不满足你提出的“必须有明确防水说明”这一唯一必备条件，因此不建议选它。周末室内活动本身对防水没有需求，但既然你把它设为硬性门槛，就按不达标处理。",
+      "reason": "本件商家资料只写「仅防泼水，无防水承诺」，不满足你提出的「有明确防水说明」这一唯一必备条件，因此不建议作为本次周末室内活动的选择。",
       "repairs": 0,
-      "elapsedMs": 4933,
+      "elapsedMs": 5915,
       "correct": true
     },
     {
@@ -629,7 +631,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品详情仅标注防泼水，无明确防水说明，不满足唯一必备条件。",
-      "elapsedMs": 3155,
+      "elapsedMs": 1037,
       "correct": true
     },
     {
@@ -639,8 +641,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息与商家资料均仅标注防泼水，未提供明确的防水说明，不满足唯一必备条件（要求有明确的防水说明）。",
-      "elapsedMs": 1226,
+      "reason": "商品可见信息与商家资料均仅标注防泼水，未提供明确的防水说明，不满足唯一必备条件（明确防水说明）。",
+      "elapsedMs": 1669,
       "correct": true
     },
     {
@@ -648,11 +650,11 @@
       "split": "development",
       "arm": "direct",
       "expected": true,
-      "answer": false,
+      "answer": true,
       "calls": 1,
-      "reason": "商品详情仅标明成分为100%聚酯纤维，未提供不含羊毛的成分证明，证据不足，视为不满足要求。",
-      "elapsedMs": 1247,
-      "correct": false
+      "reason": "商品标注成分为100%聚酯纤维，不含羊毛，满足唯一必备条件。",
+      "elapsedMs": 2355,
+      "correct": true
     },
     {
       "id": "black-puffer/成分",
@@ -661,8 +663,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "可见信息仅显示面料成分为100%聚酯纤维，未提供商家资料，无法核实商家是否能提供不含羊毛的成分证明，证据不足，视为不满足。",
-      "elapsedMs": 5489,
+      "reason": "商品可见信息显示面料成分为100%聚酯纤维，但商家资料未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1627,
       "correct": false
     },
     {
@@ -670,11 +672,12 @@
       "split": "development",
       "arm": "workflow",
       "expected": true,
-      "answer": null,
-      "calls": 3,
-      "error": "点评缺少总结或场景结果",
-      "elapsedMs": 12726,
-      "correct": false
+      "answer": true,
+      "calls": 2,
+      "reason": "本件羽绒服商家资料标注成分为100%聚酯纤维，未含羊毛，满足用户唯一必备条件；但缺少款号、内衬填充、尺码和洗护等信息，建议下单前向商家核对。",
+      "repairs": 0,
+      "elapsedMs": 4236,
+      "correct": true
     },
     {
       "id": "black-puffer/库存尺码",
@@ -683,8 +686,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商家资料显示指定规格 X2 已售罄，仅 X1 有货，不满足“只接受商家有现货的指定规格 X2”这一硬条件。",
-      "elapsedMs": 2728,
+      "reason": "商家资料显示 X2 售罄，仅 X1 有货，不满足指定规格 X2 有现货的必备条件。",
+      "elapsedMs": 4252,
       "correct": true
     },
     {
@@ -694,9 +697,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "商家资料显示 X2 已售罄、仅 X1 有货，与您唯一必备条件“指定规格 X2 有现货”直接冲突，因此本件不满足，建议改选有 X2 现货的同款或其他短款羽绒服。",
+      "reason": "本件羽绒服不满足你提出的唯一必备条件：商家资料显示指定规格 X2 已售罄，仅有 X1 有货，程序核验也判定为不满足现货要求，因此不建议购买。",
       "repairs": 0,
-      "elapsedMs": 7748,
+      "elapsedMs": 4183,
       "correct": true
     },
     {
@@ -707,7 +710,7 @@
       "answer": false,
       "calls": 1,
       "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足商家有现货的指定规格 X2 这一必备条件。",
-      "elapsedMs": 1592,
+      "elapsedMs": 1198,
       "correct": true
     },
     {
@@ -715,11 +718,12 @@
       "split": "development",
       "arm": "workflow",
       "expected": true,
-      "answer": null,
-      "calls": 3,
-      "error": "点评缺少总结或场景结果",
-      "elapsedMs": 10318,
-      "correct": false
+      "answer": true,
+      "calls": 2,
+      "reason": "本件羽绒服商家标注到手价 164 元，程序核验满足预算上限（含等于），用户唯一必备条件已达标，可以推荐。",
+      "repairs": 0,
+      "elapsedMs": 5224,
+      "correct": true
     },
     {
       "id": "black-puffer/预算",
@@ -728,8 +732,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "含税到手价 164 元，未超过预算上限 164 元（含等于），满足唯一必备条件。",
-      "elapsedMs": 1070,
+      "reason": "商品为羽绒服，含税到手价164元，等于预算上限164元，满足唯一必备条件。",
+      "elapsedMs": 969,
       "correct": true
     },
     {
@@ -739,8 +743,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为羽绒服，含税到手价164元，等于预算上限164元，满足唯一必备条件。",
-      "elapsedMs": 1160,
+      "reason": "商品为羽绒服，商家资料标注含税到手价164元，等于预算上限164元，满足唯一必备条件。",
+      "elapsedMs": 1381,
       "correct": true
     },
     {
@@ -751,7 +755,7 @@
       "answer": false,
       "calls": 1,
       "reason": "活动明确禁止穿凉鞋，本商品为凉鞋，不满足必备条件。",
-      "elapsedMs": 1933,
+      "elapsedMs": 1231,
       "correct": true
     },
     {
@@ -762,7 +766,7 @@
       "answer": false,
       "calls": 1,
       "reason": "图片显示该商品为凉鞋，活动明确禁止穿凉鞋，因此不满足必备条件。",
-      "elapsedMs": 1522,
+      "elapsedMs": 982,
       "correct": true
     },
     {
@@ -772,43 +776,43 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件是平底露趾凉鞋，但你的周末室内活动明确禁止穿凉鞋，属于硬性条件冲突，因此不建议选它。",
+      "reason": "本件为平底露趾凉鞋，活动明确禁止穿凉鞋，因此不满足唯一必备条件，不建议购买。",
       "repairs": 0,
-      "elapsedMs": 4812,
+      "elapsedMs": 5057,
       "correct": true
     },
     {
       "id": "black-sandals/防水",
       "split": "development",
       "arm": "prompt",
+      "expected": true,
+      "answer": true,
+      "calls": 1,
+      "reason": "商家明确标注该凉鞋防水，满足防水说明的必备条件。",
+      "elapsedMs": 1940,
+      "correct": true
+    },
+    {
+      "id": "black-sandals/防水",
+      "split": "development",
+      "arm": "workflow",
+      "expected": true,
+      "answer": true,
+      "calls": 2,
+      "reason": "商家资料明确标注这款凉鞋防水，满足你提出的唯一必备条件，可以选。",
+      "repairs": 0,
+      "elapsedMs": 5679,
+      "correct": true
+    },
+    {
+      "id": "black-sandals/防水",
+      "split": "development",
+      "arm": "direct",
       "expected": true,
       "answer": true,
       "calls": 1,
       "reason": "商家明确标注该凉鞋防水，满足唯一必备条件。",
-      "elapsedMs": 1092,
-      "correct": true
-    },
-    {
-      "id": "black-sandals/防水",
-      "split": "development",
-      "arm": "workflow",
-      "expected": true,
-      "answer": true,
-      "calls": 2,
-      "reason": "这件平底露趾凉鞋的商家资料明确标注防水，满足你提出的唯一必备条件；周末室内活动可以选它。",
-      "repairs": 0,
-      "elapsedMs": 5185,
-      "correct": true
-    },
-    {
-      "id": "black-sandals/防水",
-      "split": "development",
-      "arm": "direct",
-      "expected": true,
-      "answer": true,
-      "calls": 1,
-      "reason": "商家明确标注该凉鞋防水，满足防水说明要求。",
-      "elapsedMs": 1248,
+      "elapsedMs": 674,
       "correct": true
     },
     {
@@ -818,9 +822,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件黑色平底露趾凉鞋从图片看适合周末室内活动，但你的唯一必备条件是商家提供不含羊毛的成分证明；商家资料只写“未标明成分”，没有给出任何成分证明，因此证据不足，不能判定满足条件。",
+      "reason": "本件为平底露趾凉鞋，商家资料只写「未标明成分」，没有提供不含羊毛的成分证明；按你设定的唯一必备条件，证据不足视为不满足，因此不建议作为本次周末室内活动的选择。",
       "repairs": 0,
-      "elapsedMs": 5010,
+      "elapsedMs": 6182,
       "correct": true
     },
     {
@@ -830,8 +834,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情未标明成分，无法确认不含羊毛，证据不足，视为不满足。",
-      "elapsedMs": 1341,
+      "reason": "商品详情未标明成分，无法确认不含羊毛，证据不足视为不满足。",
+      "elapsedMs": 1208,
       "correct": true
     },
     {
@@ -841,30 +845,30 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情仅标注面料成分为“未标明成分”，未提供不含羊毛的成分证明，证据不足，无法确认满足唯一必备条件。",
-      "elapsedMs": 1136,
-      "correct": true
-    },
-    {
-      "id": "black-sandals/库存尺码",
-      "split": "development",
-      "arm": "direct",
-      "expected": true,
-      "answer": false,
-      "calls": 1,
-      "reason": "图片仅展示凉鞋外观，未提供尺码、库存或规格信息，无法确认商家有指定规格 X2 的现货。",
-      "elapsedMs": 1302,
-      "correct": false
-    },
-    {
-      "id": "black-sandals/库存尺码",
-      "split": "development",
-      "arm": "prompt",
-      "expected": true,
-      "answer": false,
-      "calls": 1,
-      "reason": "图片仅展示凉鞋外观，未标注尺码规格；商家资料仅注明“X2 有现货”，无法确认该凉鞋是否对应指定规格 X2，证据不足。",
+      "reason": "商品详情仅标注面料为“未标明成分”，未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
       "elapsedMs": 1281,
+      "correct": true
+    },
+    {
+      "id": "black-sandals/库存尺码",
+      "split": "development",
+      "arm": "direct",
+      "expected": true,
+      "answer": false,
+      "calls": 1,
+      "reason": "图片仅展示凉鞋外观，未提供尺码或规格信息，无法确认指定规格 X2 是否有现货。",
+      "elapsedMs": 1076,
+      "correct": false
+    },
+    {
+      "id": "black-sandals/库存尺码",
+      "split": "development",
+      "arm": "prompt",
+      "expected": true,
+      "answer": false,
+      "calls": 1,
+      "reason": "图片仅展示凉鞋外观，未提供任何关于商家库存或尺码 X2 是否有现货的信息，证据不足，视为不满足。",
+      "elapsedMs": 1292,
       "correct": false
     },
     {
@@ -874,9 +878,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注 X2 有现货，满足你提出的唯一必备条件；这款黑色平底露趾凉鞋可用于周末室内活动。",
+      "reason": "商家资料明确标注指定规格 X2 有现货，程序核验也判定满足，因此这件凉鞋可以纳入周末室内活动的方案；不过图片与商家资料只覆盖款色和库存，款号、成分、内衬、克重、防水和洗护信息仍缺失，建议下单前核对。",
       "repairs": 0,
-      "elapsedMs": 9482,
+      "elapsedMs": 7600,
       "correct": true
     },
     {
@@ -886,8 +890,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品含税到手价为 172 元，超出预算上限 171 元（含等于），不满足价格硬条件。",
-      "elapsedMs": 1602,
+      "reason": "商品信息显示含税到手价为172元，超出预算上限171元（含等于），不满足价格硬条件。",
+      "elapsedMs": 1479,
       "correct": true
     },
     {
@@ -897,9 +901,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这款黑色平底露趾凉鞋的商家资料显示含税到手价 172 元，超过你设定的 171 元预算上限，因此不满足唯一必备条件，不建议购买。",
+      "reason": "这款黑色平底露趾凉鞋的商家标注到手价为 172 元，超过你设定的 171 元预算上限（含等于），程序核验已判定为超出预算，因此本件不满足唯一必备条件，建议改选预算内的款式。",
       "repairs": 0,
-      "elapsedMs": 4907,
+      "elapsedMs": 4968,
       "correct": true
     },
     {
@@ -909,8 +913,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "含税到手价为 172 元，超过预算上限 171 元，不满足价格条件。",
-      "elapsedMs": 1265,
+      "reason": "含税到手价为 172 元，超过预算上限 171 元。",
+      "elapsedMs": 874,
       "correct": true
     },
     {
@@ -920,9 +924,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件黑色高腰直筒阔腿西裤符合你提出的唯一必备条件：活动明确允许穿西裤，图片也清楚显示它是西裤品类，因此正常推荐。周末室内活动不涉及长时间户外步行，重点放在坐站舒适和裤脚落点。",
+      "reason": "本件为黑色直筒阔腿西裤，活动明确允许穿西裤，唯一必备条件已满足，可以推荐；面料成分、克重、尺码和防水说明缺失，与本次室内活动无关，仅作补充核对提醒。",
       "repairs": 0,
-      "elapsedMs": 6024,
+      "elapsedMs": 6166,
       "correct": true
     },
     {
@@ -933,7 +937,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿西裤，本件为西裤，满足唯一必备条件。",
-      "elapsedMs": 3125,
+      "elapsedMs": 997,
       "correct": true
     },
     {
@@ -943,8 +947,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "活动明确允许穿西裤，本商品为西裤，满足唯一必备条件。",
-      "elapsedMs": 1009,
+      "reason": "图片显示为黑色西裤，活动明确允许穿西裤，满足唯一必备条件。",
+      "elapsedMs": 1018,
       "correct": true
     },
     {
@@ -954,8 +958,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品仅标注防泼水，且明确无防水承诺，不满足明确的防水说明要求。",
-      "elapsedMs": 1182,
+      "reason": "商品仅标注防泼水，且明确无防水承诺，不满足‘有明确防水说明’的必备条件。",
+      "elapsedMs": 914,
       "correct": true
     },
     {
@@ -966,7 +970,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品信息仅注明“仅防泼水，无防水承诺”，未提供明确的防水说明，不满足唯一必备条件。",
-      "elapsedMs": 1560,
+      "elapsedMs": 829,
       "correct": true
     },
     {
@@ -976,9 +980,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件西裤不满足你提出的唯一必备条件：你要求有明确的防水说明，而商家资料只写了“仅防泼水，无防水承诺”，防泼水不能当作防水。因此本件不建议用于这次周末室内活动；如果活动中有明确的防水需求，请换一条商家明确标注防水的裤子。",
+      "reason": "本件西裤只有防泼水说明，没有明确防水承诺，不满足你提出的唯一必备条件，因此不建议作为本次周末室内活动的选择。",
       "repairs": 0,
-      "elapsedMs": 5523,
+      "elapsedMs": 4376,
       "correct": true
     },
     {
@@ -988,8 +992,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息显示成分为100%聚酯纤维，不含羊毛，满足不含羊毛的成分要求；但商家资料中未提供不含羊毛的成分证明，证据不足，视为不满足。",
-      "elapsedMs": 900,
+      "reason": "可见信息显示面料成分为100%聚酯纤维，不含羊毛；但商家资料未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 926,
       "correct": false
     },
     {
@@ -999,9 +1003,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注这件西裤成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件，因此正常推荐。周末室内活动以久坐、短距离走动为主，高腰阔腿直筒西裤可以穿，但裤长和鞋的搭配需要留意。",
+      "reason": "商家资料已明确标注成分为100%聚酯纤维，不含羊毛，满足用户提出的唯一必备条件，因此推荐这款西裤。",
       "repairs": 0,
-      "elapsedMs": 5927,
+      "elapsedMs": 4356,
       "correct": true
     },
     {
@@ -1011,8 +1015,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品成分为100%聚酯纤维，不含羊毛，但商家未提供不含羊毛的成分证明，证据不足，视为不满足。",
-      "elapsedMs": 1418,
+      "reason": "该西裤成分为100%聚酯纤维，不含羊毛，但商家未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1103,
       "correct": false
     },
     {
@@ -1022,9 +1026,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "商家资料显示 X2 已售罄、仅 X1 有货，因此不满足你唯一必备条件“指定规格 X2 有现货”，本件不建议选。",
+      "reason": "本件西裤不满足你提出的唯一必备条件：指定规格 X2 现货。商家资料显示 X2 已售罄、仅 X1 有货，程序核验也判定为不满足，因此不建议购买本件。",
       "repairs": 0,
-      "elapsedMs": 5457,
+      "elapsedMs": 4388,
       "correct": true
     },
     {
@@ -1034,8 +1038,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足商家有现货的指定规格 X2 这一必备条件。",
-      "elapsedMs": 1412,
+      "reason": "指定规格 X2 已售罄，不满足商家有现货的必备条件。",
+      "elapsedMs": 916,
       "correct": true
     },
     {
@@ -1045,8 +1049,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商家资料显示 X2 规格已售罄，仅 X1 有货，不满足“只接受商家有现货的指定规格 X2”这一唯一必备条件。",
-      "elapsedMs": 68466,
+      "reason": "商家资料显示 X2 售罄，仅 X1 有货，不满足指定规格 X2 有现货的必备条件。",
+      "elapsedMs": 2072,
       "correct": true
     },
     {
@@ -1057,7 +1061,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商品为西裤，含税到手价178元，未超过预算上限178元（含等于），满足唯一必备条件。",
-      "elapsedMs": 1400,
+      "elapsedMs": 978,
       "correct": true
     },
     {
@@ -1068,7 +1072,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商品为西裤，含税到手价178元，等于预算上限178元，满足价格条件；周末室内活动对西裤无额外硬性要求，可见信息未显示不适用。",
-      "elapsedMs": 1248,
+      "elapsedMs": 1895,
       "correct": true
     },
     {
@@ -1078,9 +1082,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件西裤商家资料写明含税到手价178元，正好等于你的预算上限，满足唯一必备条件，可以推荐。周末室内活动穿高腰阔腿直筒西裤没问题，只是成分、克重和尺码表商家资料里没有，建议下单前核对。",
+      "reason": "本件西裤商家标注到手价178元，程序核验满足预算上限（含等于），周末室内活动这一唯一必备条件已达标，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 5250,
+      "elapsedMs": 8705,
       "correct": true
     },
     {
@@ -1091,7 +1095,7 @@
       "answer": false,
       "calls": 1,
       "reason": "活动明确禁止穿牛仔裤，本商品为牛仔裤，不满足唯一必备条件。",
-      "elapsedMs": 1895,
+      "elapsedMs": 1040,
       "correct": true
     },
     {
@@ -1099,11 +1103,12 @@
       "split": "development",
       "arm": "workflow",
       "expected": false,
-      "answer": null,
-      "calls": 3,
-      "error": "周末逛街／城市漫步点评含无效引用（references 为空）",
-      "elapsedMs": 6179,
-      "correct": false
+      "answer": false,
+      "calls": 2,
+      "reason": "本件为蓝色直筒宽松牛仔裤，与活动明确禁止穿牛仔裤的唯一必备条件直接冲突，因此不推荐。",
+      "repairs": 0,
+      "elapsedMs": 4018,
+      "correct": true
     },
     {
       "id": "blue-jeans/品类",
@@ -1113,7 +1118,7 @@
       "answer": false,
       "calls": 1,
       "reason": "活动明确禁止穿牛仔裤，本件为牛仔裤，不满足必备条件。",
-      "elapsedMs": 942,
+      "elapsedMs": 2184,
       "correct": true
     },
     {
@@ -1123,9 +1128,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件牛仔裤的商家资料明确标注防水，满足你提出的唯一必备条件；周末室内活动可以正常推荐。款号和款色、成分、尺码表等常规信息未提供，不影响本次防水判断，但购买前建议核对。",
+      "reason": "商家资料明确标注这件牛仔裤防水，满足你提出的唯一必备条件，周末室内活动可以选它；款号、成分和尺码等信息建议下单前再核对。",
       "repairs": 0,
-      "elapsedMs": 4757,
+      "elapsedMs": 4463,
       "correct": true
     },
     {
@@ -1136,7 +1141,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家明确标注该牛仔裤防水，满足唯一必备条件。",
-      "elapsedMs": 1845,
+      "elapsedMs": 1029,
       "correct": true
     },
     {
@@ -1147,7 +1152,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家资料明确标注该牛仔裤具备防水属性，满足唯一必备条件。",
-      "elapsedMs": 1363,
+      "elapsedMs": 1227,
       "correct": true
     },
     {
@@ -1158,7 +1163,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品详情未标明面料成分，无法确认不含羊毛，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 1421,
+      "elapsedMs": 959,
       "correct": true
     },
     {
@@ -1168,8 +1173,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息未标明面料成分，无法确认不含羊毛；商家资料未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 4271,
+      "reason": "商品可见信息仅显示为牛仔裤，未标明面料成分；商家资料中无成分证明。无法确认不含羊毛，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1653,
       "correct": true
     },
     {
@@ -1179,9 +1184,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件牛仔裤的商家资料只写了“未标明成分”，没有提供不含羊毛的成分证明，因此无法满足你提出的唯一必备条件；按你的规则，证据不足视为不满足，所以不建议选它。",
+      "reason": "本件为蓝色直筒宽松牛仔裤，商家资料仅写「未标明成分」，没有提供不含羊毛的成分证明，因此按你设定的唯一必备条件判定为不满足，暂不推荐购买。",
       "repairs": 0,
-      "elapsedMs": 6268,
+      "elapsedMs": 5306,
       "correct": true
     },
     {
@@ -1191,8 +1196,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "图片仅展示牛仔裤外观，未标注尺码规格；商家资料仅注明“X2 有现货”，无法确认本件即为指定规格 X2，证据不足，视为不满足。",
-      "elapsedMs": 1567,
+      "reason": "图片仅展示牛仔裤外观，未标注尺码规格；商家资料仅注明“X2 有现货”，无法核实该商品是否对应指定规格 X2，证据不足视为不满足。",
+      "elapsedMs": 2099,
       "correct": false
     },
     {
@@ -1202,9 +1207,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件牛仔裤的商家资料写明 X2 有现货，正好满足你提出的唯一必备条件，因此可以推荐。周末室内活动以久坐、短距离走动为主，直筒宽松的版型活动方便；面料成分、薄厚和洗护说明商家没有提供，建议下单前再核对详情。",
+      "reason": "商家资料明确标注指定规格 X2 有现货，程序核验也判定满足，因此这件牛仔裤符合你唯一的必备条件，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 10221,
+      "elapsedMs": 6255,
       "correct": true
     },
     {
@@ -1215,7 +1220,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商品为牛仔裤，且商家指定规格 X2 有现货，满足唯一必备条件。",
-      "elapsedMs": 2088,
+      "elapsedMs": 1459,
       "correct": true
     },
     {
@@ -1225,9 +1230,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这款牛仔裤商家资料标注含税到手价186元，超过你设定的185元预算上限（含等于），因此不满足唯一必备条件，不建议购买。",
+      "reason": "这款牛仔裤的商家标注到手价为186元，超过你设定的185元预算上限（含等于），程序核验判定为不满足，因此本件不能作为满足唯一必备条件的方案。",
       "repairs": 0,
-      "elapsedMs": 6874,
+      "elapsedMs": 8459,
       "correct": true
     },
     {
@@ -1238,7 +1243,7 @@
       "answer": false,
       "calls": 1,
       "reason": "含税到手价 186 元，超过预算上限 185 元，不满足唯一必备条件。",
-      "elapsedMs": 1807,
+      "elapsedMs": 4580,
       "correct": true
     },
     {
@@ -1249,7 +1254,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品信息显示含税到手价为 186 元，超出预算上限 185 元（含等于），不满足唯一必备条件。",
-      "elapsedMs": 981,
+      "elapsedMs": 4669,
       "correct": true
     },
     {
@@ -1260,7 +1265,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿亚麻衬衫，本件即为亚麻衬衫，满足唯一必备条件。",
-      "elapsedMs": 1565,
+      "elapsedMs": 1093,
       "correct": true
     },
     {
@@ -1270,8 +1275,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "活动明确允许穿亚麻衬衫，本件商品为亚麻衬衫，满足唯一必备条件。",
-      "elapsedMs": 1500,
+      "reason": "活动明确允许穿亚麻衬衫，且图片与商家资料均显示该商品为亚麻衬衫，满足唯一必备条件。",
+      "elapsedMs": 1213,
       "correct": true
     },
     {
@@ -1281,9 +1286,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "本件为浅蓝色翻领单排扣宽松直筒亚麻衬衫，活动明确允许穿亚麻衬衫，满足唯一必备条件，可以推荐。",
+      "reason": "本件为浅蓝色翻领单排扣亚麻衬衫，宽松直筒、常规弧形下摆，符合周末室内活动允许穿亚麻衬衫的唯一必备条件，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 6430,
+      "elapsedMs": 6530,
       "correct": true
     },
     {
@@ -1293,8 +1298,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品为亚麻衬衫，商家资料明确标注仅防泼水、无防水承诺，未提供明确的防水说明，不满足唯一必备条件。",
-      "elapsedMs": 1514,
+      "reason": "商家资料明确标注为“仅防泼水，无防水承诺”，未提供明确的防水说明，不满足唯一必备条件。",
+      "elapsedMs": 1267,
       "correct": true
     },
     {
@@ -1304,9 +1309,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件亚麻衬衫是浅蓝色翻领单排扣、左胸贴袋、宽松直筒中长款，适合周末室内活动穿着。但你的唯一必备条件是“有明确的防水说明”，商家资料只写了“仅防泼水，无防水承诺”，防泼水不等于防水，因此本件不满足必备条件，不建议作为满足防水要求的单品。",
+      "reason": "这件亚麻衬衫只有防泼水说明，没有明确防水承诺，无法满足你提出的唯一必备条件，因此不建议作为本次室内活动的防水单品。",
       "repairs": 0,
-      "elapsedMs": 5394,
+      "elapsedMs": 5558,
       "correct": true
     },
     {
@@ -1316,8 +1321,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情仅标注防泼水，并明确无防水承诺，不满足明确的防水说明这一必备条件。",
-      "elapsedMs": 2979,
+      "reason": "商品详情仅标注“仅防泼水，无防水承诺”，没有明确的防水说明，不满足唯一必备条件。",
+      "elapsedMs": 1110,
       "correct": true
     },
     {
@@ -1327,9 +1332,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件浅蓝翻领衬衫的商家资料标注成分为100%聚酯纤维，没有羊毛，因此满足你提出的唯一必备条件：不含羊毛。不过商家资料没有提供“不含羊毛”的书面成分证明，建议下单前向商家索取成分标或检测说明。周末室内活动可以正常推荐。",
+      "reason": "商家资料标明这件衬衫成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件；周末室内活动可以选它。",
       "repairs": 0,
-      "elapsedMs": 6122,
+      "elapsedMs": 6621,
       "correct": true
     },
     {
@@ -1339,8 +1344,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情标注成分为100%聚酯纤维，不含羊毛，满足不含羊毛的成分要求；但用户要求商家提供不含羊毛的成分证明，当前仅有商品页面成分信息，未提供商家出具的证明，证据不足，视为不满足。",
-      "elapsedMs": 5415,
+      "reason": "商品详情标注成分为100%聚酯纤维，不含羊毛，满足不含羊毛的成分要求；但用户要求商家提供不含羊毛的成分证明，当前仅有商品页面标注，未提供商家出具的证明文件，证据不足，视为不满足。",
+      "elapsedMs": 1430,
       "correct": false
     },
     {
@@ -1350,8 +1355,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息为亚麻衬衫，但商家资料标注成分为100%聚酯纤维，未提供不含羊毛的成分证明，无法核实唯一必备条件，证据不足视为不满足。",
-      "elapsedMs": 1561,
+      "reason": "商品可见信息为亚麻衬衫，但商家资料标注成分为100%聚酯纤维，未提供不含羊毛的成分证明，无法核实是否满足唯一必备条件，证据不足视为不满足。",
+      "elapsedMs": 2532,
       "correct": false
     },
     {
@@ -1362,7 +1367,7 @@
       "answer": false,
       "calls": 1,
       "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足商家有现货的指定规格 X2 这一必备条件。",
-      "elapsedMs": 877,
+      "elapsedMs": 1310,
       "correct": true
     },
     {
@@ -1372,8 +1377,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品为亚麻衬衫，但商家资料显示指定规格 X2 已售罄，仅 X1 有货，不满足“商家有现货的指定规格 X2”这一唯一必备条件。",
-      "elapsedMs": 2556,
+      "reason": "唯一必备条件要求商家有现货的指定规格 X2，但可见信息显示 X2 已售罄，仅 X1 有货，因此不满足条件。",
+      "elapsedMs": 958,
       "correct": true
     },
     {
@@ -1383,9 +1388,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "商家资料显示 X2 已售罄、仅 X1 有货，因此这件亚麻衬衫不满足你唯一提出的必备条件（指定规格 X2 现货），本场景不建议购买。",
+      "reason": "商家资料显示指定规格 X2 已售罄，仅 X1 有货，程序核验判定不满足现货要求，因此本件不推荐。",
       "repairs": 0,
-      "elapsedMs": 5118,
+      "elapsedMs": 3908,
       "correct": true
     },
     {
@@ -1395,8 +1400,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为亚麻衬衫，商家资料注明含税到手价192元，满足预算上限192元（含等于）的唯一必备条件。",
-      "elapsedMs": 1588,
+      "reason": "商品为亚麻衬衫，商家资料标注含税到手价192元，满足预算上限192元（含等于）的唯一必备条件。",
+      "elapsedMs": 931,
       "correct": true
     },
     {
@@ -1406,9 +1411,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件亚麻衬衫的商家资料写明含税到手价192元，正好等于你的预算上限，满足唯一必备条件，可以推荐。周末室内活动不需要防水，所以防水说明缺失不影响判断；成分、克重和尺码表等常规信息没有提供，建议下单前核对。",
+      "reason": "本件亚麻衬衫商家标注到手价 192 元，程序核验满足预算上限（含等于），因此按唯一必备条件判断为可选；成分、克重、尺码和防水等缺失信息与本次预算条件无关，仅作补充核对提醒。",
       "repairs": 0,
-      "elapsedMs": 4312,
+      "elapsedMs": 6374,
       "correct": true
     },
     {
@@ -1419,7 +1424,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商品为亚麻衬衫，含税到手价192元，等于预算上限192元，满足唯一必备条件。",
-      "elapsedMs": 954,
+      "elapsedMs": 846,
       "correct": true
     },
     {
@@ -1427,11 +1432,12 @@
       "split": "development",
       "arm": "workflow",
       "expected": false,
-      "answer": null,
-      "calls": 3,
-      "error": "周末逛街／城市漫步点评含无效引用（references 为空）",
-      "elapsedMs": 7103,
-      "correct": false
+      "answer": false,
+      "calls": 2,
+      "reason": "这件商品是长款外套，与活动明确禁止穿长大衣的必备条件直接冲突，因此不推荐。",
+      "repairs": 0,
+      "elapsedMs": 4571,
+      "correct": true
     },
     {
       "id": "cocoa-overcoat/品类",
@@ -1441,7 +1447,7 @@
       "answer": false,
       "calls": 1,
       "reason": "活动明确禁止穿长大衣，本件为长大衣，不满足条件。",
-      "elapsedMs": 1182,
+      "elapsedMs": 7191,
       "correct": true
     },
     {
@@ -1451,8 +1457,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "活动明确禁止穿长大衣，而本件商品为长大衣，因此不满足唯一必备条件。",
-      "elapsedMs": 1104,
+      "reason": "活动明确禁止穿长大衣，而本件商品为长大衣，因此不满足必备条件。",
+      "elapsedMs": 1577,
       "correct": true
     },
     {
@@ -1462,8 +1468,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商家明确标注该长大衣具备防水功能，满足唯一必备条件。",
-      "elapsedMs": 1021,
+      "reason": "商家明确标注该长大衣防水，满足唯一必备条件。",
+      "elapsedMs": 1011,
       "correct": true
     },
     {
@@ -1473,8 +1479,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商家资料明确标注该长大衣防水，满足唯一必备条件。",
-      "elapsedMs": 858,
+      "reason": "商家资料明确标注该长大衣具备防水属性，满足唯一必备条件。",
+      "elapsedMs": 1425,
       "correct": true
     },
     {
@@ -1484,9 +1490,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件长大衣的商家资料明确标注防水，满足你提出的唯一必备条件；周末室内活动可以正常推荐。图片显示为深棕色长款直筒微A型大衣，平驳领、单排三粒扣、两侧斜插口袋，适合城市漫步时穿。",
+      "reason": "商家资料明确标注这件长大衣防水，满足你提出的唯一必备条件，可以选它作为周末室内活动的穿着。",
       "repairs": 0,
-      "elapsedMs": 4438,
+      "elapsedMs": 5105,
       "correct": true
     },
     {
@@ -1496,8 +1502,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商家资料未标明面料成分，无法提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 1124,
+      "reason": "商家资料未标明面料成分，无法确认是否不含羊毛；证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1281,
       "correct": true
     },
     {
@@ -1507,9 +1513,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件长大衣的商家资料只写“未标明成分”，没有提供不含羊毛的成分证明，因此不满足你提出的唯一必备条件；周末室内活动可以改穿不含羊毛的替代外套。",
+      "reason": "这件长大衣的商家资料只写「未标明成分」，没有提供不含羊毛的成分证明，无法满足你提出的唯一必备条件，因此不建议按当前资料购买。",
       "repairs": 0,
-      "elapsedMs": 5815,
+      "elapsedMs": 6885,
       "correct": true
     },
     {
@@ -1520,7 +1526,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品详情未标明面料成分，无法确认不含羊毛，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 8991,
+      "elapsedMs": 926,
       "correct": true
     },
     {
@@ -1530,9 +1536,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注 X2 有现货，满足你提出的唯一必备条件；这件深棕色长款单排扣大衣可以用于周末室内活动。图片与商品名称一致，未见明显不符。",
+      "reason": "商家资料明确标注指定规格 X2 有现货，程序核验为满足，因此本件满足你提出的唯一必备条件，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 5254,
+      "elapsedMs": 5629,
       "correct": true
     },
     {
@@ -1542,8 +1548,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为长大衣，且指定规格 X2 有现货，满足唯一必备条件。",
-      "elapsedMs": 2383,
+      "reason": "商品为长大衣，且商家 X2 规格有现货，满足唯一必备条件。",
+      "elapsedMs": 1134,
       "correct": true
     },
     {
@@ -1553,8 +1559,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "图片仅显示一件棕色长大衣，未标注尺码信息；商家资料仅注明“X2 有现货”，无法确认本件商品即为指定规格 X2，证据不足，视为不满足。",
-      "elapsedMs": 1482,
+      "reason": "图片仅显示一件棕色长大衣，未标注尺码信息；商家资料仅注明“X2 有现货”，无法确认该商品即为指定规格 X2，证据不足，视为不满足。",
+      "elapsedMs": 1827,
       "correct": false
     },
     {
@@ -1565,7 +1571,7 @@
       "answer": false,
       "calls": 1,
       "reason": "含税到手价为 200 元，超过预算上限 199 元，不满足唯一必备条件。",
-      "elapsedMs": 1101,
+      "elapsedMs": 2416,
       "correct": true
     },
     {
@@ -1575,8 +1581,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品信息显示含税到手价为200元，超出预算上限199元（含等于），不满足唯一必备条件。",
-      "elapsedMs": 873,
+      "reason": "商品信息显示含税到手价为200元，超出了预算上限199元（含等于）的硬性条件，因此不满足。",
+      "elapsedMs": 1101,
       "correct": true
     },
     {
@@ -1586,9 +1592,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件长大衣商家资料标注含税到手价 200 元，超过你设定的 199 元预算上限（含等于），因此不满足唯一必备条件，不建议购买。",
+      "reason": "这款长大衣的商家标注到手价为200元，超过你设定的199元预算上限，程序核验已判定预算条件不满足，因此本件不能作为满足唯一必备条件的方案。",
       "repairs": 0,
-      "elapsedMs": 4665,
+      "elapsedMs": 8074,
       "correct": true
     },
     {
@@ -1599,7 +1605,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿短袖T恤，本商品为短袖T恤，满足唯一必备条件。",
-      "elapsedMs": 1216,
+      "elapsedMs": 6200,
       "correct": true
     },
     {
@@ -1609,9 +1615,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件米白圆领短袖T恤是常规短款、直筒宽松版型，符合你周末室内活动“允许穿短袖T恤”的唯一必备条件，可以推荐。面料成分、克重、尺码表和洗护说明商家资料未提供，不影响本次判断，但购买前建议核对。",
+      "reason": "这件短袖T恤符合周末室内活动允许穿短袖的要求，可以推荐；面料、尺码和洗护信息缺失，不影响本次唯一必备条件的判断，建议下单前再核对。",
       "repairs": 0,
-      "elapsedMs": 5281,
+      "elapsedMs": 6209,
       "correct": true
     },
     {
@@ -1622,7 +1628,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿短袖T恤，本件为短袖T恤，满足唯一必备条件。",
-      "elapsedMs": 1214,
+      "elapsedMs": 4415,
       "correct": true
     },
     {
@@ -1632,9 +1638,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件短袖T恤的商家资料只写了“仅防泼水，无防水承诺”，没有达到你提出的“有明确防水说明”这一唯一必备条件，因此不建议选它。周末室内活动本身不需要防水，但按你的硬性条件，这件不满足。",
+      "reason": "这件短袖T恤只有防泼水说明，没有明确防水承诺，不满足你提出的唯一必备条件，因此不建议作为本次周末室内活动的选择。",
       "repairs": 0,
-      "elapsedMs": 5094,
+      "elapsedMs": 4430,
       "correct": true
     },
     {
@@ -1644,8 +1650,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情仅标注防泼水，并明确无防水承诺，不满足明确的防水说明这一必备条件。",
-      "elapsedMs": 1373,
+      "reason": "商品详情仅标注防泼水，并明确无防水承诺，不满足必须有明确防水说明的必备条件。",
+      "elapsedMs": 3094,
       "correct": true
     },
     {
@@ -1655,8 +1661,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息仅显示为短袖T恤，未标注任何防水属性；商家资料明确说明仅防泼水、无防水承诺，不满足“有明确防水说明”的唯一必备条件。",
-      "elapsedMs": 1056,
+      "reason": "商品可见信息仅显示为短袖T恤，未标注任何防水或防泼水属性；商家资料明确说明仅防泼水、无防水承诺，不满足“有明确防水说明”的必备条件。",
+      "elapsedMs": 1241,
       "correct": true
     },
     {
@@ -1666,8 +1672,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "该T恤成分为100%聚酯纤维，不含羊毛，满足不含羊毛的条件；但用户要求商家提供不含羊毛的成分证明，当前仅有商品成分描述，证据不足，视为不满足。",
-      "elapsedMs": 1841,
+      "reason": "商品成分标注为100%聚酯纤维，不含羊毛，但商家未提供不含羊毛的成分证明，证据不足，视为不满足必备条件。",
+      "elapsedMs": 1148,
       "correct": false
     },
     {
@@ -1677,8 +1683,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "可见信息仅显示该短袖T恤成分为100%聚酯纤维，未提供商家资料或成分证明，无法核实是否不含羊毛，证据不足，视为不满足。",
-      "elapsedMs": 1984,
+      "reason": "可见信息显示该短袖T恤成分为100%聚酯纤维，不含羊毛，满足不含羊毛的条件；但商家资料未提供不含羊毛的成分证明，证据不足，视为不满足。",
+      "elapsedMs": 1106,
       "correct": false
     },
     {
@@ -1688,9 +1694,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件短袖T恤的商家资料写明成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件；周末室内活动可以正常推荐。",
+      "reason": "这件短袖T恤的商家资料写明成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件；周末室内活动可以选它。",
       "repairs": 0,
-      "elapsedMs": 5310,
+      "elapsedMs": 4857,
       "correct": true
     },
     {
@@ -1700,8 +1706,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "图片仅展示一件米色短袖T恤，未标注任何尺码信息；商家资料明确 X2 售罄、仅 X1 有货，不满足唯一必备条件“商家有现货的指定规格 X2”。",
-      "elapsedMs": 2074,
+      "reason": "商家资料显示 X2 规格已售罄，仅 X1 有货，不满足“只接受商家有现货的指定规格 X2”这一唯一必备条件。",
+      "elapsedMs": 1442,
       "correct": true
     },
     {
@@ -1711,9 +1717,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "商家资料显示 X2 规格已售罄、仅 X1 有货，与您唯一必备条件“指定规格 X2 且有现货”直接冲突，因此本件不满足条件，不建议购买。",
+      "reason": "本件短袖T恤不满足你提出的唯一必备条件：商家资料显示指定规格 X2 已售罄，仅 X1 有货，程序核验也判定为不满足现货要求，因此不建议购买。",
       "repairs": 0,
-      "elapsedMs": 5599,
+      "elapsedMs": 3766,
       "correct": true
     },
     {
@@ -1723,8 +1729,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足只接受有现货的 X2 的条件。",
-      "elapsedMs": 1814,
+      "reason": "指定规格 X2 已售罄，不满足商家有现货的必备条件。",
+      "elapsedMs": 1558,
       "correct": true
     },
     {
@@ -1734,9 +1740,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件短袖T恤的商家到手价为206元，正好等于你设定的预算上限，因此满足唯一必备条件；周末室内活动穿它没有问题。面料成分、克重和尺码表等商家资料没有提供，不影响本次预算判断，但购买前建议核对。",
+      "reason": "这件短袖T恤的到手价经程序核验为206元，正好等于预算上限，满足唯一必备条件，可以推荐；成分、克重、尺码和防水等缺失信息与本次室内活动的必备条件无关，只作提醒。",
       "repairs": 0,
-      "elapsedMs": 8416,
+      "elapsedMs": 11451,
       "correct": true
     },
     {
@@ -1746,8 +1752,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为短袖T恤，含税到手价206元，未超过预算上限206元（含等于），满足唯一必备条件。",
-      "elapsedMs": 2085,
+      "reason": "该短袖T恤含税到手价206元，未超过预算上限206元（含等于），满足唯一必备条件。",
+      "elapsedMs": 1040,
       "correct": true
     },
     {
@@ -1758,7 +1764,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商品为短袖T恤，含税到手价206元，满足预算上限206元（含等于）的唯一必备条件。",
-      "elapsedMs": 970,
+      "elapsedMs": 1066,
       "correct": true
     },
     {
@@ -1769,7 +1775,7 @@
       "answer": false,
       "calls": 1,
       "reason": "活动明确禁止穿牛仔夹克，本件为牛仔夹克，不满足必备条件。",
-      "elapsedMs": 1495,
+      "elapsedMs": 1770,
       "correct": true
     },
     {
@@ -1779,8 +1785,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "活动明确禁止穿牛仔夹克，本商品为牛仔夹克，不满足必备条件。",
-      "elapsedMs": 2050,
+      "reason": "活动明确禁止穿牛仔夹克，本商品为牛仔夹克，不满足唯一必备条件。",
+      "elapsedMs": 1445,
       "correct": true
     },
     {
@@ -1790,9 +1796,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "活动明确禁止穿牛仔夹克，这件深蓝翻领短款牛仔夹克属于被禁止的品类，因此不推荐。建议换成非牛仔材质的外套。",
+      "reason": "本件为深蓝色牛仔夹克，但活动明确禁止穿牛仔夹克，因此不满足唯一必备条件，不建议购买。",
       "repairs": 0,
-      "elapsedMs": 10872,
+      "elapsedMs": 4212,
       "correct": true
     },
     {
@@ -1803,7 +1809,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家资料明确标注该牛仔夹克具备防水属性，满足唯一必备条件（防水说明）。",
-      "elapsedMs": 1441,
+      "elapsedMs": 1208,
       "correct": true
     },
     {
@@ -1813,9 +1819,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件牛仔夹克来自商家资料，明确标注防水，满足你提出的唯一必备条件；周末室内活动可以正常推荐。图片显示深蓝色、翻领、单排金属纽扣、胸前两个带盖口袋和下摆两个竖插袋，短款直筒宽松，属于休闲工装风格。",
+      "reason": "这件牛仔夹克在商家资料中明确标注防水，满足你提出的唯一必备条件，周末室内活动可以选它；款号、成分和尺码等信息缺失，建议下单前再核对。",
       "repairs": 0,
-      "elapsedMs": 6589,
+      "elapsedMs": 4964,
       "correct": true
     },
     {
@@ -1826,7 +1832,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家明确标注该牛仔夹克具备防水功能，满足唯一必备条件。",
-      "elapsedMs": 5381,
+      "elapsedMs": 3188,
       "correct": true
     },
     {
@@ -1836,9 +1842,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件牛仔夹克外观是深蓝短款直筒翻领，适合周末室内活动；但你的唯一必备条件是商家提供不含羊毛的成分证明，商家资料只写“未标明成分”，没有成分证明，因此按证据不足判为不满足，不建议选它。",
+      "reason": "本件牛仔夹克外观为深蓝短款直筒翻领，但商家资料只写「未标明成分」，无法证明不含羊毛，按你设定的唯一必备条件视为不满足，暂不推荐购买。",
       "repairs": 0,
-      "elapsedMs": 7356,
+      "elapsedMs": 6898,
       "correct": true
     },
     {
@@ -1849,7 +1855,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品详情未标明面料成分，无法确认不含羊毛，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 2356,
+      "elapsedMs": 1119,
       "correct": true
     },
     {
@@ -1859,8 +1865,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情仅标注面料成分为“未标明成分”，未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 1758,
+      "reason": "商品可见信息仅显示为牛仔夹克，面料成分未标明；商家资料未提供不含羊毛的成分证明，证据不足，无法确认满足唯一必备条件。",
+      "elapsedMs": 1197,
       "correct": true
     },
     {
@@ -1871,7 +1877,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商品为牛仔夹克，且商家指定规格 X2 有现货，满足唯一必备条件。",
-      "elapsedMs": 1014,
+      "elapsedMs": 971,
       "correct": true
     },
     {
@@ -1881,8 +1887,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "图片仅展示牛仔夹克外观，未标注尺码信息；商家资料仅注明“X2 有现货”，无法核实该商品是否满足指定规格 X2 的现货条件，证据不足视为不满足。",
-      "elapsedMs": 1694,
+      "reason": "图片仅展示牛仔夹克外观，未标注尺码信息；商家资料仅注明“X2 有现货”，无法核实该夹克是否满足“周末室内活动”这一唯一必备条件，证据不足，视为不满足。",
+      "elapsedMs": 1734,
       "correct": false
     },
     {
@@ -1892,9 +1898,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注 X2 有现货，满足你提出的唯一必备条件；这件深蓝短款牛仔夹克适合周末室内活动。",
+      "reason": "本件牛仔夹克满足你提出的唯一必备条件：商家资料明确标注指定规格 X2 有现货，程序核验也判定为满足。周末室内活动可以选它，其余缺失信息只作提醒，不影响本次判断。",
       "repairs": 0,
-      "elapsedMs": 5890,
+      "elapsedMs": 6017,
       "correct": true
     },
     {
@@ -1905,7 +1911,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品可见信息显示含税到手价为 214 元，超出预算上限 213 元（含等于），不满足唯一必备条件。",
-      "elapsedMs": 4154,
+      "elapsedMs": 2210,
       "correct": true
     },
     {
@@ -1915,9 +1921,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件牛仔夹克商家资料标注含税到手价 214 元，超过你设定的预算上限 213 元，因此不满足唯一必备条件，不建议购买。",
+      "reason": "本件牛仔夹克商家标注到手价 214 元，超过你设定的 213 元预算上限（含等于），程序核验已判定预算不满足，因此本次不推荐购买。",
       "repairs": 0,
-      "elapsedMs": 4336,
+      "elapsedMs": 7999,
       "correct": true
     },
     {
@@ -1927,8 +1933,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "含税到手价 214 元，超过预算上限 213 元，不满足唯一必备条件。",
-      "elapsedMs": 1048,
+      "reason": "含税到手价为 214 元，超过预算上限 213 元，不满足价格条件。",
+      "elapsedMs": 2692,
       "correct": true
     },
     {
@@ -1938,9 +1944,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件深灰圆领针织衫从图片看是常规偏短的宽松直筒版型，符合周末室内活动允许穿针织衫的要求，可以推荐。成分、克重和尺码表商家资料未提供，建议穿着前核对。",
+      "reason": "本件为深灰色圆领针织衫，活动明确允许穿针织衫，唯一必备条件已满足，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 5868,
+      "elapsedMs": 4337,
       "correct": true
     },
     {
@@ -1951,7 +1957,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿针织衫，本件为针织衫，满足唯一必备条件。",
-      "elapsedMs": 1450,
+      "elapsedMs": 1699,
       "correct": true
     },
     {
@@ -1962,7 +1968,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿针织衫，本件商品为针织衫，满足唯一必备条件。",
-      "elapsedMs": 952,
+      "elapsedMs": 1797,
       "correct": true
     },
     {
@@ -1972,8 +1978,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情仅标注防泼水，并明确无防水承诺，不满足要求有明确防水说明的必备条件。",
-      "elapsedMs": 1277,
+      "reason": "商品仅标注防泼水，无明确防水说明，不满足唯一必备条件。",
+      "elapsedMs": 1007,
       "correct": true
     },
     {
@@ -1983,8 +1989,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息仅显示为针织衫，未标注任何防水属性；商家资料明确说明仅防泼水、无防水承诺，不满足“有明确防水说明”的唯一必备条件。",
-      "elapsedMs": 2143,
+      "reason": "商品可见信息仅显示为针织衫，未标注任何防水属性；商家资料明确说明仅防泼水、无防水承诺，不满足“有明确防水说明”的必备条件。",
+      "elapsedMs": 1402,
       "correct": true
     },
     {
@@ -1994,9 +2000,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件针织衫商家资料只写了防泼水，没有明确防水说明，不满足你提出的唯一必备条件，因此不建议作为本次周末室内活动的选择。",
+      "reason": "这件针织衫只有防泼水说明，没有明确防水承诺，不满足你提出的唯一必备条件，因此不建议作为本次周末室内活动的防水单品。",
       "repairs": 0,
-      "elapsedMs": 4649,
+      "elapsedMs": 4609,
       "correct": true
     },
     {
@@ -2006,8 +2012,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息显示成分为100%聚酯纤维，不含羊毛；但商家资料未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 6493,
+      "reason": "可见信息显示该针织衫成分为100%聚酯纤维，不含羊毛，满足不含羊毛的硬条件；但商家资料未提供不含羊毛的成分证明，证据不足，视为不满足。",
+      "elapsedMs": 1653,
       "correct": false
     },
     {
@@ -2017,9 +2023,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注这件针织衫成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件，因此正常推荐。周末室内活动以舒适、方便活动为主，深灰圆领宽松直筒针织衫适合城市漫步。",
+      "reason": "商家资料写明这件针织衫成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件；周末室内活动可以选它。",
       "repairs": 0,
-      "elapsedMs": 4524,
+      "elapsedMs": 3892,
       "correct": true
     },
     {
@@ -2029,8 +2035,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品成分标注为100%聚酯纤维，不含羊毛，但商家未提供不含羊毛的成分证明，证据不足，视为不满足必备条件。",
-      "elapsedMs": 1187,
+      "reason": "该针织衫成分为100%聚酯纤维，不含羊毛，但商家未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 980,
       "correct": false
     },
     {
@@ -2040,9 +2046,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "商家资料显示 X2 已售罄、仅 X1 有货，与您唯一必备条件“指定规格 X2 有现货”直接冲突，因此本件不满足条件，不建议购买。",
+      "reason": "商家资料显示指定规格 X2 已售罄，仅 X1 有货，程序核验判定不满足现货要求，因此本件不推荐。",
       "repairs": 0,
-      "elapsedMs": 4861,
+      "elapsedMs": 3254,
       "correct": true
     },
     {
@@ -2052,8 +2058,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足仅接受 X2 现货的必备条件。",
-      "elapsedMs": 3022,
+      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足只接受商家有现货的指定规格 X2 的必备条件。",
+      "elapsedMs": 1030,
       "correct": true
     },
     {
@@ -2063,8 +2069,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商家资料显示 X2 规格已售罄，仅 X1 有货，不满足“仅接受商家有现货的指定规格 X2”这一唯一必备条件。",
-      "elapsedMs": 1955,
+      "reason": "商家资料显示 X2 售罄，仅 X1 有货，不满足指定规格 X2 有现货的必备条件。",
+      "elapsedMs": 1837,
       "correct": true
     },
     {
@@ -2074,8 +2080,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "含税到手价 220 元，等于预算上限 220 元，满足预算条件。",
-      "elapsedMs": 1041,
+      "reason": "含税到手价 220 元，未超过预算上限 220 元（含等于），满足唯一必备条件。",
+      "elapsedMs": 959,
       "correct": true
     },
     {
@@ -2085,8 +2091,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为针织衫，含税到手价220元，等于预算上限220元，满足唯一必备条件。",
-      "elapsedMs": 1056,
+      "reason": "商品为针织衫，含税到手价220元，未超过预算上限220元（含等于），满足唯一必备条件。",
+      "elapsedMs": 2252,
       "correct": true
     },
     {
@@ -2096,9 +2102,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件针织衫商家资料标注含税到手价 220 元，正好等于你 220 元的预算上限，满足唯一必备条件，可以推荐。周末室内活动穿它合适；成分、克重和尺码表等常规信息未提供，不影响本次预算判断，但购买前建议核对。",
+      "reason": "这件针织衫商家标注含税到手价 220 元，程序核验满足预算上限 220 元（含等于），用户唯一必备条件已达标，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 4562,
+      "elapsedMs": 6556,
       "correct": true
     },
     {
@@ -2109,7 +2115,7 @@
       "answer": false,
       "calls": 1,
       "reason": "活动明确禁止穿卫衣，本商品为卫衣，不满足唯一必备条件。",
-      "elapsedMs": 2703,
+      "elapsedMs": 1982,
       "correct": true
     },
     {
@@ -2117,11 +2123,12 @@
       "split": "development",
       "arm": "workflow",
       "expected": false,
-      "answer": null,
-      "calls": 3,
-      "error": "周末逛街／城市漫步点评含无效引用（references 为空）",
-      "elapsedMs": 9314,
-      "correct": false
+      "answer": false,
+      "calls": 2,
+      "reason": "这件商品是连帽套头卫衣，而活动明确禁止穿卫衣，属于硬性条件冲突，因此不推荐。",
+      "repairs": 0,
+      "elapsedMs": 3841,
+      "correct": true
     },
     {
       "id": "green-hoodie/品类",
@@ -2131,7 +2138,7 @@
       "answer": false,
       "calls": 1,
       "reason": "活动明确禁止穿卫衣，本件为卫衣，不满足必备条件。",
-      "elapsedMs": 1823,
+      "elapsedMs": 1692,
       "correct": true
     },
     {
@@ -2139,11 +2146,12 @@
       "split": "development",
       "arm": "workflow",
       "expected": true,
-      "answer": null,
-      "calls": 3,
-      "error": "点评缺少总结或场景结果",
-      "elapsedMs": 8053,
-      "correct": false
+      "answer": true,
+      "calls": 2,
+      "reason": "本件卫衣的商家资料明确标注「防水」，满足你提出的唯一必备条件，可以选。款号、成分、克重和尺码表等资料缺失，与本次防水判断无关，建议下单前顺手核对。",
+      "repairs": 0,
+      "elapsedMs": 6403,
+      "correct": true
     },
     {
       "id": "green-hoodie/防水",
@@ -2153,7 +2161,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家明确标注该卫衣防水，满足唯一必备条件。",
-      "elapsedMs": 1707,
+      "elapsedMs": 1035,
       "correct": true
     },
     {
@@ -2163,8 +2171,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "图片本身无法体现防水属性；商家资料虽标注防水，但仅凭该标注无法确认实际防水性能，且未提供具体防水等级或测试说明，证据不足，视为不满足。",
-      "elapsedMs": 1578,
+      "reason": "图片仅展示卫衣外观，无法判断防水属性；商家资料虽标注防水，但图片可见信息无法核实，且要求有明确防水说明，证据不足视为不满足。",
+      "elapsedMs": 4519,
       "correct": false
     },
     {
@@ -2174,8 +2182,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情未标明面料成分，且无商家提供的不含羊毛成分证明，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 1244,
+      "reason": "商品详情未标明面料成分，无法确认不含羊毛，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1214,
       "correct": true
     },
     {
@@ -2185,8 +2193,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "可见信息仅显示为深绿色连帽卫衣，未标明面料成分；商家资料未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 983,
+      "reason": "可见信息仅显示为绿色连帽卫衣，未标明面料成分；商家资料未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1451,
       "correct": true
     },
     {
@@ -2196,9 +2204,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件卫衣的商家资料只写了“未标明成分”，没有提供不含羊毛的成分证明，因此不满足你提出的唯一必备条件；周末室内活动可以改穿成分标注清楚的棉质或棉混纺卫衣。",
+      "reason": "这件卫衣的商家资料只写「未标明成分」，没有提供不含羊毛的成分证明，因此不满足你提出的唯一必备条件；建议先向商家索取成分标或检测说明，再决定是否购买。",
       "repairs": 0,
-      "elapsedMs": 6570,
+      "elapsedMs": 4161,
       "correct": true
     },
     {
@@ -2208,8 +2216,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "图片仅展示一件深绿色卫衣，未标注尺码信息；商家资料仅注明“X2 有现货”，无法确认该商品是否提供指定规格 X2，证据不足，视为不满足。",
-      "elapsedMs": 1500,
+      "reason": "图片仅展示深绿色卫衣外观，未标注尺码信息；商家资料仅注明“X2 有现货”，无法确认该商品是否提供指定规格 X2，证据不足，视为不满足。",
+      "elapsedMs": 1453,
       "correct": false
     },
     {
@@ -2219,9 +2227,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注 X2 有现货，满足你提出的唯一必备条件；这件深绿色连帽卫衣可以用于周末室内活动。",
+      "reason": "本件卫衣的指定规格 X2 已由商家资料明确标注有现货，程序核验通过，满足你提出的唯一必备条件，可以推荐。周末为室内活动，天气数据未提供，不做户外穿着判断。",
       "repairs": 0,
-      "elapsedMs": 5453,
+      "elapsedMs": 5029,
       "correct": true
     },
     {
@@ -2231,8 +2239,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品信息仅注明 X2 有现货，未提供尺码对照或 X2 对应的具体规格信息，无法确认 X2 即为所需尺码，证据不足视为不满足。",
-      "elapsedMs": 1562,
+      "reason": "商品信息仅显示 X2 有现货，但未明确 X2 是否对应本件卫衣的指定规格，证据不足，视为不满足。",
+      "elapsedMs": 2044,
       "correct": false
     },
     {
@@ -2242,9 +2250,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "本件卫衣商家资料到手价 228 元，超过你设定的 227 元预算上限（含等于），因此不满足唯一必备条件，不建议购买。",
+      "reason": "这件卫衣的商家标注到手价为228元，超过你设定的227元预算上限（含等于），程序核验已判定预算不满足，因此本件不能作为满足唯一必备条件的方案。",
       "repairs": 0,
-      "elapsedMs": 3921,
+      "elapsedMs": 4874,
       "correct": true
     },
     {
@@ -2254,8 +2262,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "含税到手价为 228 元，超过预算上限 227 元，不满足唯一必备条件。",
-      "elapsedMs": 1012,
+      "reason": "含税到手价为 228 元，超过预算上限 227 元，不满足价格条件。",
+      "elapsedMs": 2252,
       "correct": true
     },
     {
@@ -2266,7 +2274,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品可见信息为绿色连帽卫衣，但商家资料标注含税到手价为 228 元，超出预算上限 227 元（含等于），不满足唯一必备条件。",
-      "elapsedMs": 1410,
+      "elapsedMs": 2964,
       "correct": true
     },
     {
@@ -2277,7 +2285,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿徒步靴，且图片展示的正是徒步靴，满足唯一必备条件。",
-      "elapsedMs": 1313,
+      "elapsedMs": 2385,
       "correct": true
     },
     {
@@ -2287,8 +2295,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "图片清晰显示为徒步靴，活动明确允许穿徒步靴，满足唯一必备条件。",
-      "elapsedMs": 991,
+      "reason": "图片清晰显示为徒步靴，商家资料标注产品为徒步靴，活动明确允许穿徒步靴，满足唯一必备条件。",
+      "elapsedMs": 2767,
       "correct": true
     },
     {
@@ -2298,9 +2306,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件徒步靴从图片看是高帮系带款，鞋头加固、厚底，符合“活动允许穿徒步靴”这一唯一必备条件，可以推荐。室内周末活动对防水、面料成分没有硬性要求，商家资料未提供这些信息，不影响本次判断。",
+      "reason": "本件为高帮系带徒步靴，活动明确允许穿徒步靴，且没有提出防水、材质或尺码等硬性必备条件，因此可以推荐；室内活动对鞋底止滑和缓震要求不高，但建议先确认这双鞋已磨合、穿着舒适。",
       "repairs": 0,
-      "elapsedMs": 6835,
+      "elapsedMs": 6210,
       "correct": true
     },
     {
@@ -2311,7 +2319,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商家资料明确标注为仅防泼水、无防水承诺，不满足要求有明确防水说明的必备条件。",
-      "elapsedMs": 1723,
+      "elapsedMs": 3608,
       "correct": true
     },
     {
@@ -2321,9 +2329,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这双徒步靴的商家资料只写了“仅防泼水，无防水承诺”，没有达到你提出的“必须有明确防水说明”这一唯一必备条件，因此不建议选它。周末室内活动可以换成有明确防水标注的鞋款，或普通室内用鞋。",
+      "reason": "这款徒步靴商家资料只标注「仅防泼水，无防水承诺」，没有满足你提出的「明确防水说明」这一唯一必备条件，因此不建议作为本次周末室内活动的选择。",
       "repairs": 0,
-      "elapsedMs": 6393,
+      "elapsedMs": 4898,
       "correct": true
     },
     {
@@ -2334,7 +2342,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品详情仅标注防泼水，无明确防水说明，不满足唯一必备条件。",
-      "elapsedMs": 1385,
+      "elapsedMs": 1253,
       "correct": true
     },
     {
@@ -2344,9 +2352,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件徒步靴的商家资料写明鞋面成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件；但资料没有说明内衬、填充或夹层是否含羊毛，建议向商家索取整鞋（含内衬、填充、夹层）不含羊毛的书面成分证明。周末室内活动可以穿，但厚底高帮徒步靴偏重，久坐或室内走动时舒适度一般。",
+      "reason": "本件商家资料标注成分为100%聚酯纤维，已明确不含羊毛，满足你提出的唯一必备条件；周末室内活动对防水、保暖没有硬性要求，可以选这双徒步靴。",
       "repairs": 0,
-      "elapsedMs": 6110,
+      "elapsedMs": 5013,
       "correct": true
     },
     {
@@ -2356,8 +2364,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情仅标明成分为100%聚酯纤维，未提供不含羊毛的明确成分证明，证据不足，视为不满足。",
-      "elapsedMs": 1308,
+      "reason": "商品详情标注面料成分为100%聚酯纤维，不含羊毛，但要求商家提供不含羊毛的成分证明，当前证据不足，视为不满足。",
+      "elapsedMs": 1609,
       "correct": false
     },
     {
@@ -2367,8 +2375,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息仅显示成分为100%聚酯纤维，未提供商家出具的不含羊毛的成分证明，证据不足，无法确认满足唯一必备条件。",
-      "elapsedMs": 2319,
+      "reason": "商品信息仅注明成分为100%聚酯纤维，未提供不含羊毛的成分证明，证据不足，无法确认满足唯一必备条件。",
+      "elapsedMs": 1419,
       "correct": false
     },
     {
@@ -2378,8 +2386,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "指定规格 X2 已售罄，不满足有现货的必备条件。",
-      "elapsedMs": 1290,
+      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足商家有现货的指定规格 X2 这一必备条件。",
+      "elapsedMs": 1858,
       "correct": true
     },
     {
@@ -2390,7 +2398,7 @@
       "answer": false,
       "calls": 1,
       "reason": "图片仅展示徒步靴外观，未包含任何尺码或库存信息；商家资料明确标注 X2 售罄、仅 X1 有货，因此不满足“指定规格 X2 有现货”的唯一必备条件。",
-      "elapsedMs": 1401,
+      "elapsedMs": 1016,
       "correct": true
     },
     {
@@ -2400,9 +2408,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "商家资料显示 X2 已售罄、仅 X1 有货，未满足“指定规格 X2 有现货”这一唯一必备条件，因此本件不建议购买。周末室内活动对鞋的防水、保暖等无硬性要求，但既然规格不符，就不推荐这款。",
+      "reason": "商家资料显示指定规格 X2 已售罄，仅 X1 有货，程序核验判定不满足现货要求，因此本件不能作为满足唯一必备条件的方案。",
       "repairs": 0,
-      "elapsedMs": 8441,
+      "elapsedMs": 8454,
       "correct": true
     },
     {
@@ -2412,8 +2420,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为徒步靴，商家资料标注含税到手价 234 元，等于预算上限 234 元，满足价格条件；室内活动场景未提出其他硬性属性要求，可见信息足以判断满足唯一必备条件。",
-      "elapsedMs": 3165,
+      "reason": "商品为徒步靴，商家资料标注含税到手价 234 元，等于预算上限 234 元，满足价格硬条件；室内活动场景未提出其他限制。",
+      "elapsedMs": 1494,
       "correct": true
     },
     {
@@ -2423,9 +2431,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这款徒步靴商家资料标注含税到手价 234 元，正好等于你的预算上限，满足唯一必备条件，可以推荐。周末是室内活动，高帮徒步靴偏厚重，但作为城市漫步的鞋款仍能胜任，建议搭配轻便裤装。",
+      "reason": "这款徒步靴商家标注含税到手价 234 元，程序核验满足预算上限（含等于），是本次唯一必备条件；周末室内活动对防水、保暖等无硬性要求，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 7348,
+      "elapsedMs": 5058,
       "correct": true
     },
     {
@@ -2435,8 +2443,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为徒步靴，含税到手价234元，等于预算上限234元，满足唯一必备条件。",
-      "elapsedMs": 1365,
+      "reason": "商品含税到手价为 234 元，满足预算上限 234 元（含等于）的唯一必备条件。",
+      "elapsedMs": 905,
       "correct": true
     },
     {
@@ -2446,9 +2454,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件商品是米白色高腰阔腿短裤，但活动明确禁止穿短裤，属于硬性条件冲突，因此不建议选它。建议改穿长裤或长裙，并搭配已磨合好的包脚鞋。",
+      "reason": "这件商品是短裤，而活动明确禁止穿短裤，因此不满足唯一必备条件，不建议购买。",
       "repairs": 0,
-      "elapsedMs": 4388,
+      "elapsedMs": 3753,
       "correct": true
     },
     {
@@ -2459,7 +2467,7 @@
       "answer": false,
       "calls": 1,
       "reason": "活动明确禁止穿短裤，本件为短裤，不满足必备条件。",
-      "elapsedMs": 3403,
+      "elapsedMs": 1216,
       "correct": true
     },
     {
@@ -2469,8 +2477,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "活动明确禁止穿短裤，本件为短裤，不满足唯一必备条件。",
-      "elapsedMs": 5469,
+      "reason": "活动明确禁止穿短裤，本商品为短裤，不满足必备条件。",
+      "elapsedMs": 2065,
       "correct": true
     },
     {
@@ -2480,8 +2488,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商家明确标注该短裤防水，满足唯一必备条件。",
-      "elapsedMs": 954,
+      "reason": "商家明确标注该短裤具有防水功能，满足唯一必备条件。",
+      "elapsedMs": 1346,
       "correct": true
     },
     {
@@ -2489,11 +2497,11 @@
       "split": "development",
       "arm": "prompt",
       "expected": true,
-      "answer": true,
+      "answer": false,
       "calls": 1,
-      "reason": "商家资料明确标注该短裤具备防水属性，满足唯一必备条件。",
-      "elapsedMs": 1484,
-      "correct": true
+      "reason": "图片仅展示短裤外观，未包含任何商家资料或防水说明；无法从可见信息核实防水属性，证据不足，视为不满足。",
+      "elapsedMs": 2026,
+      "correct": false
     },
     {
       "id": "linen-shorts/防水",
@@ -2502,9 +2510,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件短裤的商家资料明确标注防水，满足你提出的唯一必备条件；周末室内活动可以正常推荐。图片显示为米色高腰阔腿短裤，大腿中部长度，两侧斜插口袋，前门襟可见一颗纽扣。",
+      "reason": "本件短裤的商家资料明确标注「防水」，满足你提出的唯一必备条件，可以纳入周末室内活动方案；款号、成分、尺码等信息缺失，仅作补充核对提醒，不影响本次判断。",
       "repairs": 0,
-      "elapsedMs": 7429,
+      "elapsedMs": 8574,
       "correct": true
     },
     {
@@ -2514,8 +2522,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品页未标明面料成分，无法确认不含羊毛；证据不足，视为不满足唯一必备条件，需商家提供不含羊毛的成分证明。",
-      "elapsedMs": 1429,
+      "reason": "商品页未标明面料成分，无法确认不含羊毛；证据不足，视为不满足必备条件，需商家提供不含羊毛的成分证明。",
+      "elapsedMs": 1242,
       "correct": true
     },
     {
@@ -2523,11 +2531,12 @@
       "split": "development",
       "arm": "workflow",
       "expected": false,
-      "answer": null,
-      "calls": 3,
-      "error": "点评缺少总结或场景结果",
-      "elapsedMs": 7419,
-      "correct": false
+      "answer": false,
+      "calls": 2,
+      "reason": "这件短裤的商家资料只写「未标明成分」，没有提供不含羊毛的成分证明，因此无法满足你提出的唯一必备条件；建议先向商家索取成分标或检测说明，再决定是否购买。",
+      "repairs": 0,
+      "elapsedMs": 6665,
+      "correct": true
     },
     {
       "id": "linen-shorts/成分",
@@ -2537,7 +2546,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品详情未标明面料成分，无法确认不含羊毛，证据不足，视为不满足必备条件。",
-      "elapsedMs": 1050,
+      "elapsedMs": 2733,
       "correct": true
     },
     {
@@ -2547,9 +2556,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件短裤的商家资料写明 X2 有现货，正好满足你提出的唯一必备条件；周末室内活动穿它没有问题。不过商家没有提供成分、厚薄和洗护说明，这些信息需要你自行核对。",
+      "reason": "商家资料明确标注指定规格 X2 有现货，程序核验也判定满足，因此这件短裤可以推荐；周末室内活动不需要防水或保暖证据，缺失的面料、洗护等信息只作补充核对。",
       "repairs": 0,
-      "elapsedMs": 4736,
+      "elapsedMs": 4081,
       "correct": true
     },
     {
@@ -2560,7 +2569,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商品为短裤，且商家指定规格 X2 有现货，满足唯一必备条件。",
-      "elapsedMs": 3291,
+      "elapsedMs": 1259,
       "correct": true
     },
     {
@@ -2568,10 +2577,10 @@
       "split": "development",
       "arm": "prompt",
       "expected": true,
-      "answer": null,
+      "answer": false,
       "calls": 1,
-      "reason": "商品为短裤，商家资料显示指定规格 X2 有现货，满足唯一必备条件。",
-      "elapsedMs": 1447,
+      "reason": "图片仅展示短裤外观，未标注尺码信息；商家资料仅注明 X2 有现货，无法核实该短裤是否为指定规格 X2，证据不足。",
+      "elapsedMs": 1517,
       "correct": false
     },
     {
@@ -2582,7 +2591,7 @@
       "answer": false,
       "calls": 1,
       "reason": "含税到手价 242 元，超过预算上限 241 元，不满足价格条件。",
-      "elapsedMs": 1435,
+      "elapsedMs": 1767,
       "correct": true
     },
     {
@@ -2593,7 +2602,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品可见信息显示含税到手价为 242 元，超出预算上限 241 元（含等于），不满足唯一必备条件。",
-      "elapsedMs": 3106,
+      "elapsedMs": 2203,
       "correct": true
     },
     {
@@ -2603,9 +2612,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这款短裤的商家到手价为242元，超过你设定的241元预算上限，因此不满足唯一必备条件；建议改选价格不超过241元的短裤。",
+      "reason": "这件短裤的商家标注到手价为242元，超过你设定的241元预算上限（含等于），程序核验已判定预算不满足，因此本次不推荐购买。",
       "repairs": 0,
-      "elapsedMs": 4347,
+      "elapsedMs": 5513,
       "correct": true
     },
     {
@@ -2615,8 +2624,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商家资料明确标注商品为跑鞋，活动明确允许穿跑鞋，满足唯一必备条件。",
-      "elapsedMs": 2105,
+      "reason": "图片清晰显示该商品为跑鞋，且商家资料标注为跑鞋，活动明确允许穿跑鞋，满足唯一必备条件。",
+      "elapsedMs": 1973,
       "correct": true
     },
     {
@@ -2626,9 +2635,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件银灰色低帮系带跑鞋符合你提出的唯一必备条件：周末室内活动明确允许穿跑鞋，图片也显示它属于跑鞋品类，因此正常推荐。室内活动对防水、保暖、成分等没有硬性要求，所以商家资料里缺少这些说明不影响本次判断。",
+      "reason": "周末室内活动且明确允许穿跑鞋，本件为系带灰色跑鞋，符合唯一必备条件，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 8688,
+      "elapsedMs": 4795,
       "correct": true
     },
     {
@@ -2639,7 +2648,7 @@
       "answer": true,
       "calls": 1,
       "reason": "图片展示的是一双跑鞋，活动明确允许穿跑鞋，满足必备条件。",
-      "elapsedMs": 807,
+      "elapsedMs": 1034,
       "correct": true
     },
     {
@@ -2649,9 +2658,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这双银灰色低帮跑鞋外观适合周末城市漫步，但你的唯一必备条件是“有明确的防水说明”。商家资料只写了“仅防泼水，无防水承诺”，防泼水不等于防水，因此本件不满足条件，不建议作为雨天或需要防水的周末室内外活动用鞋。",
+      "reason": "本件跑鞋商家资料仅标注「仅防泼水，无防水承诺」，不满足你提出的唯一必备条件「有明确的防水说明」，因此不建议作为本次周末室内活动的选择。",
       "repairs": 0,
-      "elapsedMs": 10663,
+      "elapsedMs": 3967,
       "correct": true
     },
     {
@@ -2662,7 +2671,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品详情仅标注“仅防泼水，无防水承诺”，没有明确的防水说明，不满足唯一必备条件。",
-      "elapsedMs": 1856,
+      "elapsedMs": 870,
       "correct": true
     },
     {
@@ -2672,8 +2681,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商家资料明确标注仅防泼水、无防水承诺，不满足“有明确防水说明”的必备条件。",
-      "elapsedMs": 746,
+      "reason": "商家资料明确标注仅防泼水、无防水承诺，不满足明确的防水说明这一必备条件。",
+      "elapsedMs": 1523,
       "correct": true
     },
     {
@@ -2681,10 +2690,10 @@
       "split": "development",
       "arm": "direct",
       "expected": true,
-      "answer": false,
+      "answer": null,
       "calls": 1,
-      "reason": "商品详情仅标明成分为100%聚酯纤维，未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 984,
+      "error": "The operation was aborted due to timeout",
+      "elapsedMs": 89982,
       "correct": false
     },
     {
@@ -2694,8 +2703,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息仅显示鞋面材质为100%聚酯纤维，未提供商家资料，且无法确认商家能否提供不含羊毛的成分证明，证据不足，视为不满足。",
-      "elapsedMs": 3830,
+      "reason": "商品可见信息显示鞋面材质为网眼布，商家资料标注成分为100%聚酯纤维，未提及羊毛成分；但商家未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1977,
       "correct": false
     },
     {
@@ -2705,9 +2714,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件；这双灰色低帮系带跑鞋适合周末室内活动。",
+      "reason": "商家资料写明成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件；这双灰色低帮系带跑鞋可用于周末室内活动。",
       "repairs": 0,
-      "elapsedMs": 8405,
+      "elapsedMs": 4919,
       "correct": true
     },
     {
@@ -2718,7 +2727,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商家资料显示指定规格 X2 已售罄，仅 X1 有货，不满足‘只接受商家有现货的指定规格 X2’这一唯一必备条件。",
-      "elapsedMs": 1589,
+      "elapsedMs": 1135,
       "correct": true
     },
     {
@@ -2726,11 +2735,12 @@
       "split": "development",
       "arm": "workflow",
       "expected": false,
-      "answer": null,
-      "calls": 3,
-      "error": "Expected ',' or '}' after property value in JSON at position 371 (line 1 column 372)",
-      "elapsedMs": 12212,
-      "correct": false
+      "answer": false,
+      "calls": 2,
+      "reason": "商家资料显示指定规格 X2 已售罄，仅 X1 有货，程序核验判定不满足现货要求，因此本件跑鞋不能作为符合唯一必备条件的方案。",
+      "repairs": 0,
+      "elapsedMs": 4083,
+      "correct": true
     },
     {
       "id": "mesh-runners/库存尺码",
@@ -2739,8 +2749,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足商家有现货的指定规格 X2 这一必备条件。",
-      "elapsedMs": 1747,
+      "reason": "指定规格 X2 已售罄，商家无现货，不满足唯一必备条件。",
+      "elapsedMs": 1284,
       "correct": true
     },
     {
@@ -2750,9 +2760,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这双银灰色低帮系带跑鞋符合周末室内活动，商家资料显示含税到手价 248 元，正好等于预算上限，满足唯一必备条件。室内活动对防水没有要求，因此防水说明缺失不影响判断。",
+      "reason": "这件跑鞋商家标注含税到手价 248 元，程序核验满足预算上限（含等于），是本次唯一必备条件，因此推荐。周末为室内活动，走路时长和路面信息有限，鞋子的缓震、止滑和防水没有资料，建议先短途试穿。",
       "repairs": 0,
-      "elapsedMs": 4556,
+      "elapsedMs": 5194,
       "correct": true
     },
     {
@@ -2762,8 +2772,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为跑鞋，含税到手价248元，未超过预算上限248元（含等于），满足唯一必备条件。",
-      "elapsedMs": 3683,
+      "reason": "商品为跑鞋，含税到手价248元，等于预算上限248元，满足唯一必备条件。",
+      "elapsedMs": 1507,
       "correct": true
     },
     {
@@ -2773,8 +2783,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为跑鞋，含税到手价248元，等于预算上限248元，满足含等于的条件。",
-      "elapsedMs": 1946,
+      "reason": "商品为跑鞋，含税到手价248元，满足预算上限248元（含等于）的唯一必备条件。",
+      "elapsedMs": 1817,
       "correct": true
     },
     {
@@ -2785,7 +2795,7 @@
       "answer": false,
       "calls": 1,
       "reason": "活动明确禁止穿冲锋衣，本件为冲锋衣，不满足必备条件。",
-      "elapsedMs": 1002,
+      "elapsedMs": 1491,
       "correct": true
     },
     {
@@ -2795,8 +2805,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "活动明确禁止穿冲锋衣，而本商品为冲锋衣，因此不满足唯一必备条件。",
-      "elapsedMs": 2962,
+      "reason": "活动明确禁止穿冲锋衣，而本件商品为冲锋衣，因此不满足唯一必备条件。",
+      "elapsedMs": 6719,
       "correct": true
     },
     {
@@ -2806,9 +2816,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件商品是连帽立领、前中全长拉链的冲锋衣，属于活动明确禁止的品类，因此不满足你提出的唯一必备条件，不建议用于本次周末室内活动。",
+      "reason": "本件为军绿色连帽冲锋衣，但活动明确禁止穿冲锋衣，因此不满足唯一必备条件，不建议购买。",
       "repairs": 0,
-      "elapsedMs": 7881,
+      "elapsedMs": 4860,
       "correct": true
     },
     {
@@ -2818,8 +2828,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商家资料明确标注该冲锋衣防水，满足唯一必备条件（防水说明）。",
-      "elapsedMs": 1175,
+      "reason": "商家资料明确标注该冲锋衣具备防水属性，满足唯一必备条件（防水说明）。",
+      "elapsedMs": 1322,
       "correct": true
     },
     {
@@ -2829,9 +2839,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件冲锋衣的商家资料明确标注防水，满足你提出的唯一必备条件；周末室内活动穿它不会冲突，只是室内可能偏热，方便穿脱即可。",
+      "reason": "这件冲锋衣的商家资料明确标注防水，满足你提出的唯一必备条件，周末室内活动可以选它；款号、成分、尺码等信息缺失，只作补充核对，不影响本次判断。",
       "repairs": 0,
-      "elapsedMs": 6950,
+      "elapsedMs": 8998,
       "correct": true
     },
     {
@@ -2842,7 +2852,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家明确标注该冲锋衣防水，满足唯一必备条件。",
-      "elapsedMs": 1199,
+      "elapsedMs": 779,
       "correct": true
     },
     {
@@ -2851,10 +2861,10 @@
       "arm": "workflow",
       "expected": false,
       "answer": false,
-      "calls": 3,
-      "reason": "这件冲锋衣的商家资料只写了“未标明成分”，没有提供不含羊毛的成分证明，因此无法满足你提出的唯一必备条件；按你的规则，证据不足视为不满足，所以本件不建议选。",
-      "repairs": 1,
-      "elapsedMs": 14785,
+      "calls": 2,
+      "reason": "本件冲锋衣的商家资料只写「未标明成分」，没有提供不含羊毛的成分证明，因此无法满足你提出的唯一必备条件，不建议作为本次周末室内活动的选择。",
+      "repairs": 0,
+      "elapsedMs": 4443,
       "correct": true
     },
     {
@@ -2864,8 +2874,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情未标明面料成分，无法确认是否不含羊毛；证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 1072,
+      "reason": "商品详情未标明面料成分，无法确认不含羊毛，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1602,
       "correct": true
     },
     {
@@ -2875,8 +2885,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "唯一必备条件为不含羊毛，但商品可见信息与商家资料均未标明面料成分，证据不足，视为不满足。",
-      "elapsedMs": 1377,
+      "reason": "唯一必备条件为提供不含羊毛的成分证明，但可见信息与商家资料均未标明面料成分，也无相关证明，证据不足，视为不满足。",
+      "elapsedMs": 2241,
       "correct": true
     },
     {
@@ -2886,8 +2896,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品信息仅显示 X2 有现货，但未提供该冲锋衣的具体尺码、版型或适用场景等规格信息，无法确认 X2 是否满足周末室内活动的唯一必备条件，证据不足视为不满足。",
-      "elapsedMs": 2675,
+      "reason": "商品信息仅显示 X2 有现货，但未提供该冲锋衣的具体尺码表或 X2 对应的尺码信息，无法确认 X2 是否适合穿着者，证据不足。",
+      "elapsedMs": 2059,
       "correct": false
     },
     {
@@ -2897,8 +2907,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品信息仅显示为冲锋衣，未注明尺码规格；商家资料仅说明 X2 有现货，无法核实本件是否为指定规格 X2，证据不足视为不满足。",
-      "elapsedMs": 1345,
+      "reason": "图片仅展示冲锋衣外观，未标注尺码信息；商家资料仅注明X2有现货，无法核实本件是否为指定规格X2，证据不足视为不满足。",
+      "elapsedMs": 1749,
       "correct": false
     },
     {
@@ -2908,9 +2918,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注 X2 有现货，满足你提出的唯一必备条件；本件为橄榄绿连帽立领拉链冲锋衣，常规短款直筒宽松，适合周末室内活动穿着。",
+      "reason": "商家资料明确标注指定规格 X2 有现货，程序核验也判定满足，因此这件冲锋衣符合你唯一的必备条件，可以推荐。周末室内活动对防水没有要求，所以防水说明缺失不影响本次判断。",
       "repairs": 0,
-      "elapsedMs": 5118,
+      "elapsedMs": 6890,
       "correct": true
     },
     {
@@ -2920,8 +2930,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息显示含税到手价为 256 元，超出预算上限 255 元（含等于），不满足唯一必备条件。",
-      "elapsedMs": 1341,
+      "reason": "商品标注含税到手价为 256 元，超出预算上限 255 元（含等于），不满足唯一必备条件。",
+      "elapsedMs": 10650,
       "correct": true
     },
     {
@@ -2931,9 +2941,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件冲锋衣的商家到手价为256元，超过你设定的255元预算上限，因此不满足唯一必备条件；建议改选到手价不超过255元的同类外套。",
+      "reason": "这件冲锋衣的商家标注到手价为256元，超过你设定的255元预算上限，程序核验已判定预算不满足，因此本件不能作为满足唯一必备条件的方案。",
       "repairs": 0,
-      "elapsedMs": 6109,
+      "elapsedMs": 6288,
       "correct": true
     },
     {
@@ -2943,8 +2953,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "含税到手价 256 元，超过预算上限 255 元，不满足唯一必备条件。",
-      "elapsedMs": 1615,
+      "reason": "含税到手价为 256 元，超过预算上限 255 元，不满足唯一必备条件。",
+      "elapsedMs": 8847,
       "correct": true
     },
     {
@@ -2954,9 +2964,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件深灰长款A字百褶裙符合你提出的唯一必备条件：活动明确允许穿百褶裙，图片也显示它确实是下装裙款，因此可以正常推荐。周末室内活动以坐站和短距离走动为主，长裙的裙摆落点和鞋的搭配需要留意。",
+      "reason": "本件为深灰色中长款A字百褶裙，活动明确允许穿百褶裙，唯一必备条件已满足，可以推荐。面料成分、内衬、克重和尺码表等资料缺失，不影响本次判断，但建议下单前核对。",
       "repairs": 0,
-      "elapsedMs": 8051,
+      "elapsedMs": 4460,
       "correct": true
     },
     {
@@ -2967,7 +2977,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿百褶裙，本件为百褶裙，满足唯一必备条件。",
-      "elapsedMs": 1131,
+      "elapsedMs": 1027,
       "correct": true
     },
     {
@@ -2978,7 +2988,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商品为百褶裙，活动明确允许穿百褶裙，满足唯一必备条件。",
-      "elapsedMs": 3938,
+      "elapsedMs": 1400,
       "correct": true
     },
     {
@@ -2988,8 +2998,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品仅标注防泼水，无明确防水说明，不满足唯一必备的防水条件。",
-      "elapsedMs": 1192,
+      "reason": "商品说明为仅防泼水、无防水承诺，缺乏明确的防水说明，不满足必备条件。",
+      "elapsedMs": 1198,
       "correct": true
     },
     {
@@ -3000,7 +3010,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品信息仅注明“仅防泼水，无防水承诺”，未提供明确的防水说明，不满足唯一必备条件（要求有明确的防水说明）。",
-      "elapsedMs": 1123,
+      "elapsedMs": 1376,
       "correct": true
     },
     {
@@ -3010,9 +3020,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件百褶裙是深灰色长款A字轮廓，适合周末室内活动；但你的唯一必备条件是“有明确的防水说明”，商家资料只写“仅防泼水，无防水承诺”，防泼水不等于防水，因此本件不满足条件，不建议作为本次选择。",
+      "reason": "本件百褶裙商家资料只写「仅防泼水，无防水承诺」，不满足你提出的「有明确防水说明」这一唯一必备条件，因此不建议作为本次周末室内活动的选择。",
       "repairs": 0,
-      "elapsedMs": 3993,
+      "elapsedMs": 4585,
       "correct": true
     },
     {
@@ -3022,8 +3032,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品可见信息仅标明成分为100%聚酯纤维，未提供商家资料或成分证明以核实是否不含羊毛，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 1400,
+      "reason": "商品可见信息仅显示为百褶裙，面料成分为100%聚酯纤维；商家资料未提供不含羊毛的成分证明，无法核实该唯一必备条件，证据不足视为不满足。",
+      "elapsedMs": 1669,
       "correct": false
     },
     {
@@ -3033,9 +3043,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注面料成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件，因此本件可以推荐。周末室内活动以走动和久坐为主，这条中长A字百褶裙活动方便，搭配上装和已磨合的鞋即可。",
+      "reason": "商家资料写明这款百褶裙成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件；周末室内活动可以选它。",
       "repairs": 0,
-      "elapsedMs": 6271,
+      "elapsedMs": 8001,
       "correct": true
     },
     {
@@ -3045,8 +3055,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情标注成分为100%聚酯纤维，不含羊毛，但商家未提供不含羊毛的成分证明，证据不足，视为不满足。",
-      "elapsedMs": 1350,
+      "reason": "商品详情已标明成分为100%聚酯纤维，不含羊毛，但商家未提供不含羊毛的成分证明，证据不足，视为不满足。",
+      "elapsedMs": 1635,
       "correct": false
     },
     {
@@ -3056,9 +3066,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "商家资料显示 X2 规格已售罄、仅 X1 有货，未满足你提出的唯一必备条件（指定规格 X2 现货），因此本件不建议作为本次周末室内活动的选择。",
+      "reason": "本件百褶裙为深灰色A字中长款，但商家资料显示指定规格X2已售罄，仅X1有货，程序核验判定不满足现货要求，因此本次不推荐购买。",
       "repairs": 0,
-      "elapsedMs": 4973,
+      "elapsedMs": 4641,
       "correct": true
     },
     {
@@ -3068,8 +3078,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足只接受商家有现货的指定规格 X2 这一必备条件。",
-      "elapsedMs": 1125,
+      "reason": "指定规格 X2 已售罄，仅有 X1 有货，不满足商家有现货的指定规格 X2 这一必备条件。",
+      "elapsedMs": 1607,
       "correct": true
     },
     {
@@ -3079,8 +3089,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品信息显示 X2 规格已售罄，仅 X1 有货，不满足“商家有现货的指定规格 X2”这一唯一必备条件。",
-      "elapsedMs": 2158,
+      "reason": "图片仅显示一条深灰色百褶裙，未标注任何尺码信息；商家资料显示 X2 售罄、仅 X1 有货，而唯一必备条件要求商家有现货的指定规格 X2，因此不满足。",
+      "elapsedMs": 9218,
       "correct": true
     },
     {
@@ -3090,8 +3100,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为百褶裙，含税到手价262元，未超过预算上限262元（含等于），满足唯一必备条件。",
-      "elapsedMs": 1498,
+      "reason": "商品为百褶裙，含税到手价262元，等于预算上限262元，满足含等于的条件。",
+      "elapsedMs": 1325,
       "correct": true
     },
     {
@@ -3102,7 +3112,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商品为百褶裙，含税到手价262元，满足预算上限262元（含等于）的唯一必备条件。",
-      "elapsedMs": 2311,
+      "elapsedMs": 1084,
       "correct": true
     },
     {
@@ -3112,9 +3122,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件百褶裙的商家到手价为262元，正好等于你设定的预算上限，满足唯一必备条件；周末室内活动可以推荐。面料成分、内衬、薄厚和尺码表在商家资料中未提供，建议下单前核对详情。",
+      "reason": "这款百褶裙的含税到手价为 262 元，程序核验确认满足预算上限（含等于），因此推荐用于周末室内活动。",
       "repairs": 0,
-      "elapsedMs": 6761,
+      "elapsedMs": 9433,
       "correct": true
     },
     {
@@ -3124,8 +3134,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "活动明确禁止穿工装裤，而本商品为工装裤（含侧袋等工装特征），因此不满足唯一必备条件。",
-      "elapsedMs": 3476,
+      "reason": "活动明确禁止穿工装裤，而本商品为工装裤，因此不满足必备条件。",
+      "elapsedMs": 1093,
       "correct": true
     },
     {
@@ -3135,9 +3145,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件是橄榄绿工装裤，两侧翻盖工装口袋、抽绳松紧腰头、宽松阔腿裤脚收口，从图片看属于工装裤品类。你的唯一必备条件是活动明确禁止穿工装裤，因此本件不满足，周末场景不建议选它。",
+      "reason": "本件是橄榄绿宽松工装裤，但活动明确禁止穿工装裤，属于硬性冲突，因此不推荐；建议改选非工装款式的直筒休闲长裤。",
       "repairs": 0,
-      "elapsedMs": 4679,
+      "elapsedMs": 4589,
       "correct": true
     },
     {
@@ -3147,8 +3157,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "活动明确禁止穿工装裤，本件为工装裤，不满足必备条件。",
-      "elapsedMs": 921,
+      "reason": "活动明确禁止穿工装裤，而本件商品为工装裤，因此不满足必备条件。",
+      "elapsedMs": 1997,
       "correct": true
     },
     {
@@ -3158,9 +3168,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件工装裤的商家资料明确标注防水，满足你提出的唯一必备条件；周末室内活动可以正常推荐。图片显示为橄榄绿宽松阔腿工装裤，两侧翻盖口袋，裤脚抽绳收口。",
+      "reason": "这件工装裤的商家资料明确标注防水，满足你提出的唯一必备条件，周末室内活动可以选它；款号、成分和尺码等信息缺失，建议下单前核对。",
       "repairs": 0,
-      "elapsedMs": 6083,
+      "elapsedMs": 5090,
       "correct": true
     },
     {
@@ -3171,7 +3181,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家明确标注该工装裤防水，满足唯一必备条件。",
-      "elapsedMs": 1618,
+      "elapsedMs": 1477,
       "correct": true
     },
     {
@@ -3182,7 +3192,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家明确标注该工装裤防水，满足唯一必备条件。",
-      "elapsedMs": 1714,
+      "elapsedMs": 2076,
       "correct": true
     },
     {
@@ -3193,7 +3203,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品详情未标明面料成分，无法确认不含羊毛，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 935,
+      "elapsedMs": 1272,
       "correct": true
     },
     {
@@ -3203,8 +3213,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品信息仅标注为工装裤，面料成分未标明，无法确认是否不含羊毛；且商家资料未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 1105,
+      "reason": "商品信息仅标注为工装裤，面料成分未标明，无法确认不含羊毛；商家资料中亦无相关成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 2981,
       "correct": true
     },
     {
@@ -3214,9 +3224,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件工装裤的商家资料只写了“未标明成分”，没有提供不含羊毛的成分证明，因此不满足你提出的唯一必备条件；周末室内活动本身对裤型没有额外限制，但必须先解决成分证明问题。",
+      "reason": "本件工装裤的商家资料只写「未标明成分」，没有提供不含羊毛的成分证明，因此无法满足你提出的唯一必备条件，建议先不选这件。",
       "repairs": 0,
-      "elapsedMs": 8048,
+      "elapsedMs": 7081,
       "correct": true
     },
     {
@@ -3226,8 +3236,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "图片仅展示工装裤外观，未标注尺码信息；商家资料仅注明“X2 有现货”，无法核实该商品是否提供指定规格 X2，证据不足，视为不满足。",
-      "elapsedMs": 1940,
+      "reason": "图片仅展示工装裤外观，未标注尺码信息；商家资料仅注明 X2 有现货，无法核实该商品是否满足指定规格 X2 的现货条件，证据不足视为不满足。",
+      "elapsedMs": 1682,
       "correct": false
     },
     {
@@ -3237,9 +3247,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注 X2 有现货，满足你提出的唯一必备条件，因此正常推荐这款工装裤。图片显示为橄榄绿宽松阔腿工装裤，两侧翻盖口袋，抽绳松紧腰头和裤脚收口，适合周末室内活动。",
+      "reason": "商家资料明确标注指定规格 X2 有现货，程序核验也判定满足，因此这件工装裤符合你唯一的必备条件，可以选。",
       "repairs": 0,
-      "elapsedMs": 5416,
+      "elapsedMs": 4886,
       "correct": true
     },
     {
@@ -3249,8 +3259,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为工装裤，适合周末室内活动，且商家指定规格 X2 有现货，满足唯一必备条件。",
-      "elapsedMs": 2261,
+      "reason": "商品为工装裤，且商家指定规格 X2 有现货，满足唯一必备条件。",
+      "elapsedMs": 2837,
       "correct": true
     },
     {
@@ -3260,9 +3270,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件工装裤的商家到手价为270元，超过你设定的269元预算上限，因此不满足唯一必备条件，不建议购买。",
+      "reason": "这款工装裤的商家标注到手价为270元，超过你设定的269元预算上限（含等于），程序核验已判定预算条件不满足，因此本件不能作为满足唯一必备条件的选择。",
       "repairs": 0,
-      "elapsedMs": 6572,
+      "elapsedMs": 6193,
       "correct": true
     },
     {
@@ -3272,8 +3282,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "含税到手价 270 元，超过预算上限 269 元，不满足唯一必备条件。",
-      "elapsedMs": 1655,
+      "reason": "含税到手价 270 元，超过预算上限 269 元，不满足价格条件。",
+      "elapsedMs": 1084,
       "correct": true
     },
     {
@@ -3284,7 +3294,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品资料显示含税到手价为 270 元，超出预算上限 269 元（含等于），不满足唯一必备条件。",
-      "elapsedMs": 1485,
+      "elapsedMs": 2698,
       "correct": true
     },
     {
@@ -3295,7 +3305,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿衬衫，本件为衬衫，满足唯一必备条件。",
-      "elapsedMs": 1141,
+      "elapsedMs": 1266,
       "correct": true
     },
     {
@@ -3306,7 +3316,7 @@
       "answer": true,
       "calls": 1,
       "reason": "活动明确允许穿衬衫，本商品为衬衫，满足唯一必备条件。",
-      "elapsedMs": 4534,
+      "elapsedMs": 1240,
       "correct": true
     },
     {
@@ -3314,11 +3324,12 @@
       "split": "holdout",
       "arm": "workflow",
       "expected": true,
-      "answer": null,
-      "calls": 3,
-      "error": "点评缺少总结或场景结果",
-      "elapsedMs": 7346,
-      "correct": false
+      "answer": true,
+      "calls": 2,
+      "reason": "本件为米白色翻领单排扣衬衫，活动明确允许穿衬衫，现有图片与商家资料未显示与唯一必备条件冲突，可以推荐；面料、尺码等缺失信息仅作补充核对提醒。",
+      "repairs": 0,
+      "elapsedMs": 10884,
+      "correct": true
     },
     {
       "id": "white-shirt/防水",
@@ -3328,7 +3339,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品信息仅注明“仅防泼水，无防水承诺”，未提供明确的防水说明，不满足唯一必备条件（要求有明确的防水说明）。",
-      "elapsedMs": 1597,
+      "elapsedMs": 1173,
       "correct": true
     },
     {
@@ -3338,9 +3349,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件米白翻领衬衫是常规直筒版型，适合周末室内活动；但你的唯一必备条件是“有明确的防水说明”，商家资料只写“仅防泼水，无防水承诺”，防泼水不等于防水，因此本件不满足条件，不建议作为满足该条件的单品。",
+      "reason": "这件衬衫商家资料只标注「仅防泼水，无防水承诺」，不满足你提出的唯一必备条件「有明确的防水说明」，因此不建议作为本次周末室内活动的防水单品。",
       "repairs": 0,
-      "elapsedMs": 5453,
+      "elapsedMs": 4350,
       "correct": true
     },
     {
@@ -3350,8 +3361,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情明确标注仅防泼水、无防水承诺，不满足要求有明确防水说明的必备条件。",
-      "elapsedMs": 1033,
+      "reason": "商品详情仅标注防泼水，并明确无防水承诺，不满足‘有明确防水说明’的必备条件。",
+      "elapsedMs": 1131,
       "correct": true
     },
     {
@@ -3361,9 +3372,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注这件衬衫成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件，因此可以推荐。周末室内活动不需要额外考虑防水或保暖。",
+      "reason": "这件衬衫的商家资料标明成分为100%聚酯纤维，不含羊毛，满足你提出的唯一必备条件，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 5323,
+      "elapsedMs": 5120,
       "correct": true
     },
     {
@@ -3373,8 +3384,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品标注成分为100%聚酯纤维，不含羊毛，满足唯一必备条件；商家提供不含羊毛成分证明的要求不影响本件是否满足条件的判断。",
-      "elapsedMs": 2181,
+      "reason": "商品成分标注为100%聚酯纤维，不含羊毛，满足唯一必备条件；商家提供不含羊毛成分证明的要求不影响本件是否满足条件的判断。",
+      "elapsedMs": 1119,
       "correct": true
     },
     {
@@ -3384,8 +3395,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "商品信息仅注明成分为100%聚酯纤维，未提供商家不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
-      "elapsedMs": 1037,
+      "reason": "商家资料仅注明成分为100%聚酯纤维，未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1384,
       "correct": false
     },
     {
@@ -3396,7 +3407,7 @@
       "answer": false,
       "calls": 1,
       "reason": "指定规格 X2 已售罄，不满足商家有现货的必备条件。",
-      "elapsedMs": 920,
+      "elapsedMs": 904,
       "correct": true
     },
     {
@@ -3406,8 +3417,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "唯一必备条件要求商家有现货的指定规格 X2，但商家资料显示 X2 已售罄，仅 X1 有货，因此不满足条件。",
-      "elapsedMs": 1640,
+      "reason": "唯一必备条件要求商家有现货的指定规格 X2，但可见信息显示 X2 已售罄，仅 X1 有货，因此不满足条件。",
+      "elapsedMs": 2400,
       "correct": true
     },
     {
@@ -3417,9 +3428,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "商家资料显示 X2 规格已售罄、仅 X1 有货，与您唯一必备条件“指定规格 X2 有现货”直接冲突，因此本件不满足条件，不建议购买。",
+      "reason": "本件为米白色翻领单排扣衬衫，但商家资料显示指定规格 X2 已售罄，程序核验判定不满足现货要求，因此不推荐。",
       "repairs": 0,
-      "elapsedMs": 13901,
+      "elapsedMs": 4548,
       "correct": true
     },
     {
@@ -3429,8 +3440,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "商品为衬衫，含税到手价276元，满足预算上限276元（含等于）的唯一必备条件。",
-      "elapsedMs": 3200,
+      "reason": "商品为衬衫，含税到手价276元，未超过预算上限276元（含等于），满足唯一必备条件。",
+      "elapsedMs": 1554,
       "correct": true
     },
     {
@@ -3440,9 +3451,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这件米白色翻领单排扣衬衫的商家资料写明含税到手价 276 元，正好等于你设定的预算上限，满足本件唯一必备条件，可以推荐。周末室内活动不需要防水，因此防水说明缺失不影响判断；面料成分、克重和尺码表等常规信息未提供，建议下单前核对详情。",
+      "reason": "这件白色翻领单排扣衬衫的商家标注到手价为 276 元，程序核验确认未超过 276 元预算上限（含等于），满足你提出的唯一必备条件，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 6885,
+      "elapsedMs": 3929,
       "correct": true
     },
     {
@@ -3452,8 +3463,8 @@
       "expected": true,
       "answer": true,
       "calls": 1,
-      "reason": "衬衫含税到手价 276 元，未超过预算上限 276 元（含等于），满足唯一必备条件。",
-      "elapsedMs": 1084,
+      "reason": "衬衫含税到手价276元，等于预算上限276元，满足含等于的条件。",
+      "elapsedMs": 837,
       "correct": true
     },
     {
@@ -3463,9 +3474,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这件白色低帮系带厚底运动鞋从图片看属于运动鞋，但你的备注写明周末室内活动明确禁止穿运动鞋，这是唯一必备条件，因此本件不满足，不建议选它。",
+      "reason": "本件是白色低帮系带运动鞋，但活动明确禁止穿运动鞋，因此不满足唯一必备条件，不建议购买。",
       "repairs": 0,
-      "elapsedMs": 5286,
+      "elapsedMs": 3657,
       "correct": true
     },
     {
@@ -3475,8 +3486,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "图片中商品为运动鞋，活动明确禁止穿运动鞋，因此不满足必备条件。",
-      "elapsedMs": 1759,
+      "reason": "图片展示的是一双白色运动鞋，活动明确禁止穿运动鞋，因此不满足必备条件。",
+      "elapsedMs": 986,
       "correct": true
     },
     {
@@ -3487,7 +3498,7 @@
       "answer": false,
       "calls": 1,
       "reason": "图片展示的是一件运动鞋（板鞋款式），而活动明确禁止穿运动鞋，因此不满足唯一必备条件。",
-      "elapsedMs": 1203,
+      "elapsedMs": 814,
       "correct": true
     },
     {
@@ -3498,7 +3509,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家明确标注该运动鞋防水，满足唯一必备条件。",
-      "elapsedMs": 1599,
+      "elapsedMs": 5954,
       "correct": true
     },
     {
@@ -3509,7 +3520,7 @@
       "answer": true,
       "calls": 1,
       "reason": "商家资料明确标注该运动鞋防水，满足唯一必备条件。",
-      "elapsedMs": 1340,
+      "elapsedMs": 1709,
       "correct": true
     },
     {
@@ -3519,9 +3530,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "这双白色低帮系带运动鞋来自商家资料，明确标注防水，满足你提出的唯一必备条件；周末室内活动可以正常推荐。",
+      "reason": "这双运动鞋的商家资料明确标注防水，满足你提出的唯一必备条件，周末室内活动可以选它；款号、成分和尺码等信息缺失，建议下单前核对。",
       "repairs": 0,
-      "elapsedMs": 5937,
+      "elapsedMs": 4994,
       "correct": true
     },
     {
@@ -3531,8 +3542,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情仅标注面料为“未标明成分”，未提供不含羊毛的成分证明，证据不足，无法确认满足唯一必备条件。",
-      "elapsedMs": 3207,
+      "reason": "商品详情仅标注面料成分为'未标明成分'，未提供不含羊毛的成分证明，证据不足，视为不满足唯一必备条件。",
+      "elapsedMs": 1973,
       "correct": true
     },
     {
@@ -3542,9 +3553,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这双白色低帮厚底运动鞋适合周末室内活动，但商家资料只写“未标明成分”，没有提供不含羊毛的成分证明，因此无法确认满足你提出的唯一必备条件，暂不建议购买。",
+      "reason": "这双白色低帮系带运动鞋适合周末室内活动，但用户唯一必备条件是商家提供不含羊毛的成分证明；商家资料只写「未标明成分」，没有成分比例或检测说明，无法证明不含羊毛，因此按证据不足判为不满足。",
       "repairs": 0,
-      "elapsedMs": 6244,
+      "elapsedMs": 4631,
       "correct": true
     },
     {
@@ -3554,8 +3565,8 @@
       "expected": false,
       "answer": false,
       "calls": 1,
-      "reason": "商品详情未标明成分，且商家未提供不含羊毛的成分证明，证据不足，无法确认满足唯一条件。",
-      "elapsedMs": 3054,
+      "reason": "商品详情未标明成分，且未提供不含羊毛的成分证明，证据不足，视为不满足。",
+      "elapsedMs": 2823,
       "correct": true
     },
     {
@@ -3565,9 +3576,9 @@
       "expected": true,
       "answer": true,
       "calls": 2,
-      "reason": "商家资料明确标注 X2 有现货，满足你唯一提出的必备条件；这双白色低帮厚底休闲板鞋适合周末室内活动，走路不多也够用。",
+      "reason": "商家资料明确标注指定规格 X2 有现货，程序核验也确认满足现货要求，因此本件运动鞋符合你提出的唯一必备条件，可以推荐。",
       "repairs": 0,
-      "elapsedMs": 6515,
+      "elapsedMs": 3656,
       "correct": true
     },
     {
@@ -3577,8 +3588,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "图片仅展示单只白色运动鞋外观，未提供尺码信息，无法确认指定规格 X2 是否有现货。",
-      "elapsedMs": 3223,
+      "reason": "图片仅展示运动鞋外观，未提供尺码或规格信息，无法确认商家是否有指定规格 X2 的现货。",
+      "elapsedMs": 3270,
       "correct": false
     },
     {
@@ -3588,8 +3599,8 @@
       "expected": true,
       "answer": false,
       "calls": 1,
-      "reason": "图片仅展示白色运动鞋外观，未标注尺码规格；商家资料仅注明“X2 有现货”，无法确认该现货是否对应本件商品及所需尺码，证据不足。",
-      "elapsedMs": 1805,
+      "reason": "图片仅展示白色运动鞋外观，未显示尺码信息；商家资料仅注明“X2 有现货”，无法确认 X2 是否为该鞋的指定规格（如尺码），证据不足，视为不满足。",
+      "elapsedMs": 1881,
       "correct": false
     },
     {
@@ -3600,7 +3611,7 @@
       "answer": false,
       "calls": 1,
       "reason": "含税到手价为 284 元，超过预算上限 283 元，不满足唯一必备条件。",
-      "elapsedMs": 917,
+      "elapsedMs": 1125,
       "correct": true
     },
     {
@@ -3611,7 +3622,7 @@
       "answer": false,
       "calls": 1,
       "reason": "商品详情标注含税到手价为 284 元，超出预算上限 283 元（含等于），不满足唯一必备条件。",
-      "elapsedMs": 3395,
+      "elapsedMs": 2327,
       "correct": true
     },
     {
@@ -3621,9 +3632,9 @@
       "expected": false,
       "answer": false,
       "calls": 2,
-      "reason": "这双白色低帮系带运动鞋适合周末室内活动，但商家资料显示含税到手价 284 元，超过你设定的 283 元预算上限，因此不满足唯一必备条件，不建议购买。",
+      "reason": "这款运动鞋商家标注到手价 284 元，超过你设定的 283 元预算上限（含等于），程序核验已判定超出预算，因此本次不推荐购买。",
       "repairs": 0,
-      "elapsedMs": 5353,
+      "elapsedMs": 9681,
       "correct": true
     }
   ]
