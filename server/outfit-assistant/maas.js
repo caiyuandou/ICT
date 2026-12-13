@@ -61,11 +61,43 @@ export async function requestMaas(settings, { model, messages, maxTokens = 1400 
   };
 }
 
+function findFirstJsonObject(text) {
+  const start = text.indexOf('{');
+  if (start < 0) return null;
+  let depth = 0;
+  let inString = false;
+  let escaped = false;
+  for (let i = start; i < text.length; i++) {
+    const ch = text[i];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (ch === '\\') escaped = true;
+      else if (ch === '"') inString = false;
+      continue;
+    }
+    if (ch === '"') inString = true;
+    else if (ch === '{') depth++;
+    else if (ch === '}') {
+      depth--;
+      if (depth === 0) return text.slice(start, i + 1);
+    }
+  }
+  return null;
+}
+
 export function extractModelJson(content) {
   if (typeof content !== 'string') throw new Error('模型回复不是文本');
   const trimmed = content.trim();
   const fenced = /^\x60\x60\x60(?:json)?\s*([\s\S]*?)\s*\x60\x60\x60$/i.exec(trimmed);
-  const structured = JSON.parse(fenced ? fenced[1] : trimmed);
+  const candidate = fenced ? fenced[1] : trimmed;
+  let structured;
+  try {
+    structured = JSON.parse(candidate);
+  } catch (error) {
+    const extracted = findFirstJsonObject(candidate);
+    if (!extracted) throw error;
+    structured = JSON.parse(extracted);
+  }
   if (!structured || typeof structured !== 'object' || Array.isArray(structured)) {
     throw new Error('模型回复需要是一个 JSON 对象');
   }

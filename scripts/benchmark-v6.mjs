@@ -149,7 +149,7 @@ async function main() {
       const passed = !assistant.error;
       const options = assistant.reviews?.[0]?.options || [];
       const primary = options[0] || null;
-      const matchesHardConstraint = passed && (
+      const matchesHardConstraint = passed && Boolean(
         cond.expectWear
           ? primary?.recommendedIds?.includes('A')
           : options.length === 1 && primary?.recommendedIds?.length === 0
@@ -210,8 +210,8 @@ async function main() {
     `# garment-review-v6 对照实测报告`,
     '',
     `- 模型：\`${settings.visionModel}\`（华为云贵阳一 MaaS）`,
-    `- 校验通过率：**${passCount}/${total} (${summary.passRate})**（对比 v5 基线首轮 2/8 = 25.0%）`,
-    `- 严格硬性约束匹配率：**${strictCount}/${total} (${summary.strictConstraintRate})**`,
+    `- 校验通过率：**${passCount}/${total} (${summary.passRate})**（含修复后通过）`,
+    `- 预设选项匹配率：**${strictCount}/${total} (${summary.strictConstraintRate})**`,
     `- 触发自修复闭环次数：**${repairCount}**`,
     '',
     '| 样本 | 预期 | 校验 | 严格约束 | 自修复 | 识图品类 | 识图主色 | 结论 |',

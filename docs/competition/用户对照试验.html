@@ -1,0 +1,66 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>搭了么购买判断试验</title><style>
+body{background:#f5f3ec;color:#1e342d;font:18px/1.65 system-ui;margin:6vh auto;padding:0 22px;max-width:700px}
+form,details{background:white;padding:24px;margin:18px 0;border-radius:14px}button,select,input{font:inherit;padding:9px;margin:6px;border-radius:6px;border:1px solid #79978a}
+button{background:#165546;color:white;cursor:pointer}small{color:#44695d}label{display:block;margin:15px 0}aside{padding:14px;background:#e3efe9}h1{font-size:30px}pre{white-space:pre-wrap}
+</style><h1>这件商品符合要求吗？</h1>
+<main id="panel"><p>你将阅读两组模拟商品资料，共六题。部分题目附有预先写好的核对提示。请按题目要求作答，完成后可导出匿名记录。</p>
+<p>只记录组别、答案、用时和主观评分，不收集姓名、照片或联系方式。数据只保存在当前页面，刷新即可退出。导出的文件由你决定是否交给研究者。</p>
+<form id="start"><label>研究者按入场顺序指定分组
+<select name="group"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
+<label><input required type="checkbox">我自愿参加，了解以上说明</label><button>开始计时</button></form>
+<details><summary>研究者汇总匿名文件</summary><input type="file" id="files" multiple accept=".json"><pre id="report"></pre></details></main>
+<script>
+const sets=[
+[['会议要求成套西装。','商品是深棕色工装夹克，模特内搭白衬衫。','商品为工装夹克，会议要求成套西装。',false],
+['图片观察与款色文字是否一致？','图片显示深蓝色牛仔裤，商家标注深靛蓝。','图像和商品资料都指向蓝色系。',true],
+['衣橱里是否已有同类同色商品？','待购黑色羽绒服。已有灰色毛衣、黑色羽绒服和白色短袖。','已有黑色羽绒服，品类与颜色均匹配。',true]],
+[['衣橱里是否已有同类同色商品？','待购白色衬衫。已有黑色衬衫、白色短袖和蓝色衬衫。','白色短袖品类不同，两件衬衫颜色不同。',false],
+['活动明确要求商家提供防水说明。','商品为合成材料运动鞋，橡胶鞋底。商家仅标注防泼水。','防泼水说明无法证明防水。',false],
+['图片观察与款色文字是否一致？','图片显示棕色夹克，商家标注深棕。','图像和商品资料都指向棕色系。',true]]];
+const panel=document.querySelector('#panel'), scores='<option value="">请选择</option>'+[1,2,3,4,5].map(x=>'<option>'+x+'</option>').join('');
+function plan(g){return [0,1].flatMap(b=>[0,1,2].map(i=>({set:(b+Number(g>2))%2,item:i,assist:(b+g)%2===0})))}
+let study,steps;
+document.querySelector('#start').onsubmit=e=>{
+ e.preventDefault(); const group=+e.target.elements.group.value;
+ study={version:1,id:crypto.randomUUID(),group,rows:[]};steps=plan(group);next();
+};
+function next(){
+ const n=study.rows.length;
+ if(n===6){
+  panel.innerHTML='<form><label>今后是否愿意使用这类核对提示？（1 很不愿意，5 很愿意）<select required>'+scores+'</select></label><button>导出匿名结果</button></form>';
+  panel.querySelector('form').onsubmit=e=>{
+   e.preventDefault();study.intent=+panel.querySelector('select').value;
+   const a=document.createElement('a');a.download='study-'+study.id+'.json';a.href=URL.createObjectURL(new Blob([JSON.stringify(study)],{type:'application/json'}));a.click();
+   setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+  };return;
+ }
+ const step=steps[n], [question,detail,hint]=sets[step.set][step.item];
+ panel.innerHTML='<small>第 '+(n+1)+' 题，共 6 题</small><form><h3>'+question+'</h3><p>'+detail+'</p>'+
+ (step.assist?'<aside>核对提示　'+hint+'</aside>':'')+
+ '<label><input required type="radio" name="choice" value="1"> 是，符合</label><label><input type="radio" name="choice" value="0"> 否，不符合或证据不足</label><label>对答案的信心（1 低，5 高）<select required>'+scores+'</select></label><button>下一步</button></form>';
+ const at=performance.now();
+ panel.querySelector('form').onsubmit=e=>{
+  e.preventDefault();study.rows.push({...step,choice:e.target.elements.choice.value==='1',confidence:+e.target.querySelector('select').value,ms:Math.round(performance.now()-at)});next();
+ };
+}
+document.querySelector('#files').onchange=async e=>{
+ const ids=new Set(), valid=[], scale=x=>Number.isInteger(x)&&x>=1&&x<=5;
+ for(const f of e.target.files){try{
+  const x=JSON.parse(await f.text()), p=plan(x.group);
+  if(x.version!==1||typeof x.id!=='string'||ids.has(x.id)||![1,2,3,4].includes(x.group)||!scale(x.intent)||x.rows.length!==6||
+   !x.rows.every((r,i)=>r.item===p[i].item&&r.set===p[i].set&&r.assist===p[i].assist&&typeof r.choice==='boolean'&&scale(r.confidence)&&Number.isFinite(r.ms)&&r.ms>0))continue;
+  ids.add(x.id);valid.push(x);
+ }catch{}}
+ const mean=a=>(a.reduce((s,n)=>s+n,0)/a.length).toFixed(2);
+ const lines=['有效配对人数 '+valid.length+'，重复或无效 '+(e.target.files.length-valid.length)];
+ if(valid.length){
+  for(const flag of [false,true]){
+   const rows=valid.flatMap(x=>x.rows).filter(r=>r.assist===flag),correct=rows.filter(r=>r.choice===sets[r.set][r.item][3]).length;
+   lines.push((flag?'附提示':'仅资料')+'　答对 '+correct+'/'+rows.length+'　平均 '+mean(rows.map(r=>r.ms/1000))+' 秒　信心 '+mean(rows.map(r=>r.confidence)));
+  }
+  lines.push('使用意愿均值 '+mean(valid.map(x=>x.intent))+'/5。只反映静态提示实验。');
+ }
+ document.querySelector('#report').textContent=lines.join('\n');
+};
+</script></html>

@@ -51,7 +51,7 @@ function observedFields(raw) {
   };
 }
 
-function readReview(raw, sceneProfiles, variants, referenceIds) {
+export function readReview(raw, sceneProfiles, variants, referenceIds) {
   const summary = displayLine(raw?.summary);
   const rawScenes = raw?.byScene;
   if (!summary || !rawScenes || Object.keys(rawScenes).length !== sceneProfiles.length) {
@@ -61,8 +61,12 @@ function readReview(raw, sceneProfiles, variants, referenceIds) {
   const reviews = sceneProfiles.map(({ id: scene, label, knowledgeIds }) => {
     const item = rawScenes[scene];
     const references = item?.references;
-    if (!Array.isArray(references) || !references.length || references.some(id => !referenceIds.has(id))) {
-      throw new Error(label + '点评含无效引用');
+    if (!Array.isArray(references) || !references.length) {
+      throw new Error(label + '点评含无效引用（references 为空）');
+    }
+    const invalidRefs = references.filter(id => !referenceIds.has(id));
+    if (invalidRefs.length) {
+      throw new Error(label + '点评含无效引用（不支持：' + invalidRefs.join('、') + '）');
     }
     if (!knowledgeIds.some(id => references.includes('kb:' + id))) {
       throw new Error(label + '点评缺少对应的场景知识引用');
@@ -159,7 +163,7 @@ async function assessColor(fallbackTone, candidates, observeTone, emitRaw) {
   return { source: 'productPhoto', tone: fallbackTone };
 }
 
-function checkColor(visible, merchant) {
+export function checkColor(visible, merchant) {
   if (!merchant) return 'unconfirmed';
   const families = color => {
     // 灰褐、灰棕 describe a muted brown, not separate gray and brown options.

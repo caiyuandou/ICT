@@ -390,44 +390,15 @@ export function registerOutfitAssistant({ addRoute, HttpError, publicDir }) {
     const isCompare = preparedImages.length === 2;
     const runtime = currentRuntime();
 
-    function buildLocalCritic(fallbackReason = null) {
-      const first = preparedImages[0];
-      const second = preparedImages[1];
-      const isFormal = /正式|商务|西装|见客户/.test(scene + note);
+    function unavailable(reason) {
       return {
-        demo: true,
-        provider: fallbackReason ? 'local-knowledge-fallback' : 'local-knowledge-demo',
-        model: 'local-knowledge-v2',
-        fallbackReason,
+        demo: true, provider: 'unavailable', model: null, fallbackReason: reason,
         mode: isCompare ? 'dual-compare' : 'single-tryon',
-        verdict: isFormal ? '建议微调搭配' : '推荐购入',
-        winner: isCompare ? first.id : null,
-        winnerLabel: isCompare ? first.label : null,
-        winnerReason: isCompare
-          ? `对比两张上身效果图，${first.label} 与人物身形轮廓及「${scene}」正式度衔接更稳重；${second.label} 层次更柔和，适合偏轻松休闲场合。`
-          : null,
-        scores: {
-          fit: 88,
-          colorHarmony: 86,
-          sceneFit: isFormal ? 78 : 90,
-        },
-        summary: isCompare
-          ? `已对「${first.label}」与「${second.label}」两张真人上身图完成综合诊断：整体肩线与衣长比例自然，优先推荐 ${first.label} 用于「${scene}」。`
-          : `「${first.garmentName}」穿在${personSummary}身上整体肩线与衣长比例协调，未压低身高，适配「${scene}」。`,
-        highlights: [
-          '肩线与袖长落点自然，整体轮廓利落不臃肿',
-          '与当前人物下装及肤色对比度适中，视觉重心平衡',
-        ],
-        risks: [
-          isFormal ? '若需出席严格商务正装场合，建议外层改为结构感更强的西装款' : '实际面料垂感与透气度仍需结合商家详情页成分标签确认',
-        ],
-        stylingTip: '建议保持内搭干净低饱和，下装选垂感直筒线条，用同色系鞋包收口即可提升精致度。',
+        verdict: '暂未完成视觉复审', scores: null, winner: null, winnerLabel: null, winnerReason: null,
+        summary: reason + '。请稍后重试。仍可查看试穿图、核对尺码表和搭配已有衣物。',
       };
     }
-
-    if (!runtime.configured) {
-      return buildLocalCritic(null);
-    }
+    if (!runtime.configured) return unavailable('未配置云端视觉模型');
 
     const systemPrompt = [
       '你是搭了么「AI 上身视觉复审专家」。你会看到 1 张或 2 张已经由虚拟试穿模型生成的真人上身效果图。',
@@ -467,10 +438,11 @@ export function registerOutfitAssistant({ addRoute, HttpError, publicDir }) {
         { role: 'system', content: systemPrompt },
         { role: 'user', content: userContent },
       ]);
-      const clampScore = (v, fallback = 82) => {
-        const n = Number(v);
-        return Number.isFinite(n) ? Math.max(40, Math.min(99, Math.round(n))) : fallback;
-      };
+      const fields = ['fit', 'colorHarmony', 'sceneFit'];
+      if (!clean(raw?.summary) || !clean(raw?.verdict) || !fields.every((key) =>
+        Number.isFinite(raw?.scores?.[key]) && raw.scores[key] >= 0 && raw.scores[key] <= 100)) {
+        return unavailable('模型未返回完整的复审意见和有效评分');
+      }
       const winnerId = isCompare && ['A', 'B'].includes(String(raw?.winner || '').toUpperCase())
         ? String(raw.winner).toUpperCase()
         : null;
@@ -481,14 +453,14 @@ export function registerOutfitAssistant({ addRoute, HttpError, publicDir }) {
         model: runtime.model,
         fallbackReason: null,
         mode: isCompare ? 'dual-compare' : 'single-tryon',
-        verdict: clean(raw?.verdict) || '推荐购入',
+        verdict: clean(raw.verdict),
         winner: winnerId,
         winnerLabel: winnerObj?.label || null,
-        winnerReason: clean(raw?.winnerReason) || null,
+        winnerReason: winnerId ? clean(raw?.winnerReason) : null,
         scores: {
-          fit: clampScore(raw?.scores?.fit, 86),
-          colorHarmony: clampScore(raw?.scores?.colorHarmony, 85),
-          sceneFit: clampScore(raw?.scores?.sceneFit, 84),
+          fit: Math.round(raw.scores.fit),
+          colorHarmony: Math.round(raw.scores.colorHarmony),
+          sceneFit: Math.round(raw.scores.sceneFit),
         },
         summary: clean(raw?.summary) || '已完成上身视觉复审。',
         highlights: Array.isArray(raw?.highlights) ? raw.highlights.map(clean).filter(Boolean).slice(0, 4) : [],
@@ -496,10 +468,7 @@ export function registerOutfitAssistant({ addRoute, HttpError, publicDir }) {
         stylingTip: clean(raw?.stylingTip) || '',
       };
     } catch (error) {
-      if (error.code === 'ModelArts.81006' || /HTTP (401|403|429)/.test(error.message || '')) {
-        return buildLocalCritic(`华为云 MaaS 当前不可用（${error.code || '配额/鉴权受限'}），已自动切换本地规则复审引擎`);
-      }
-      return buildLocalCritic('云端视觉复审超时或格式异常，已自动切换本地规则复审引擎');
+      return unavailable('云端视觉服务未能完成本次分析');
     }
   });
 

@@ -1,7 +1,7 @@
 package cn.daleme.tryonprobe;
 
-import android.app.Notification;
 import android.app.Activity;
+import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
@@ -13,259 +13,660 @@ import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.hardware.display.DisplayManager;
 import android.hardware.display.VirtualDisplay;
 import android.media.Image;
 import android.media.ImageReader;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.SystemClock;
 import android.provider.Settings;
+import android.util.Base64;
 import android.util.DisplayMetrics;
-import android.view.Gravity;
+import android.view.ContextThemeWrapper;
 import android.view.Display;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
-import android.widget.Button;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 import java.io.IOException;
+import org.json.JSONObject;
 
+/**
+ * Always-available in-Taobao floating bubble & expandable try-on popup window.
+ * Requires ONLY overlay permission (no UsageStats blocking on HarmonyOS/HyperOS/ColorOS/OriginOS).
+ */
 public final class ProbeService extends Service {
+    static final String START_OVERLAY = "cn.daleme.tryonprobe.START_OVERLAY";
     static final String CAPTURE = "cn.daleme.tryonprobe.CAPTURE";
+    static final String SHOW_POPUP = "cn.daleme.tryonprobe.SHOW_POPUP";
     static final String CANCEL_AUTHORIZATION = "cn.daleme.tryonprobe.CANCEL_AUTHORIZATION";
-    private static final String STOP = "cn.daleme.tryonprobe.STOP";
-    private static final String CHANNEL = "floating-test";
+    static final String STOP = "cn.daleme.tryonprobe.STOP";
+    private static final String CHANNEL = "daleme-floating-tryon";
+
+    private static volatile boolean running;
+    private static volatile ValueCallback<Uri[]> activeFileCallback;
+
     private final Handler handler = new Handler(Looper.getMainLooper());
-    private final Runnable watch = this::checkForeground;
-    private final Runnable shotTimeout = () -> endSession("没有取得淘宝画面，可以打开商品大图重试或导入截图");
-    private final Runnable idleTimeout = () -> endSession("采集已超时。继续取图时请重新授权");
-    private LinearLayout controls;
+    private final Runnable shotTimeout = this::onShotTimeout;
+
     private Context overlayContext;
     private WindowManager windows;
-    private TaobaoForeground foregroundApp;
+
+    // Floating dock (collapsed bubble on screen edge)
+    private LinearLayout bubbleView;
+    private WindowManager.LayoutParams bubbleParams;
+    private boolean bubbleAttached;
+
+    // Expandable floating popup window (interactive Daleme WebView right over Taobao)
+    private PopupContainer popupView;
+    private WindowManager.LayoutParams popupParams;
+    private boolean popupAttached;
+    private WebView popupWebView;
+    private TextView popupTitleView;
+    private TextView slotChipView;
+    private TextView captureBtnView;
+    private boolean popupPageReady;
+    private String loadedBaseUrl;
+
+    // Screen capture state (MediaProjection)
     private MediaProjection projection;
     private VirtualDisplay display;
     private ImageReader reader;
-    private long lastInTaobao;
-    private long captureVisibleSince;
-    private long requestingConsentUntil;
-    private int captureSlot;
     private int contentWidth;
     private int contentHeight;
-    private boolean contentVisible;
+    private boolean contentVisible = true;
+    private int activeSlot = 1;
+    private int capturingSlot = 0;
+    private int pendingInjectSlot = 0;
     private boolean stopping;
+
+    static boolean isRunning() { return running; }
+
+    static void deliverFileResult(Uri[] uris) {
+        ValueCallback<Uri[]> cb = activeFileCallback;
+        activeFileCallback = null;
+        if (cb != null) {
+            try { cb.onReceiveValue(uris); } catch (RuntimeException ignored) { }
+        }
+    }
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
     @Override public void onCreate() {
         super.onCreate();
-        foregroundApp = new TaobaoForeground(this);
+        running = true;
         overlayContext = this;
         if (Build.VERSION.SDK_INT >= 30) {
             Display screen = getSystemService(DisplayManager.class).getDisplay(Display.DEFAULT_DISPLAY);
-            if (screen != null) overlayContext = createDisplayContext(screen)
-                .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null);
+            if (screen != null) {
+                overlayContext = createDisplayContext(screen)
+                    .createWindowContext(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null);
+            }
         }
         windows = overlayContext.getSystemService(WindowManager.class);
-        NotificationChannel channel = new NotificationChannel(CHANNEL, "淘宝取图", NotificationManager.IMPORTANCE_LOW);
+        NotificationChannel channel = new NotificationChannel(CHANNEL, "搭了么悬浮试穿窗", NotificationManager.IMPORTANCE_LOW);
         getSystemService(NotificationManager.class).createNotificationChannel(channel);
     }
 
     @Override public int onStartCommand(Intent intent, int flags, int id) {
-        if ((intent != null && STOP.equals(intent.getAction())) ||
-                !Settings.canDrawOverlays(this) || !TaobaoForeground.hasAccess(this)) {
+        String action = intent == null ? START_OVERLAY : intent.getAction();
+        if (STOP.equals(action) || !Settings.canDrawOverlays(this)) {
+            if (!Settings.canDrawOverlays(this)) {
+                Toast.makeText(this, "请先在系统设置中允许「搭了么」显示悬浮窗", Toast.LENGTH_LONG).show();
+            }
             stopSelf();
             return START_NOT_STICKY;
         }
-        foreground(projection != null);
-        lastInTaobao = SystemClock.elapsedRealtime();
-        try {
-            if (intent != null) {
-                if (CANCEL_AUTHORIZATION.equals(intent.getAction())) requestingConsentUntil = 0;
-                if (CAPTURE.equals(intent.getAction()) && projection == null) {
-                    requestingConsentUntil = 0;
-                    Intent grant = intent.getParcelableExtra("grant");
-                    int slot = intent.getIntExtra("slot", 1) == 2 ? 2 : 1;
-                    if (grant != null && slot == CaptureSlots.nextEmpty(this)) beginSession(grant, slot);
+
+        // Start foreground with SPECIAL_USE first (never pass MEDIA_PROJECTION before a grant exists on API 34+).
+        updateForeground(projection != null);
+
+        if (CANCEL_AUTHORIZATION.equals(action)) {
+            capturingSlot = 0;
+            showBubble();
+            return START_STICKY;
+        }
+
+        if (SHOW_POPUP.equals(action)) {
+            expandPopup();
+            return START_STICKY;
+        }
+
+        if (intent != null) {
+            Intent grant = intent.getParcelableExtra("grant");
+            int requestedSlot = intent.getIntExtra("slot", activeSlot) == 2 ? 2 : 1;
+            boolean immediateCapture = CAPTURE.equals(action) && intent.getBooleanExtra("immediate", true);
+            if (grant != null) {
+                initProjection(grant);
+                if (immediateCapture && projection != null) {
+                    activeSlot = requestedSlot;
+                    updateSlotChip();
+                    triggerSnapshot(requestedSlot);
+                    return START_STICKY;
                 }
             }
-        } catch (RuntimeException error) {
-            endSession("系统采集授权未生效，可以用系统截图后导入");
         }
-        handler.removeCallbacks(watch);
-        handler.post(watch);
-        return START_NOT_STICKY;
+
+        if (intent != null && intent.getBooleanExtra("openPopupNow", false)) {
+            expandPopup();
+        } else if (!popupAttached) {
+            showBubble();
+        }
+        return START_STICKY;
     }
 
-    private void checkForeground() {
-        if (stopping) return;
-        if (!Settings.canDrawOverlays(this) || !TaobaoForeground.hasAccess(this)) {
-            removeControls();
-            stopSelf();
-            return;
-        }
-        boolean inTaobao = foregroundApp.isActive();
-        long now = SystemClock.elapsedRealtime();
-        if (inTaobao) lastInTaobao = now;
-        boolean awaitingConsent = now < requestingConsentUntil;
-        boolean canCapture = inTaobao && (projection == null || contentVisible);
-        if (!canCapture || captureSlot != 0 || awaitingConsent) removeControls();
-
-        if (projection != null && display != null && !inTaobao && now - lastInTaobao >= 1_200) {
-            endSession("已离开淘宝，采集已结束");
-        } else if (projection != null && captureSlot != 0) {
-            if (!canCapture) {
-                pauseFrames();
-                captureVisibleSince = 0;
-            } else {
-                if (captureVisibleSince == 0) captureVisibleSince = now;
-                if (reader == null && now - captureVisibleSince >= 400) {
-                    try { attachFrames(); }
-                    catch (RuntimeException error) { endSession("系统无法采集淘宝画面，可以用系统截图后导入"); }
-                }
-            }
-        } else if (canCapture && !awaitingConsent && controls == null) {
-            try { showControls(); }
-            catch (RuntimeException error) {
-                Toast.makeText(this, "系统不允许在淘宝显示浮窗，可导入截图", Toast.LENGTH_LONG).show();
-                stopSelf();
-                return;
-            }
-        } else if (!inTaobao && now - lastInTaobao >= 120_000) {
-            stopSelf();
-            return;
-        }
-        handler.postDelayed(watch, 300);
-    }
-
-    private void foreground(boolean capturing) {
-        PendingIntent open = PendingIntent.getActivity(this, 0, MainActivity.reviewCaptures(this), PendingIntent.FLAG_IMMUTABLE);
-        PendingIntent stop = PendingIntent.getService(this, 1, new Intent(this, ProbeService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
+    private void updateForeground(boolean withMediaProjection) {
+        PendingIntent openPopup = PendingIntent.getService(
+            this, 10, new Intent(this, ProbeService.class).setAction(SHOW_POPUP), PendingIntent.FLAG_IMMUTABLE);
+        PendingIntent stopIntent = PendingIntent.getService(
+            this, 11, new Intent(this, ProbeService.class).setAction(STOP), PendingIntent.FLAG_IMMUTABLE);
         Notification note = new Notification.Builder(this, CHANNEL)
-            .setContentTitle("搭了么 · 淘宝取图")
-            .setContentText(capturing ? "屏幕共享开启，只保存你点击采集的画面" : "点此核对已采集的商品图")
-            .setSmallIcon(android.R.drawable.ic_menu_camera).setContentIntent(open).setOngoing(true)
-            .addAction(new Notification.Action.Builder(null, "停止取图", stop).build()).build();
+            .setContentTitle("搭了么 · 淘宝悬浮试穿窗已开启")
+            .setContentText(withMediaProjection
+                ? "在淘宝商品页点右侧「搭」或「抓图」即可直接弹窗试穿"
+                : "在淘宝点右侧「搭」即可直接弹出试穿窗")
+            .setSmallIcon(android.R.drawable.ic_menu_camera)
+            .setContentIntent(openPopup)
+            .setOngoing(true)
+            .addAction(new Notification.Action.Builder(null, "弹出试穿窗", openPopup).build())
+            .addAction(new Notification.Action.Builder(null, "关闭浮窗", stopIntent).build())
+            .build();
         if (Build.VERSION.SDK_INT >= 34) {
             int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
-            if (capturing) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
+            if (withMediaProjection) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
             startForeground(701, note, type);
         } else if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(701, note, capturing ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0);
-        } else startForeground(701, note);
-    }
-
-    private void showControls() {
-        LinearLayout panel = new LinearLayout(overlayContext);
-        panel.setOrientation(LinearLayout.HORIZONTAL);
-        panel.setGravity(Gravity.CENTER_VERTICAL);
-        panel.setPadding(AppStyle.dp(overlayContext, 3), 0, AppStyle.dp(overlayContext, 3), 0);
-        panel.setBackground(AppStyle.shape(overlayContext, AppStyle.PLUM, 26, Color.TRANSPARENT));
-        int slot = CaptureSlots.nextEmpty(this);
-        String label = slot == 0 ? "核对两张图" : slot == 1 ? "采集当前款色" : "采集另一款色";
-        Button capture = AppStyle.button(overlayContext, label, AppStyle.Action.PRIMARY, view -> takeAction(slot));
-        capture.setPadding(AppStyle.dp(overlayContext, 13), 0, AppStyle.dp(overlayContext, 10), 0);
-        panel.addView(capture);
-        View divider = new View(overlayContext);
-        divider.setBackgroundColor(0x65ffffff);
-        panel.addView(divider, new LinearLayout.LayoutParams(AppStyle.dp(overlayContext, 1), AppStyle.dp(overlayContext, 18)));
-        Button close = AppStyle.button(overlayContext, "×", AppStyle.Action.PRIMARY, view -> {
-            removeControls();
-            stopSelf();
-        });
-        close.setTextSize(19);
-        close.setContentDescription("关闭淘宝取图浮窗");
-        panel.addView(close, new LinearLayout.LayoutParams(AppStyle.dp(overlayContext, 44), -2));
-        WindowManager.LayoutParams params = new WindowManager.LayoutParams(-2, -2,
-            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT);
-        params.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
-        params.x = AppStyle.dp(overlayContext, 10);
-        windows.addView(panel, params);
-        controls = panel;
-    }
-
-    private void takeAction(int slot) {
-        if (!foregroundApp.isActive()) { removeControls(); return; }
-        if (captureSlot != 0 || SystemClock.elapsedRealtime() < requestingConsentUntil) return;
-        try {
-            if (slot == 0) {
-                startActivity(MainActivity.reviewCaptures(this));
-                removeControls();
-                stopSelf();
-            } else if (projection != null) {
-                requestShot(slot);
-            } else {
-                Intent request = new Intent(this, CaptureActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                request.putExtra("slot", slot);
-                startActivity(request);
-                requestingConsentUntil = SystemClock.elapsedRealtime() + 60_000;
-                removeControls();
-            }
-        } catch (RuntimeException error) {
-            String message = slot == 0 ? "请返回搭了么核对商品图" : "无法打开系统采集授权，可截图后导入";
-            Toast.makeText(this, message, Toast.LENGTH_LONG).show();
+            startForeground(701, note, withMediaProjection ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0);
+        } else {
+            startForeground(701, note);
         }
     }
 
-    private void removeControls() {
-        if (controls == null) return;
-        windows.removeView(controls);
-        controls = null;
+    private void initProjection(Intent grant) {
+        releaseProjectionOnly();
+        try {
+            updateForeground(true);
+            MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
+            projection = manager.getMediaProjection(Activity.RESULT_OK, grant);
+            if (projection == null) {
+                updateForeground(false);
+                return;
+            }
+            contentWidth = 0;
+            contentHeight = 0;
+            contentVisible = true;
+            final MediaProjection authorized = projection;
+            projection.registerCallback(new MediaProjection.Callback() {
+                @Override public void onStop() {
+                    if (projection == authorized) {
+                        releaseProjectionOnly();
+                        if (!stopping) updateForeground(false);
+                    }
+                }
+
+                @Override public void onCapturedContentResize(int width, int height) {
+                    if (projection != authorized || width <= 0 || height <= 0
+                            || (width == contentWidth && height == contentHeight)) return;
+                    contentWidth = width;
+                    contentHeight = height;
+                    pauseFrames();
+                }
+
+                @Override public void onCapturedContentVisibilityChanged(boolean visible) {
+                    if (projection == authorized) contentVisible = visible;
+                }
+            }, handler);
+        } catch (RuntimeException error) {
+            releaseProjectionOnly();
+            updateForeground(false);
+            Toast.makeText(this, "抓屏授权未生效，点「搭」仍可打开悬浮试穿窗", Toast.LENGTH_SHORT).show();
+        }
     }
 
-    private void beginSession(Intent grant, int slot) {
-        foreground(true);
-        MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
-        projection = manager.getMediaProjection(Activity.RESULT_OK, grant);
-        if (projection == null) throw new IllegalStateException("Missing projection");
-        contentWidth = 0;
-        contentHeight = 0;
-        contentVisible = true;
-        MediaProjection authorized = projection;
-        projection.registerCallback(new MediaProjection.Callback() {
-            @Override public void onStop() {
-                if (projection == authorized) endSession("屏幕采集已停止");
-            }
+    // ==================== FLOATING BUBBLE DOCK ====================
 
-            @Override public void onCapturedContentResize(int width, int height) {
-                if (projection != authorized || width <= 0 || height <= 0
-                        || (width == contentWidth && height == contentHeight)) return;
-                contentWidth = width;
-                contentHeight = height;
-                pauseFrames();
-            }
+    private void ensureBubbleBuilt() {
+        if (bubbleView != null) return;
+        bubbleView = new LinearLayout(overlayContext);
+        bubbleView.setOrientation(LinearLayout.VERTICAL);
+        bubbleView.setGravity(Gravity.CENTER_HORIZONTAL);
+        bubbleView.setPadding(dp(2), dp(2), dp(2), dp(2));
 
-            @Override public void onCapturedContentVisibilityChanged(boolean visible) {
-                if (projection == authorized) contentVisible = visible;
-            }
-        }, handler);
-        requestShot(slot);
+        // Top coral circular button: "搭" (tap to open in-Taobao try-on popup, drag to move)
+        LinearLayout mainOrb = new LinearLayout(overlayContext);
+        mainOrb.setOrientation(LinearLayout.VERTICAL);
+        mainOrb.setGravity(Gravity.CENTER);
+        GradientDrawable orbBg = new GradientDrawable();
+        orbBg.setShape(GradientDrawable.OVAL);
+        orbBg.setColor(0xFFF1522D);
+        orbBg.setStroke(dp(2), 0xFFFFFFFF);
+        mainOrb.setBackground(orbBg);
+        mainOrb.setElevation(dp(8));
+
+        TextView orbChar = new TextView(overlayContext);
+        orbChar.setText("搭");
+        orbChar.setTextColor(Color.WHITE);
+        orbChar.setTextSize(17);
+        orbChar.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        orbChar.setIncludeFontPadding(false);
+        mainOrb.addView(orbChar);
+
+        TextView orbSub = new TextView(overlayContext);
+        orbSub.setText("试穿");
+        orbSub.setTextColor(0xF0FFFFFF);
+        orbSub.setTextSize(9);
+        orbSub.setIncludeFontPadding(false);
+        mainOrb.addView(orbSub);
+
+        bubbleView.addView(mainOrb, new LinearLayout.LayoutParams(dp(54), dp(54)));
+
+        // Bottom sleek dark mini pill: "抓图" (1-tap capture Taobao screen -> auto-open popup)
+        TextView quickSnap = new TextView(overlayContext);
+        quickSnap.setText("抓图");
+        quickSnap.setTextColor(Color.WHITE);
+        quickSnap.setTextSize(11);
+        quickSnap.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        quickSnap.setGravity(Gravity.CENTER);
+        quickSnap.setPadding(dp(8), dp(5), dp(8), dp(5));
+        GradientDrawable snapBg = new GradientDrawable();
+        snapBg.setColor(0xE61F1B18);
+        snapBg.setCornerRadius(dp(12));
+        snapBg.setStroke(dp(1), 0x66FFFFFF);
+        quickSnap.setBackground(snapBg);
+        quickSnap.setElevation(dp(6));
+        LinearLayout.LayoutParams snapLp = new LinearLayout.LayoutParams(dp(52), -2);
+        snapLp.topMargin = dp(5);
+        bubbleView.addView(quickSnap, snapLp);
+
+        DisplayMetrics dm = screenMetrics();
+        bubbleParams = new WindowManager.LayoutParams(
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.WRAP_CONTENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+            PixelFormat.TRANSLUCENT);
+        bubbleParams.gravity = Gravity.TOP | Gravity.START;
+        bubbleParams.x = Math.max(dp(6), dm.widthPixels - dp(66));
+        bubbleParams.y = Math.round(dm.heightPixels * 0.42f);
+
+        attachDragAndTap(mainOrb, () -> expandPopup());
+        attachDragAndTap(quickSnap, () -> requestTaobaoCapture(activeSlot));
     }
 
-    private void requestShot(int slot) {
-        removeControls();
-        captureSlot = slot;
-        captureVisibleSince = 0;
-        handler.removeCallbacks(idleTimeout);
+    private void attachDragAndTap(View target, Runnable onTap) {
+        target.setOnTouchListener(new View.OnTouchListener() {
+            private float downRawX, downRawY;
+            private int startX, startY;
+            private boolean dragged;
+
+            @Override public boolean onTouch(View v, MotionEvent event) {
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downRawX = event.getRawX();
+                        downRawY = event.getRawY();
+                        startX = bubbleParams.x;
+                        startY = bubbleParams.y;
+                        dragged = false;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        float dx = event.getRawX() - downRawX;
+                        float dy = event.getRawY() - downRawY;
+                        if (Math.hypot(dx, dy) > dp(8)) dragged = true;
+                        if (dragged && bubbleAttached) {
+                            DisplayMetrics dm = screenMetrics();
+                            bubbleParams.x = Math.max(0, Math.min(dm.widthPixels - dp(58), Math.round(startX + dx)));
+                            bubbleParams.y = Math.max(dp(36), Math.min(dm.heightPixels - dp(120), Math.round(startY + dy)));
+                            try { windows.updateViewLayout(bubbleView, bubbleParams); } catch (RuntimeException ignored) { }
+                        }
+                        return true;
+                    case MotionEvent.ACTION_UP:
+                        if (!dragged) {
+                            onTap.run();
+                        } else if (bubbleAttached) {
+                            DisplayMetrics dm = screenMetrics();
+                            int mid = dm.widthPixels / 2;
+                            bubbleParams.x = (bubbleParams.x + dp(29) < mid) ? dp(6) : Math.max(dp(6), dm.widthPixels - dp(64));
+                            try { windows.updateViewLayout(bubbleView, bubbleParams); } catch (RuntimeException ignored) { }
+                        }
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
+    }
+
+    private void showBubble() {
+        detachPopup();
+        ensureBubbleBuilt();
+        if (bubbleAttached) return;
+        try {
+            windows.addView(bubbleView, bubbleParams);
+            bubbleAttached = true;
+        } catch (RuntimeException error) {
+            Toast.makeText(this, "系统拦截悬浮球显示，请检查「悬浮窗」权限", Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void detachBubble() {
+        if (!bubbleAttached || bubbleView == null) return;
+        try { windows.removeView(bubbleView); } catch (RuntimeException ignored) { }
+        bubbleAttached = false;
+    }
+
+    // ==================== EXPANDABLE IN-TAOBAO POPUP WINDOW ====================
+
+    private void ensurePopupBuilt() {
+        if (popupView != null) return;
+        popupView = new PopupContainer(overlayContext);
+        popupView.setOrientation(LinearLayout.VERTICAL);
+        GradientDrawable cardBg = new GradientDrawable();
+        cardBg.setColor(0xFFF8F5F1);
+        cardBg.setCornerRadius(dp(20));
+        cardBg.setStroke(dp(1.5f), 0x331F1B18);
+        popupView.setBackground(cardBg);
+        popupView.setClipToOutline(true);
+        popupView.setElevation(dp(18));
+
+        // Top bar (dark warm header, draggable vertically so user can peek at Taobao)
+        LinearLayout header = new LinearLayout(overlayContext);
+        header.setOrientation(LinearLayout.HORIZONTAL);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setBackgroundColor(0xFF1F1B18);
+        header.setPadding(dp(12), dp(8), dp(8), dp(8));
+
+        popupTitleView = new TextView(overlayContext);
+        popupTitleView.setText("搭了么 · 淘宝悬浮窗");
+        popupTitleView.setTextColor(Color.WHITE);
+        popupTitleView.setTextSize(13);
+        popupTitleView.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        popupTitleView.setSingleLine(true);
+        header.addView(popupTitleView, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        // Slot A/B selector chip for dual-color comparison
+        slotChipView = headerChip("款A", 0xFF3A342F, Color.WHITE, v -> {
+            activeSlot = activeSlot == 1 ? 2 : 1;
+            updateSlotChip();
+            Toast.makeText(this, "下次抓图将放入 款色 " + (activeSlot == 1 ? "A" : "B"), Toast.LENGTH_SHORT).show();
+        });
+        header.addView(slotChipView, chipLp(4));
+
+        // Primary 1-tap capture Taobao screen button
+        captureBtnView = headerChip("抓淘宝图", 0xFFF1522D, Color.WHITE, v -> requestTaobaoCapture(activeSlot));
+        header.addView(captureBtnView, chipLp(5));
+
+        // Fullscreen app button
+        TextView fullBtn = headerChip("全屏", 0xFF3A342F, 0xFFEBE6DF, v -> openFullApp(false));
+        header.addView(fullBtn, chipLp(4));
+
+        // Minimize back to floating bubble
+        TextView minBtn = headerChip("—", 0xFF3A342F, Color.WHITE, v -> showBubble());
+        header.addView(minBtn, chipLp(4));
+
+        // Close floating overlay completely
+        TextView closeBtn = headerChip("×", 0xFF5A2A2E, Color.WHITE, v -> stopSelf());
+        header.addView(closeBtn, chipLp(4));
+
+        popupView.addView(header, new LinearLayout.LayoutParams(-1, -2));
+
+        // Vertical drag on title lets user slide popup up/down over Taobao
+        popupTitleView.setOnTouchListener(new View.OnTouchListener() {
+            private float downRawY;
+            private int startY;
+
+            @Override public boolean onTouch(View v, MotionEvent event) {
+                if (!popupAttached) return false;
+                switch (event.getActionMasked()) {
+                    case MotionEvent.ACTION_DOWN:
+                        downRawY = event.getRawY();
+                        startY = popupParams.y;
+                        return true;
+                    case MotionEvent.ACTION_MOVE:
+                        DisplayMetrics dm = screenMetrics();
+                        int dy = Math.round(event.getRawY() - downRawY);
+                        popupParams.y = Math.max(dp(24), Math.min(dm.heightPixels - dp(180), startY + dy));
+                        try { windows.updateViewLayout(popupView, popupParams); } catch (RuntimeException ignored) { }
+                        return true;
+                    default:
+                        return false;
+                }
+            }
+        });
+
+        // Embedded interactive WebView (MUST use ContextThemeWrapper(applicationContext) — safe on Android 8..15)
+        FrameLayout bodyHost = new FrameLayout(overlayContext);
+        bodyHost.setBackgroundColor(0xFFF4F1E9);
+        try {
+            Context webCtx = new ContextThemeWrapper(getApplicationContext(), android.R.style.Theme_DeviceDefault_Light);
+            popupWebView = new WebView(webCtx);
+            configurePopupWebView(popupWebView);
+            bodyHost.addView(popupWebView, new FrameLayout.LayoutParams(-1, -1));
+        } catch (Throwable error) {
+            TextView fallback = new TextView(overlayContext);
+            fallback.setText("当前系统限制悬浮窗内嵌网页，请点右上角「抓淘宝图」后点「全屏」查看试穿效果。\n(" + error.getMessage() + ")");
+            fallback.setTextColor(0xFF2B2226);
+            fallback.setTextSize(14);
+            fallback.setPadding(dp(20), dp(24), dp(20), dp(24));
+            bodyHost.addView(fallback, new FrameLayout.LayoutParams(-1, -2));
+        }
+        popupView.addView(bodyHost, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        DisplayMetrics dm = screenMetrics();
+        int popupW = Math.min(dp(440), Math.round(dm.widthPixels * 0.94f));
+        int popupH = Math.round(dm.heightPixels * 0.76f);
+        popupParams = new WindowManager.LayoutParams(
+            popupW,
+            popupH,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+            PixelFormat.TRANSLUCENT);
+        popupParams.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+        popupParams.y = Math.max(dp(42), Math.round(dm.heightPixels * 0.14f));
+        popupParams.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
+    }
+
+    private void configurePopupWebView(WebView wv) {
+        WebSettings s = wv.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        s.setUseWideViewPort(true);
+        s.setLoadWithOverviewMode(true);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        }
+        wv.addJavascriptInterface(new PopupJsBridge(), "DalemeNative");
+        wv.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) {
+                if (url == null || url.startsWith("about:") || url.startsWith("data:")) return;
+                popupPageReady = true;
+                if (popupTitleView != null) popupTitleView.setText("搭了么 · 淘宝内试穿");
+                if (pendingInjectSlot != 0) {
+                    int slot = pendingInjectSlot;
+                    pendingInjectSlot = 0;
+                    handler.postDelayed(() -> injectSlotIntoPopupWebView(slot, 0), 500);
+                }
+            }
+
+            @Override public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
+                if (request != null && !request.isForMainFrame()) return;
+                popupPageReady = false;
+                if (popupTitleView != null) popupTitleView.setText("搭了么 · 连接中断");
+                String base = AppConfig.getBaseUrl(ProbeService.this);
+                String html = "<html><meta name='viewport' content='width=device-width,initial-scale=1'/>"
+                    + "<body style='font-family:sans-serif;background:#f4f1e9;color:#1a1813;padding:20px;'>"
+                    + "<h3 style='margin-top:0'>悬浮试穿窗暂时连不上服务</h3>"
+                    + "<p style='color:#686255;font-size:13px'>当前地址：" + base + "</p>"
+                    + "<button onclick='window.DalemeNative.reconnect()' style='padding:10px 16px;border:none;border-radius:10px;background:#f1522d;color:#fff;font-size:14px;'>重新加载</button>"
+                    + "<button onclick='window.DalemeNative.openFullApp()' style='margin-left:8px;padding:10px 16px;border:1px solid #ccc;border-radius:10px;background:#fff;color:#1a1813;font-size:14px;'>打开主App改地址</button>"
+                    + "</body></html>";
+                view.loadDataWithBaseURL(null, html, "text/html", "utf-8", null);
+            }
+        });
+        wv.setWebChromeClient(new WebChromeClient() {
+            @Override public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> filePathCallback, FileChooserParams params) {
+                deliverFileResult(null);
+                activeFileCallback = filePathCallback;
+                try {
+                    Intent pick = new Intent(ProbeService.this, OverlayFilePickerActivity.class)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(pick);
+                    return true;
+                } catch (RuntimeException error) {
+                    deliverFileResult(null);
+                    Toast.makeText(ProbeService.this, "请点顶部「抓淘宝图」或「全屏」上传照片", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+            }
+        });
+    }
+
+    private void loadPopupWebIfNeeded(boolean forceReload) {
+        if (popupWebView == null) return;
+        String base = AppConfig.getBaseUrl(this);
+        if (!forceReload && popupPageReady && base.equals(loadedBaseUrl)) return;
+        loadedBaseUrl = base;
+        popupPageReady = false;
+        if (popupTitleView != null) popupTitleView.setText("搭了么 · 加载中…");
+        popupWebView.loadUrl(base + "/#/vtryon");
+    }
+
+    private void expandPopup() {
+        detachBubble();
+        ensurePopupBuilt();
+        loadPopupWebIfNeeded(false);
+        updateSlotChip();
+        if (!popupAttached) {
+            try {
+                windows.addView(popupView, popupParams);
+                popupAttached = true;
+            } catch (RuntimeException error) {
+                Toast.makeText(this, "无法弹出悬浮试穿窗，请确认已开启悬浮窗权限", Toast.LENGTH_LONG).show();
+                showBubble();
+                return;
+            }
+        }
+        if (popupPageReady && pendingInjectSlot != 0) {
+            int slot = pendingInjectSlot;
+            pendingInjectSlot = 0;
+            injectSlotIntoPopupWebView(slot, 0);
+        }
+    }
+
+    private void detachPopup() {
+        if (!popupAttached || popupView == null) return;
+        try { windows.removeView(popupView); } catch (RuntimeException ignored) { }
+        popupAttached = false;
+    }
+
+    private void updateSlotChip() {
+        if (slotChipView != null) {
+            slotChipView.setText(activeSlot == 1 ? "款A" : "款B");
+        }
+    }
+
+    // ==================== ONE-TAP TAOBAO SCREEN CAPTURE ====================
+
+    private void requestTaobaoCapture(int slot) {
+        if (capturingSlot != 0) return;
+        if (projection != null) {
+            triggerSnapshot(slot);
+            return;
+        }
+        // Request one-time MediaProjection authorization via translucent CaptureActivity.
+        detachPopup();
+        detachBubble();
+        try {
+            Intent req = new Intent(this, CaptureActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            req.putExtra("slot", slot);
+            req.putExtra("immediate", true);
+            startActivity(req);
+        } catch (RuntimeException error) {
+            Toast.makeText(this, "系统限制后台拉起抓屏，请从搭了么点「淘宝悬浮窗」授权一次，或直接在弹窗上传", Toast.LENGTH_LONG).show();
+            expandPopup();
+        }
+    }
+
+    private void triggerSnapshot(int slot) {
+        if (projection == null) {
+            requestTaobaoCapture(slot);
+            return;
+        }
+        capturingSlot = slot;
+        // Completely detach both bubble and popup so SurfaceFlinger renders unobstructed Taobao underneath!
+        detachPopup();
+        detachBubble();
         handler.removeCallbacks(shotTimeout);
-        handler.postDelayed(shotTimeout, 9_000);
+        handler.postDelayed(shotTimeout, 6_000);
+        // Wait 260ms so Taobao surface is 100% clean before grabbing the frame.
+        handler.postDelayed(() -> {
+            if (stopping || capturingSlot == 0 || projection == null) return;
+            try {
+                attachFrames();
+                // On static Taobao pages, nudge SurfaceFlinger with a 1x1 invisible view so VirtualDisplay emits a frame immediately.
+                handler.postDelayed(this::nudgeFrameComposition, 180);
+            } catch (RuntimeException error) {
+                onShotError("抓屏失败，请重试或直接上传商品图");
+            }
+        }, 260);
+    }
+
+    private void nudgeFrameComposition() {
+        if (stopping || capturingSlot == 0 || reader == null) return;
+        try {
+            View pulse = new View(overlayContext);
+            pulse.setBackgroundColor(0x01000000);
+            WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
+                1, 1,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE,
+                PixelFormat.TRANSLUCENT);
+            lp.gravity = Gravity.TOP | Gravity.START;
+            windows.addView(pulse, lp);
+            handler.postDelayed(() -> {
+                try { windows.removeView(pulse); } catch (RuntimeException ignored) { }
+            }, 60);
+        } catch (RuntimeException ignored) { }
     }
 
     private void attachFrames() {
-        DisplayMetrics metrics = new DisplayMetrics();
-        windows.getDefaultDisplay().getRealMetrics(metrics);
-        Rect bounds = Build.VERSION.SDK_INT >= 30 ? windows.getMaximumWindowMetrics().getBounds()
+        DisplayMetrics metrics = screenMetrics();
+        Rect bounds = Build.VERSION.SDK_INT >= 30
+            ? windows.getMaximumWindowMetrics().getBounds()
             : new Rect(0, 0, metrics.widthPixels, metrics.heightPixels);
         int width = contentWidth > 0 ? contentWidth : bounds.width();
         int height = contentHeight > 0 ? contentHeight : bounds.height();
         contentWidth = width;
         contentHeight = height;
+        pauseFrames();
         reader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2);
         reader.setOnImageAvailableListener(this::readFrame, handler);
         if (display == null) {
@@ -279,12 +680,8 @@ public final class ProbeService extends Service {
     }
 
     private void readFrame(ImageReader source) {
-        if (reader != source || captureSlot == 0) return;
-        if (!contentVisible || !foregroundApp.isActive()) {
-            pauseFrames();
-            captureVisibleSince = 0;
-            return;
-        }
+        if (reader != source || capturingSlot == 0 || !contentVisible) return;
+        int slot = capturingSlot;
         boolean automatic;
         try (Image image = source.acquireLatestImage()) {
             if (image == null) return;
@@ -294,26 +691,67 @@ public final class ProbeService extends Service {
             Bitmap frame = Bitmap.createBitmap(padded, 0, 0, image.getWidth(), image.getHeight());
             try {
                 if (!visible(frame)) return;
-                automatic = CaptureSlots.saveCapture(this, captureSlot, frame);
+                automatic = CaptureSlots.saveCapture(this, slot, frame);
             } finally {
                 if (frame != padded) frame.recycle();
                 padded.recycle();
             }
         } catch (IOException | RuntimeException error) {
-            endSession("保存采集图失败，可以重新取图");
+            onShotError("保存淘宝商品图失败，请重试");
             return;
         }
-        String status = automatic ? "已自动裁出商品图" : "已保存截图，请在核对页手动裁剪";
-        if (CaptureSlots.nextEmpty(this) == 0) {
-            endSession(status + "。点「核对两张图」");
-        } else {
-            handler.removeCallbacks(shotTimeout);
-            captureSlot = 0;
-            if (pauseFrames()) {
-                handler.postDelayed(idleTimeout, 90_000);
-                Toast.makeText(this, status + "。切换另一款色后继续采集", Toast.LENGTH_LONG).show();
-            }
+
+        handler.removeCallbacks(shotTimeout);
+        capturingSlot = 0;
+        pauseFrames();
+
+        // Advance active slot A -> B -> A so user can effortlessly capture two colors for A|B comparison!
+        activeSlot = slot == 1 ? 2 : 1;
+        pendingInjectSlot = slot;
+        Toast.makeText(this, (automatic ? "已抓取并裁出" : "已抓取") + "淘宝款色" + (slot == 1 ? " A" : " B") + "，正在载入悬浮试穿窗…", Toast.LENGTH_SHORT).show();
+        expandPopup();
+    }
+
+    private void injectSlotIntoPopupWebView(int slot, int attempt) {
+        if (popupWebView == null || stopping) return;
+        if (!popupPageReady) {
+            pendingInjectSlot = slot;
+            return;
         }
+        try {
+            byte[] jpeg = CaptureSlots.readBestJpegBytes(this, slot);
+            if (jpeg == null || jpeg.length == 0) return;
+            String dataUrl = "data:image/jpeg;base64," + Base64.encodeToString(jpeg, Base64.NO_WRAP);
+            String label = "淘宝款色" + (slot == 1 ? "A" : "B");
+            String js = "(function(){"
+                + "if(location.hash.indexOf('#/vtryon')!==0){location.hash='#/vtryon';return 'NAV';}"
+                + "if(typeof window.__dalemeReceiveNativeCapture==='function'){"
+                + "window.__dalemeReceiveNativeCapture(" + slot + "," + JSONObject.quote(dataUrl) + "," + JSONObject.quote(label) + ");"
+                + "return 'OK';}"
+                + "return 'WAIT';})()";
+            popupWebView.evaluateJavascript(js, value -> {
+                if (value == null || !value.contains("OK")) {
+                    if (attempt < 8) {
+                        handler.postDelayed(() -> injectSlotIntoPopupWebView(slot, attempt + 1), 420);
+                    }
+                }
+            });
+        } catch (IOException error) {
+            Toast.makeText(this, "读取抓拍图失败，请重试", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void onShotTimeout() {
+        if (capturingSlot == 0) return;
+        onShotError("未能获取当前画面（可先轻滑一下淘宝商品图再点「抓图」）");
+    }
+
+    private void onShotError(String msg) {
+        handler.removeCallbacks(shotTimeout);
+        capturingSlot = 0;
+        pauseFrames();
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
+        expandPopup();
     }
 
     private boolean visible(Bitmap frame) {
@@ -324,49 +762,172 @@ public final class ProbeService extends Service {
             for (int x = 2; x <= 10; x++) {
                 int pixel = frame.getPixel(x * frame.getWidth() / 12, y * frame.getHeight() / 12);
                 int level = Math.max(Math.max((pixel >> 16) & 255, (pixel >> 8) & 255), pixel & 255);
-                if (level > 28) lightPixels++;
+                if (level > 24) lightPixels++;
                 darkest = Math.min(darkest, level);
                 brightest = Math.max(brightest, level);
             }
         }
-        return lightPixels >= 8 && brightest - darkest >= 16;
+        return lightPixels >= 6 && brightest - darkest >= 12;
     }
 
-    private boolean pauseFrames() {
-        if (reader == null) return true;
+    private void pauseFrames() {
+        if (reader == null) return;
         ImageReader paused = reader;
         reader = null;
         try {
             if (display != null) display.setSurface(null);
-            return true;
-        } catch (RuntimeException error) {
-            endSession("无法暂停采集画面，请重试");
-            return false;
+        } catch (RuntimeException ignored) {
         } finally {
-            paused.close();
+            try { paused.close(); } catch (RuntimeException ignored) { }
         }
     }
 
-    private void endSession(String status) {
+    private void releaseProjectionOnly() {
         handler.removeCallbacks(shotTimeout);
-        handler.removeCallbacks(idleTimeout);
-        if (display != null) { display.release(); display = null; }
-        if (reader != null) { reader.close(); reader = null; }
-        MediaProjection finished = projection;
-        projection = null;
-        captureSlot = 0;
-        captureVisibleSince = 0;
-        if (finished != null) finished.stop();
-        if (stopping) return;
-        foreground(false);
-        Toast.makeText(this, status, Toast.LENGTH_LONG).show();
+        capturingSlot = 0;
+        if (display != null) {
+            try { display.release(); } catch (RuntimeException ignored) { }
+            display = null;
+        }
+        if (reader != null) {
+            try { reader.close(); } catch (RuntimeException ignored) { }
+            reader = null;
+        }
+        if (projection != null) {
+            MediaProjection finished = projection;
+            projection = null;
+            try { finished.stop(); } catch (RuntimeException ignored) { }
+        }
+    }
+
+    private void openFullApp(boolean importCaptures) {
+        showBubble();
+        try {
+            Intent intent = new Intent(this, WebAppActivity.class)
+                .putExtra(WebAppActivity.EXTRA_IMPORT_CAPTURES, importCaptures)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+        } catch (RuntimeException error) {
+            Toast.makeText(this, "请从桌面切换回「搭了么」App", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    // ==================== HELPERS ====================
+
+    private TextView headerChip(String label, int fillColor, int textColor, View.OnClickListener click) {
+        TextView tv = new TextView(overlayContext);
+        tv.setText(label);
+        tv.setTextColor(textColor);
+        tv.setTextSize(11.5f);
+        tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
+        tv.setGravity(Gravity.CENTER);
+        tv.setPadding(dp(9), dp(6), dp(9), dp(6));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(fillColor);
+        bg.setCornerRadius(dp(11));
+        tv.setBackground(bg);
+        tv.setOnClickListener(click);
+        return tv;
+    }
+
+    private LinearLayout.LayoutParams chipLp(int leftMarginDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+        lp.leftMargin = dp(leftMarginDp);
+        return lp;
+    }
+
+    private DisplayMetrics screenMetrics() {
+        DisplayMetrics metrics = new DisplayMetrics();
+        if (Build.VERSION.SDK_INT >= 30) {
+            Rect b = windows.getMaximumWindowMetrics().getBounds();
+            metrics.widthPixels = b.width();
+            metrics.heightPixels = b.height();
+            metrics.density = overlayContext.getResources().getDisplayMetrics().density;
+            metrics.densityDpi = overlayContext.getResources().getDisplayMetrics().densityDpi;
+        } else {
+            windows.getDefaultDisplay().getRealMetrics(metrics);
+        }
+        return metrics;
+    }
+
+    private int dp(float amount) {
+        return Math.round(overlayContext.getResources().getDisplayMetrics().density * amount);
     }
 
     @Override public void onDestroy() {
         stopping = true;
-        handler.removeCallbacks(watch);
-        endSession("");
-        removeControls();
+        running = false;
+        deliverFileResult(null);
+        handler.removeCallbacksAndMessages(null);
+        releaseProjectionOnly();
+        detachPopup();
+        detachBubble();
+        if (popupWebView != null) {
+            try { popupWebView.destroy(); } catch (RuntimeException ignored) { }
+            popupWebView = null;
+        }
         super.onDestroy();
+    }
+
+    /** Popup container that gracefully collapses back to the floating bubble on Back key. */
+    private final class PopupContainer extends LinearLayout {
+        PopupContainer(Context ctx) { super(ctx); }
+
+        @Override public boolean dispatchKeyEvent(KeyEvent event) {
+            if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+                if (popupWebView != null && popupWebView.canGoBack()) {
+                    popupWebView.goBack();
+                } else {
+                    showBubble();
+                }
+                return true;
+            }
+            return super.dispatchKeyEvent(event);
+        }
+    }
+
+    /** JS bridge exposed inside the floating popup WebView. */
+    final class PopupJsBridge {
+        @JavascriptInterface public void captureFromTaobao() {
+            handler.post(() -> requestTaobaoCapture(activeSlot));
+        }
+
+        @JavascriptInterface public void minimizePopup() {
+            handler.post(() -> showBubble());
+        }
+
+        @JavascriptInterface public void openFullApp() {
+            handler.post(() -> ProbeService.this.openFullApp(false));
+        }
+
+        @JavascriptInterface public void reconnect() {
+            handler.post(() -> loadPopupWebIfNeeded(true));
+        }
+
+        @JavascriptInterface public void openUrlDialog() {
+            handler.post(() -> ProbeService.this.openFullApp(false));
+        }
+
+        @JavascriptInterface public void importCaptures() {
+            handler.post(() -> injectSlotIntoPopupWebView(1, 0));
+        }
+
+        @JavascriptInterface public void openArCamera() {
+            handler.post(() -> {
+                showBubble();
+                try {
+                    startActivity(new Intent(ProbeService.this, ArCameraActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (RuntimeException ignored) { }
+            });
+        }
+
+        @JavascriptInterface public void openNativeTools() {
+            handler.post(() -> {
+                showBubble();
+                try {
+                    startActivity(new Intent(ProbeService.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                } catch (RuntimeException ignored) { }
+            });
+        }
     }
 }

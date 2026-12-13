@@ -1,0 +1,48 @@
+{
+  "garmentName": "深棕工装夹克",
+  "category": "outer",
+  "totalWardrobe": 5,
+  "activatedCount": 5,
+  "activationRate": 100,
+  "outfitCount": 3,
+  "coveredScenes": [
+    "日常通勤",
+    "约会聚会",
+    "周末休闲",
+    "见客户"
+  ],
+  "estimatedSeasonWears": 20,
+  "priceYuan": 299,
+  "costPerWear": 14.95,
+  "grade": "可搭组合较多",
+  "missingCategories": [],
+  "sampleCombos": [
+    {
+      "scene": "日常通勤",
+      "items": [
+        "白色衬衫",
+        "黑色长裤",
+        "白色板鞋"
+      ]
+    },
+    {
+      "scene": "日常通勤",
+      "items": [
+        "白色衬衫",
+        "蓝色牛仔裤",
+        "白色板鞋"
+      ]
+    },
+    {
+      "scene": "日常通勤",
+      "items": [
+        "灰色针织衫",
+        "黑色长裤",
+        "白色板鞋"
+      ]
+    }
+  ],
+  "duplicates": [],
+  "duplicationWarning": null,
+  "tip": "这件单品可激活你衣橱中 5/5 件已有衣物，组合出 3 套不重样穿搭，本次规则未触发重复预警。"
+}

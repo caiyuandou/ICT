@@ -1,3 +1,4 @@
+import { purchaseAdvice } from '../purchase.js';
 import { api } from '../api.js';
 import { state, refresh } from '../store.js';
 import { prepareImage } from '../image.js';
@@ -53,7 +54,12 @@ let autoLayerQueue = [];
 let criticScene = '日常通勤';
 let criticResult = null;
 let criticLoading = false;
-let activationPrice = '299';
+let activationPrice = '';
+let requirement = 'unknown';
+let currentImage = null;
+let chartSource = '示例尺码表';
+let reviewedKey = '';
+let activationKey = '';
 let activationResult = null;
 let activationLoading = false;
 let sizeChart = SAMPLE_SIZE_CHART.map((r) => ({ ...r }));
@@ -285,7 +291,7 @@ export async function renderVirtualTryon(root) {
       <a class="back" href="#/home">${icon('chevron', 16)} 首页</a>
       <div class="page-title">
         <h1>AI 真人试穿</h1>
-        <p>选身材模特或传自己全身照 · 上传任意淘宝商品图真实上身</p>
+        <p>选择模特或本人照片，预览商品上身效果</p>
       </div>
       <a class="btn btn--ghost btn--sm" href="#/eval">评测看板</a>
     </header>
@@ -418,9 +424,9 @@ export async function renderVirtualTryon(root) {
       : null;
 
     const fitInfo = computeSizeFit(sizeChart, selectedSize, measurements.heightCm, measurements.weightKg, measurements.gender);
-    const rulerOverlay = showSizeRuler && fitInfo.current
+    const rulerOverlay = slot.category !== 'bottom' && showSizeRuler && fitInfo.current
       ? `<div class="vt-size-ruler" style="top:${fitInfo.current.hemPercent}%">
-          <span class="vt-size-ruler-tag">${esc(fitInfo.current.size)} 码真实衣长 ${fitInfo.current.lengthCm}cm · ${esc(fitInfo.current.fitLabel)}</span>
+          <span class="vt-size-ruler-tag">${esc(fitInfo.current.size)} 码${chartSource} · 参考衣长 ${fitInfo.current.lengthCm}cm · ${esc(fitInfo.current.fitLabel)}</span>
         </div>`
       : '';
 
@@ -565,12 +571,13 @@ export async function renderVirtualTryon(root) {
                 }
               </button>
             </div>
+            ${decisionPanel()}
             <div class="vt-decision-bar">
               <button type="button" class="btn btn--dark btn--sm" data-decide="buy" ${decisionBusy ? 'disabled' : ''}>
                 ✓ 决定入手（入衣橱）
               </button>
               <button type="button" class="btn btn--ghost btn--sm vt-skip-btn" data-decide="skip" ${decisionBusy ? 'disabled' : ''}>
-                ✕ 理性拔草（省下 ¥${esc(activationPrice || '299')}）
+                ✕ 暂不购买
               </button>
               <button type="button" class="btn btn--ghost btn--sm" data-build-poster ${posterBusy ? 'disabled' : ''}>
                 ${posterBusy ? '正在排版海报…' : '生成买前决策海报'}
@@ -590,23 +597,23 @@ export async function renderVirtualTryon(root) {
     return `<section class="card vt-ledger-card">
       <div class="vt-critic-head">
         <div>
-          <strong>理性消费账本 & ESG 降退货减碳看板</strong>
-          <p class="muted">记录每一次“买它 / 理性拔草”决策，量化少退货省下的预算与碳足迹</p>
+          <strong>我的购买决定</strong>
+          <p class="muted">按填写的标价汇总，未填价格不计入金额。该金额不代表实际节省。</p>
         </div>
         <a class="link-btn" href="#/eval">查看完整评测 →</a>
       </div>
       <div class="vt-kpi-grid">
         <div class="vt-kpi vt-kpi--emerald">
           <strong>¥${ledgerData.savedYuan}</strong>
-          <span>累计劝退冲动消费</span>
+          <span>未购商品标价合计</span>
         </div>
         <div class="vt-kpi">
           <strong>${ledgerData.avoidedDuplicates} 次</strong>
-          <span>撞衫雷达成功避坑</span>
+          <span>有重复提示且未购</span>
         </div>
         <div class="vt-kpi">
-          <strong>${ledgerData.estimatedCo2KgSaved} kg</strong>
-          <span>预估减少退货 CO₂e</span>
+          <strong>${ledgerData.skippedCount} 次</strong>
+          <span>记录暂不购买</span>
         </div>
       </div>
       ${
@@ -616,9 +623,9 @@ export async function renderVirtualTryon(root) {
                 .slice(0, 4)
                 .map(
                   (d) => `<li class="vt-ledger-item">
-                    <span class="vt-ledger-tag ${d.action === 'skip' ? 'is-skip' : 'is-buy'}">${d.action === 'skip' ? '拔草省钱' : '理性入手'}</span>
+                    <span class="vt-ledger-tag ${d.action === 'skip' ? 'is-skip' : 'is-buy'}">${d.action === 'skip' ? '暂不购买' : '理性入手'}</span>
                     <div class="vt-ledger-info">
-                      <strong>${esc(d.garmentName)} · ¥${d.priceYuan}</strong>
+                      <strong>${esc(d.garmentName)} · ${d.priceYuan ? '¥' + d.priceYuan : '未填价格'}</strong>
                       <span>${esc(d.reason)}</span>
                     </div>
                   </li>`
@@ -631,14 +638,15 @@ export async function renderVirtualTryon(root) {
   }
 
   function renderSizeFitPanel() {
+    if (currentSlot().category === 'bottom') return '<p class="muted">下装请核对裤长、腰围和臀围，上衣比例估算不适用于下装。</p>';
     const fit = computeSizeFit(sizeChart, selectedSize, measurements.heightCm, measurements.weightKg, measurements.gender);
     const cur = fit.current;
     return `<section class="card vt-step-card vt-size-card">
       <div class="vt-step-head">
         <span class="vt-step-num">3</span>
         <div>
-          <h3>尺码几何感知（真实衣长落点线 · 防尺码退货）</h3>
-          <p class="muted">上传淘宝尺码表截图 AI 识图，或直接切换 S/M/L/XL 在试穿图上标出真实衣长落点</p>
+          <h3>${chartSource} · 衣长估算与尺码参考</h3>
+          <p class="muted">按身高和固定人体比例估算，适用于站立全身照。坐姿、裁剪和透视会影响位置，请核对实物尺寸。</p>
         </div>
       </div>
 
@@ -661,7 +669,7 @@ export async function renderVirtualTryon(root) {
         ${fit.evaluated
           .map(
             (r) => `<button type="button" class="chip${r.size === cur.size ? ' is-active' : ''}" data-select-size="${esc(r.size)}">
-              ${esc(r.size)} 码（衣长 ${r.lengthCm}cm）${r.size === fit.recommended.size ? ' · 推荐' : ''}
+              ${esc(r.size)} 码（${chartSource} · 参考衣长 ${r.lengthCm}cm）${r.size === fit.recommended.size ? ' · 推荐' : ''}
             </button>`
           )
           .join('')}
@@ -669,10 +677,10 @@ export async function renderVirtualTryon(root) {
 
       <div class="vt-size-diagnosis">
         <div class="assistant-result-meta">
-          <span class="pill vt-verdict-pill">推荐尺码：${esc(fit.recommended.size)} 码</span>
+          <span class="pill vt-verdict-pill">估算参考 ${esc(fit.recommended.size)} 码</span>
           <span class="pill">当前预览 ${esc(cur.size)} 码 · ${esc(cur.fitLabel)}</span>
         </div>
-        <p><strong>衣长几何落点：</strong>${esc(cur.hemZone)}</p>
+        <p><strong>估算下摆位置 </strong>${esc(cur.hemZone)}</p>
         <p class="muted">
           估算净胸围 ${fit.estChest}cm / 净肩宽 ${fit.estShoulder}cm
           ${cur.chestEase !== null ? ` · 成衣胸围余量 +${cur.chestEase}cm` : ''}
@@ -688,8 +696,8 @@ export async function renderVirtualTryon(root) {
     return `<section class="card vt-critic-card">
       <div class="vt-critic-head">
         <div>
-          <strong>AI 上身视觉复审（生成 → 判别闭环）</strong>
-          <p class="muted">将真实生成的上身效果图回传视觉模型，从版型、配色、场景给出买前决策</p>
+          <strong>这套适合要去的场合吗？</strong>
+          <p class="muted">模型根据生成图评价外观。分数仅作搭配参考，不能验证实际松紧或面料性能。</p>
         </div>
       </div>
       <div class="chips">
@@ -700,17 +708,18 @@ export async function renderVirtualTryon(root) {
           ? `<div class="vt-critic-body">
               <div class="assistant-result-meta">
                 <span class="pill vt-verdict-pill">${esc(criticResult.verdict)}</span>
-                <span class="pill">${criticResult.demo ? '本地知识库复审' : '华为云 MaaS 视觉复审'}</span>
+                <span class="pill">${criticResult.demo ? '未评分' : '华为云 MaaS 视觉复审'}</span>
                 ${criticResult.winnerLabel ? `<span class="pill vt-winner-pill">决胜推荐：${esc(criticResult.winnerLabel)}</span>` : ''}
               </div>
               <p class="vt-critic-summary">${esc(criticResult.summary)}</p>
               ${criticResult.winnerReason ? `<div class="vt-winner-box"><strong>双色上身决胜理由：</strong>${esc(criticResult.winnerReason)}</div>` : ''}
               <div class="vt-score-grid">
                 ${[
-                  ['版型合身度', criticResult.scores?.fit ?? 85],
-                  ['色彩协调度', criticResult.scores?.colorHarmony ?? 85],
-                  ['场景适配度', criticResult.scores?.sceneFit ?? 85],
+                  ['版型观感', criticResult.scores?.fit],
+                  ['色彩协调度', criticResult.scores?.colorHarmony],
+                  ['场景适配度', criticResult.scores?.sceneFit],
                 ]
+                  .filter(([, score]) => !criticResult.demo && Number.isFinite(score))
                   .map(
                     ([label, score]) => `<div class="vt-score-item">
                       <div class="vt-score-row"><span>${label}</span><strong>${score} 分</strong></div>
@@ -741,8 +750,8 @@ export async function renderVirtualTryon(root) {
     return `<section class="card vt-activation-card">
       <div class="vt-critic-head">
         <div>
-          <strong>购前衣橱激活指数（理性消费 · 减少退货闲置）</strong>
-          <p class="muted">实时测算这件想买的衣服能激活你现有衣橱多少件单品与不重样套数</p>
+          <strong>这件衣服能和几件旧衣搭？</strong>
+          <p class="muted">统计可参与搭配的旧衣和不同组合。重复预警按品类、颜色和名称打分。</p>
         </div>
       </div>
       <div class="vt-activation-form">
@@ -768,14 +777,14 @@ export async function renderVirtualTryon(root) {
                 </div>
                 <div class="vt-kpi">
                   <strong>${activationResult.costPerWear ? `¥${activationResult.costPerWear}` : `${activationResult.coveredScenes.length} 场景`}</strong>
-                  <span>${activationResult.costPerWear ? `预估单次穿着成本` : '覆盖高频场景'}</span>
+                  <span>${activationResult.costPerWear ? `按预计穿 ${activationResult.estimatedSeasonWears} 次估算` : '覆盖高频场景'}</span>
                 </div>
               </div>
               <div class="assistant-result-meta">
                 <span class="pill vt-verdict-pill">${esc(activationResult.grade)}</span>
                 ${
                   activationResult.duplicates?.length
-                    ? `<span class="pill vt-dup-pill">撞衫雷达预警 · 相似度 ${activationResult.duplicates[0].similarity}%</span>`
+                    ? `<span class="pill vt-dup-pill">撞衫雷达预警 · 规则匹配 ${activationResult.duplicates[0].similarity} 分</span>`
                     : `<span class="pill">防撞衫雷达：衣橱零重复 ✓</span>`
                 }
                 ${activationResult.coveredScenes.map((s) => `<span class="pill">${esc(s)}</span>`).join('')}
@@ -790,7 +799,7 @@ export async function renderVirtualTryon(root) {
                           .map(
                             (d) => `<div class="vt-dup-item">
                               <img src="${esc(d.imageUrl)}" alt="${esc(d.name)}" />
-                              <div><strong>${esc(d.name)}（${esc(d.id)}）</strong><span>相似度 ${d.similarity}% · ${esc(d.reason)}</span></div>
+                              <div><strong>${esc(d.name)}（${esc(d.id)}）</strong><span>规则匹配 ${d.similarity} 分 · ${esc(d.reason)}</span></div>
                             </div>`
                           )
                           .join('')}
@@ -812,7 +821,46 @@ export async function renderVirtualTryon(root) {
     </section>`;
   }
 
+  function reviewKey() {
+    return JSON.stringify([criticScene, slots.map(s => [s.name, currentTask(s)?.resultUrl])]);
+  }
+
+  function decision() {
+    return purchaseAdvice({ requirement, activation: activationResult, critic: criticResult,
+      otherColor: criticResult?.winner && criticResult.winner !== currentSlot()?.id });
+  }
+
+  function decisionPanel() {
+    const [title, reason] = decision();
+    return `<div class="vt-critic-body">
+      <label>这件商品符合你的必备条件吗？
+        <select data-requirement class="chip">
+          ${[['unknown','资料待核对'], ['conflict','确认不符合'], ['met','已核对，符合'], ['none','无特殊要求']]
+            .map(([value,label]) => `<option value="${value}" ${value === requirement ? 'selected' : ''}>${label}</option>`).join('')}
+        </select>
+      </label>
+      <p><strong>${esc(title)}</strong>　${esc(reason)}</p>
+      <a href="#/assistant" class="link-btn">用商品图和商家资料核对穿着场合 →</a>
+    </div>`;
+  }
+
+  function candidateKey() {
+    const s = currentSlot();
+    return JSON.stringify([s?.imageUrl, s?.name, s?.category, s?.aiMeta?.color, activationPrice]);
+  }
+
   function render() {
+    if (currentImage !== currentSlot()?.imageUrl) {
+      currentImage = currentSlot()?.imageUrl;
+      requirement = 'unknown';
+      activationPrice = '';
+      sizeChart = SAMPLE_SIZE_CHART.map(r => ({ ...r }));
+      chartSource = '示例尺码表';
+      selectedSize = 'M';
+      showSizeRuler = false;
+    }
+    if (reviewedKey !== reviewKey()) criticResult = null;
+    if (activationKey !== candidateKey()) activationResult = null;
     clearTimeout(pollTimer);
     clearInterval(tickTimer);
     if (!body.isConnected) return;
@@ -875,8 +923,8 @@ export async function renderVirtualTryon(root) {
         ${
           personUrl.startsWith('/uploads/') || basePersonUrl.startsWith('/uploads/')
             ? `<div class="vt-privacy-bar">
-                <span>🔒 隐私保护：本人全身照仅用于本次试穿，支持阅后即焚零留存</span>
-                <button type="button" class="btn btn--ghost btn--sm vt-burn-btn" data-purge-person>一键销毁本人照</button>
+                <span>🔒 隐私保护：本人全身照仅用于本次试穿，支持手动删除上传原图，生成图另计</span>
+                <button type="button" class="btn btn--ghost btn--sm vt-burn-btn" data-purge-person>删除上传原图</button>
               </div>`
             : ''
         }
@@ -1065,12 +1113,33 @@ export async function renderVirtualTryon(root) {
     body.querySelectorAll('[data-slot-name]').forEach((input) => {
       input.addEventListener('input', () => {
         slots[Number(input.dataset.slotName)].name = input.value;
+        criticResult = null;
+        activationResult = null;
+        body.querySelector('.vt-activation-body')?.remove();
+        body.querySelector('.vt-critic-card .vt-critic-body')?.remove();
+        const advice = body.querySelector('[data-requirement]')?.closest('.vt-critic-body')?.querySelector('p');
+        if (advice) advice.textContent = decision().join('　');
       });
+    });
+    body.querySelector('[data-requirement]')?.addEventListener('change', e => {
+      requirement = e.target.value;
+      render();
     });
     const priceInput = body.querySelector('[data-activation-price]');
     priceInput?.addEventListener('input', () => {
       activationPrice = priceInput.value;
+      if (activationResult) {
+        const price = Number(activationPrice);
+        activationResult.costPerWear = price > 0 && price <= 99999
+          ? Number((price / activationResult.estimatedSeasonWears).toFixed(2)) : null;
+        activationKey = candidateKey();
+        const kpi = body.querySelector('.vt-activation-body .vt-kpi:nth-child(3)');
+        if (kpi) kpi.innerHTML = activationResult.costPerWear
+          ? `<strong>¥${activationResult.costPerWear}</strong><span>按预计穿 ${activationResult.estimatedSeasonWears} 次估算</span>`
+          : `<strong>${activationResult.coveredScenes.length} 场景</strong><span>覆盖高频场景</span>`;
+      }
     });
+
 
     const sizeHeight = body.querySelector('[data-size-height]');
     sizeHeight?.addEventListener('change', () => {
@@ -1094,6 +1163,8 @@ export async function renderVirtualTryon(root) {
       try {
         const prepared = await prepareImage(file, { maxEdge: 1400, quality: 0.92, background: '#fff' });
         const parsed = await api.parseSizeChart({ dataUrl: prepared.dataUrl });
+        if (parsed.garmentType === 'bottom') throw new Error('请上传上衣尺码表，裤长不能按肩部起算。');
+        chartSource = '识别结果，请核对原表';
         sizeChart = parsed.sizes;
         selectedSize = sizeChart[Math.min(1, sizeChart.length - 1)].size;
         showSizeRuler = true;
@@ -1259,6 +1330,7 @@ export async function renderVirtualTryon(root) {
       }
       if (btn.dataset.criticScene) {
         criticScene = btn.dataset.criticScene;
+        criticResult = null;
         render();
         return;
       }
@@ -1439,7 +1511,7 @@ export async function renderVirtualTryon(root) {
       toast('请先上传至少一件衣服的商品图');
       return;
     }
-    busy = '正在提交真实试穿任务…';
+    busy = '正在提交试穿任务…';
     render();
     try {
       for (const s of targets) {
@@ -1524,6 +1596,7 @@ export async function renderVirtualTryon(root) {
     criticLoading = true;
     render();
     try {
+      reviewedKey = reviewKey();
       criticResult = await api.tryonCritic({
         personSummary: personLabel,
         scene: criticScene,
@@ -1535,7 +1608,7 @@ export async function renderVirtualTryon(root) {
           resultImageUrl: t.resultUrl,
         })),
       });
-      toast(succeeded.length >= 2 ? 'AI 双色上身决胜评选完成' : 'AI 上身视觉诊断完成');
+      toast(criticResult.demo ? '视觉复审暂不可用，未评分' : succeeded.length >= 2 ? 'AI 双色上身决胜评选完成' : 'AI 上身视觉诊断完成');
     } catch (err) {
       toast('上身诊断失败：' + err.message);
     } finally {
@@ -1550,6 +1623,7 @@ export async function renderVirtualTryon(root) {
     activationLoading = true;
     if (!silent) render();
     try {
+      activationKey = candidateKey();
       activationResult = await api.wardrobeActivation({
         garmentCategory: slot.aiMeta?.wardrobeCategory || (slot.category === 'bottom' ? 'bottom' : 'top'),
         garmentName: slot.name || slot.label,
@@ -1605,10 +1679,10 @@ export async function renderVirtualTryon(root) {
       personLabel = fallbackModel.label || '女 · 标准体型';
       layerHistory.length = 0;
       criticResult = null;
-      toast(res.message || '已彻底销毁本人全身照');
+      toast(res.message || '已删除本人照原图');
       render();
     } catch (err) {
-      toast('销毁失败：' + err.message);
+      toast('删除失败：' + err.message);
     }
   }
 
@@ -1618,14 +1692,14 @@ export async function renderVirtualTryon(root) {
     decisionBusy = true;
     render();
     try {
-      const priceNum = Number(activationPrice) || 299;
+      const priceNum = Number(activationPrice) || null;
       const dupRisk = Boolean(activationResult?.duplicates?.length);
       const reason =
         action === 'skip'
           ? dupRisk
-            ? `撞衫雷达预警（相似度 ${activationResult.duplicates[0].similarity}%），果断拔草省下 ¥${priceNum}`
-            : `试穿对比后理性拔草，避免冲动消费与退货，省下 ¥${priceNum}`
-          : `真人试穿与衣橱激活率满意（${activationResult ? `激活 ${activationResult.activationRate}%` : '已核验'}），决定入手`;
+            ? `撞衫雷达预警（规则匹配 ${activationResult.duplicates[0].similarity} 分），暂不购买`
+            : `试穿后暂不购买`
+          : `决定购买（${activationResult ? `激活 ${activationResult.activationRate}%` : '未测算衣橱'}）`;
       const res = await api.recordDecision({
         action,
         garmentName: slot.name || slot.label,
@@ -1633,7 +1707,7 @@ export async function renderVirtualTryon(root) {
         category: slot.aiMeta?.wardrobeCategory || slot.category,
         priceYuan: priceNum,
         duplicateRisk: dupRisk,
-        reason,
+        reason: decision()[0] + ' · ' + reason,
         imageUrl: slot.imageUrl || task?.resultUrl || null,
         addToWardrobe: action === 'buy',
       });
@@ -1642,7 +1716,7 @@ export async function renderVirtualTryon(root) {
         void refresh();
         toast(`已记入理性入手并同步加入衣橱（${res.addedWardrobeItem.id}）`);
       } else {
-        toast(action === 'skip' ? `理性拔草成功！累计已省 ¥${ledgerData.savedYuan}` : '已记录买前决策');
+        toast(action === 'skip' ? `已记录。未购商品标价合计 ¥${ledgerData.savedYuan}` : '已记录买前决策');
       }
     } catch (err) {
       toast('记录失败：' + err.message);
@@ -1667,7 +1741,7 @@ export async function renderVirtualTryon(root) {
       const first = succeeded[0];
       const second = succeeded[1];
       const fitInfo = computeSizeFit(sizeChart, selectedSize, measurements.heightCm, measurements.weightKg, measurements.gender);
-      const curFit = fitInfo.current;
+      const curFit = currentSlot().category === 'bottom' ? null : fitInfo.current;
       const dataUrl = await generateDecisionPoster({
         leftUrl: isDual ? first.task.resultUrl : personUrl,
         rightUrl: isDual ? second.task.resultUrl : first.task.resultUrl,
@@ -1676,9 +1750,10 @@ export async function renderVirtualTryon(root) {
         title: isDual ? '双色真人试穿对比决策卡' : `${first.slot.name || '候选单品'} · 买前决策卡`,
         scene: criticScene,
         priceYuan: activationPrice || '',
+        advice: decision(),
         critic: criticResult,
         activation: activationResult,
-        sizeSummary: curFit ? `${curFit.size}码（衣长 ${curFit.lengthCm}cm · ${curFit.hemZone}）` : '',
+        sizeSummary: curFit ? `${curFit.size}码（${chartSource} · 参考衣长 ${curFit.lengthCm}cm · ${curFit.hemZone}）` : '',
       });
       const { sheet, close } = openSheet(
         `<div class="poster-sheet">

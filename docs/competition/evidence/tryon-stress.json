@@ -1,0 +1,77 @@
+{
+  "ranAt": "2026-12-11T11:58:08.720Z",
+  "records": [
+    {
+      "name": "自定义全身照A·穿黑色羽绒服",
+      "status": "succeeded",
+      "elapsedMs": 16933,
+      "garmentCategory": "top"
+    },
+    {
+      "name": "自定义全身照A·连环叠穿鼠尾草工装裤",
+      "status": "succeeded",
+      "elapsedMs": 16707,
+      "garmentCategory": "bottom"
+    },
+    {
+      "name": "自定义全身照B·卫衣秒换卡其西装外套",
+      "status": "succeeded",
+      "elapsedMs": 16737,
+      "garmentCategory": "top"
+    },
+    {
+      "name": "自定义全身照女C·穿深咖长款大衣",
+      "status": "succeeded",
+      "elapsedMs": 16627,
+      "garmentCategory": "top"
+    },
+    {
+      "name": "自定义全身照女C·连环叠穿百褶半裙",
+      "status": "succeeded",
+      "elapsedMs": 16641,
+      "garmentCategory": "bottom"
+    },
+    {
+      "name": "女宽厚体型·穿米色长风衣",
+      "status": "succeeded",
+      "elapsedMs": 16741,
+      "garmentCategory": "top"
+    },
+    {
+      "name": "女宽厚体型·穿百褶半裙",
+      "status": "succeeded",
+      "elapsedMs": 16748,
+      "garmentCategory": "bottom"
+    },
+    {
+      "name": "男宽厚体型·穿橄榄绿冲锋衣",
+      "status": "succeeded",
+      "elapsedMs": 16743,
+      "garmentCategory": "top"
+    },
+    {
+      "name": "男宽厚体型·连环叠穿亚麻短裤",
+      "status": "succeeded",
+      "elapsedMs": 16707,
+      "garmentCategory": "bottom"
+    },
+    {
+      "name": "男较宽体型·穿复古牛仔夹克",
+      "status": "succeeded",
+      "elapsedMs": 16630,
+      "garmentCategory": "top"
+    },
+    {
+      "name": "女纤细体型·同款双色A(486816-09黑)",
+      "status": "succeeded",
+      "elapsedMs": 16744,
+      "garmentCategory": "top"
+    },
+    {
+      "name": "女纤细体型·同款双色B(486816-38深棕)",
+      "status": "succeeded",
+      "elapsedMs": 16698,
+      "garmentCategory": "top"
+    }
+  ]
+}

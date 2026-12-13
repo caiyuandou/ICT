@@ -1,0 +1,7 @@
+{
+  "region": "cn-southwest-2",
+  "completed_at": "2026-12-04T16:14:34.2984175+08:00",
+  "ecs_to_rds_tls": "TLSv1.3",
+  "ecs_to_obs_internal": true,
+  "ecs_to_obs_put_verified": true
+}

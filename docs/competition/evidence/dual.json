@@ -1,0 +1,15 @@
+{
+  "demo": false,
+  "provider": "huaweicloud-maas",
+  "model": "deepseek-v4.1-flash-1017",
+  "winner": "B",
+  "winnerLabel": "38 深棕色",
+  "winnerReason": "深棕色比纯黑更显层次，内搭浅色衬衫提亮面部，见客户时亲和力与专业感兼顾。",
+  "scores": {
+    "fit": 88,
+    "colorHarmony": 86,
+    "sceneFit": 87
+  },
+  "verdict": "推荐购入",
+  "summary": "深棕款版型利落合身，浅色内搭提亮，见客户得体不沉闷。"
+}

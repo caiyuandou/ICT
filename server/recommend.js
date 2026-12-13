@@ -294,7 +294,7 @@ export function validateModelOutfits(
     const pieces = ids.map((id) => map.get(id));
     if (!pieces.every(Boolean)) continue;
     const categories = pieces.map((piece) => piece.category);
-    if (!VALID_CATEGORIES.has(categories[0]) && !categories.every((c) => VALID_CATEGORIES.has(c))) continue;
+    if (!categories.every((c) => VALID_CATEGORIES.has(c))) continue;
     if (new Set(categories).size !== categories.length) continue;
     if (!categories.includes('bottom')) continue;
     if (!categories.includes('top') && !categories.includes('outer')) continue;

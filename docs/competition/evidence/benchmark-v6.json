@@ -1,0 +1,103 @@
+{
+  "ranAt": "2026-12-11T02:41:32.227Z",
+  "model": "deepseek-v4.1-flash-1017",
+  "workflowVersion": "garment-review-v6",
+  "rows": [
+    {
+      "caseId": "01-uniqlo",
+      "conditionIndex": 1,
+      "passed": true,
+      "matchesHardConstraint": true,
+      "repairAttempts": 0,
+      "observedCategory": "外套",
+      "observedColor": "深橄榄绿/深棕色",
+      "colorNoticeCount": 0,
+      "primaryRecommendation": "38 深棕色",
+      "elapsedMs": 31631
+    },
+    {
+      "caseId": "01-uniqlo",
+      "conditionIndex": 2,
+      "passed": true,
+      "matchesHardConstraint": true,
+      "repairAttempts": 0,
+      "observedCategory": "外套",
+      "observedColor": "深橄榄绿/深棕色",
+      "colorNoticeCount": 0,
+      "primaryRecommendation": "不建议这件",
+      "elapsedMs": 6639
+    },
+    {
+      "caseId": "02-levis-mismatch",
+      "conditionIndex": 1,
+      "passed": true,
+      "matchesHardConstraint": true,
+      "repairAttempts": 0,
+      "observedCategory": "下装",
+      "observedColor": "黑色",
+      "colorNoticeCount": 1,
+      "primaryRecommendation": "Rinse 深靛蓝（Dark Wash）",
+      "elapsedMs": 22285
+    },
+    {
+      "caseId": "02-levis-mismatch",
+      "conditionIndex": 2,
+      "passed": true,
+      "matchesHardConstraint": true,
+      "repairAttempts": 0,
+      "observedCategory": "下装",
+      "observedColor": "黑色",
+      "colorNoticeCount": 1,
+      "primaryRecommendation": "不建议这件",
+      "elapsedMs": 7819
+    },
+    {
+      "caseId": "03-nike",
+      "conditionIndex": 1,
+      "passed": true,
+      "matchesHardConstraint": true,
+      "repairAttempts": 0,
+      "observedCategory": "鞋",
+      "observedColor": "白色",
+      "colorNoticeCount": 0,
+      "primaryRecommendation": "白／白／黑（White/White/Black）",
+      "elapsedMs": 14073
+    },
+    {
+      "caseId": "03-nike",
+      "conditionIndex": 2,
+      "passed": true,
+      "matchesHardConstraint": true,
+      "repairAttempts": 0,
+      "observedCategory": "鞋",
+      "observedColor": "白色",
+      "colorNoticeCount": 0,
+      "primaryRecommendation": "不建议这件",
+      "elapsedMs": 9100
+    },
+    {
+      "caseId": "04-levis-control",
+      "conditionIndex": 1,
+      "passed": true,
+      "matchesHardConstraint": true,
+      "repairAttempts": 0,
+      "observedCategory": "下装",
+      "observedColor": "深蓝色",
+      "colorNoticeCount": 0,
+      "primaryRecommendation": "Rinse 深靛蓝（Dark Wash）",
+      "elapsedMs": 13817
+    },
+    {
+      "caseId": "04-levis-control",
+      "conditionIndex": 2,
+      "passed": true,
+      "matchesHardConstraint": true,
+      "repairAttempts": 0,
+      "observedCategory": "下装",
+      "observedColor": "深蓝色",
+      "colorNoticeCount": 0,
+      "primaryRecommendation": "不建议这件",
+      "elapsedMs": 7826
+    }
+  ]
+}

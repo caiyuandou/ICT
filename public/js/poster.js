@@ -61,6 +61,7 @@ export async function generateDecisionPoster({
   title,
   scene,
   priceYuan,
+  advice,
   critic,
   activation,
   sizeSummary,
@@ -128,7 +129,7 @@ export async function generateDecisionPoster({
   ctx.stroke();
 
   // Verdict + Price pills
-  const verdict = critic?.verdict || activation?.grade || '买前综合评估完成';
+  const verdict = advice?.[0] || critic?.verdict || activation?.grade || '试穿效果参考';
   ctx.fillStyle = '#fef0ec';
   drawRoundedRect(ctx, 68, cardY + 28, 250, 42, 21);
   ctx.fill();
@@ -148,15 +149,15 @@ export async function generateDecisionPoster({
   // 3 KPI tiles
   const kpis = [
     {
-      v: critic?.scores ? `${Math.round((critic.scores.fit + critic.scores.colorHarmony + critic.scores.sceneFit) / 3)} 分` : '88 分',
+      v: critic?.scores ? `${Math.round((critic.scores.fit + critic.scores.colorHarmony + critic.scores.sceneFit) / 3)} 分` : '未评分',
       k: 'AI 上身综合分',
     },
     {
-      v: activation ? `${activation.activationRate}%` : '68%',
+      v: activation ? `${activation.activationRate}%` : '未测算',
       k: activation ? `激活衣橱 ${activation.activatedCount}/${activation.totalWardrobe} 件` : '衣橱激活指数',
     },
     {
-      v: activation?.costPerWear ? `¥${activation.costPerWear}/次` : activation?.duplicates?.length ? `撞衫 ${activation.duplicates[0].similarity}%` : '零撞款 ✓',
+      v: activation?.costPerWear ? `¥${activation.costPerWear}/次` : activation?.duplicates?.length ? `撞衫 ${activation.duplicates[0].similarity}%` : activation ? '未触发' : '未测算',
       k: activation?.costPerWear ? '预估单次穿着成本' : '防重复购买雷达',
     },
   ];
@@ -181,7 +182,7 @@ export async function generateDecisionPoster({
 
   ctx.fillStyle = '#3e3931';
   ctx.font = '17px "Microsoft YaHei", sans-serif';
-  const summaryText = critic?.summary || activation?.tip || '上身比例自然协调，建议结合现有衣橱与尺码落点理性下单。';
+  const summaryText = advice?.[1] || critic?.summary || activation?.tip || '试穿图供外观参考，请核对实物尺码与穿着要求。';
   wrapText(ctx, summaryText, 68, cardY + 260, W - 136, 28, 2);
 
   if (sizeSummary) {
@@ -190,8 +191,8 @@ export async function generateDecisionPoster({
     ctx.fillText(`尺码几何标尺：${sizeSummary}`, 68, cardY + 334);
   }
   const dupLine = activation?.duplicates?.length
-    ? `⚠️ 撞衫预警：衣橱已有「${activation.duplicates[0].name}」（相似度 ${activation.duplicates[0].similarity}%）`
-    : '✓ 防重复购买雷达：衣橱无同款撞色，可放心加入备选';
+    ? `⚠️ 撞衫预警：衣橱已有「${activation.duplicates[0].name}」（规则匹配 ${activation.duplicates[0].similarity} 分）`
+    : activation ? '本次未触发重复预警，建议核对已有款式。' : '尚未核对衣橱。';
   ctx.fillStyle = activation?.duplicates?.length ? '#c63616' : '#555046';
   ctx.font = '16px "Microsoft YaHei", sans-serif';
   ctx.fillText(dupLine.slice(0, 48), 68, cardY + 372);

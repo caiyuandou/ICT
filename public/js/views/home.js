@@ -13,24 +13,24 @@ export function renderHome(root) {
     </header>
 
     <section class="hero">
-      <span class="eyebrow">AI 真人试穿 · 华为云创新应用</span>
-      <h1>任意淘宝好衣，<br />先<em>穿身上</em>看看。</h1>
-      <p class="hero-sub">选身材模特或拍自己全身照，上传任意淘宝商品图真实上身；搭配 AI 买前防坑点评。</p>
+      <span class="eyebrow">搭了么 · AI 购前决策助手</span>
+      <h1>这件衣服，<br /><em>值得买</em>吗？</h1>
+      <p class="hero-sub">先看上身效果，再核对商品信息和穿着场合，最后看看衣柜里有几件能搭。</p>
     </section>
 
     <section class="entry-grid">
       <a class="entry entry--today" href="#/vtryon">
         <div class="entry-copy">
-          <span class="entry-kicker">FASHN VTON 30步高精 · 实景原位换装</span>
+          <span class="entry-kicker">第一步　看看上身效果</span>
           <h2>AI 真人试穿</h2>
-          <p>8 款身材模特 + 5 位实景真人或传自己全身照，支持双色同屏对比与尺码衣长红线。</p>
+          <p>8 款身材模特 + 5 位实景真人或传自己全身照，支持双色同屏对比与衣长估算。</p>
           <span class="entry-cta">开始真人试穿 ${icon('sparkle', 14)}</span>
         </div>
         <span class="entry-art">${icon('sparkle', 88)}</span>
       </a>
       <a class="entry entry--tryon" href="#/assistant">
         <div class="entry-copy">
-          <span class="entry-kicker">华为云 MaaS · 60 条服装规则库</span>
+          <span class="entry-kicker">第二步　核对购买条件</span>
           <h2>AI 买前点评与穿搭助手</h2>
           <p>双色色差防坑点评、6 部位局部换装聊天、早午晚一天搭配与淘宝评价对比。</p>
           <span class="entry-cta">进入 AI 助手 ${icon('arrow', 14)}</span>
@@ -39,7 +39,7 @@ export function renderHome(root) {
       </a>
       <a class="entry entry--vtryon" href="#/today">
         <div class="entry-copy">
-          <span class="entry-kicker">已有衣橱</span>
+          <span class="entry-kicker">第三步　看看已有衣服怎么搭</span>
           <h2>今天怎么穿</h2>
           <p>结合当日天气与场合，从真实衣橱编号对回最多三套方案。</p>
           <span class="entry-cta">查看今日搭配 ${icon('arrow', 14)}</span>
@@ -49,9 +49,13 @@ export function renderHome(root) {
     </section>
 
     <div class="home-quick-links">
+      <a class="home-quick-card" href="/pitch/case.html">
+        <strong>这件夹克，值得买吗？</strong>
+        <span>切换着装要求，体验购前判断</span>
+      </a>
       <a class="home-quick-card" href="#/eval">
-        <strong>评测与防幻觉看板</strong>
-        <span>v5→v6 100% 实测与减碳账本</span>
+        <strong>评测与证据</strong>
+        <span>查看点评校验和逐条出图记录</span>
       </a>
       <a class="home-quick-card" href="#/assistant?tab=shopping">
         <strong>淘宝口碑检索</strong>
@@ -59,7 +63,7 @@ export function renderHome(root) {
       </a>
       <a class="home-quick-card" href="/pitch/index.html" target="_blank" rel="noopener">
         <strong>在线路演 PPT</strong>
-        <span>10 页大赛核心亮点展示</span>
+        <span>一件外套的购买决定</span>
       </a>
     </div>
 

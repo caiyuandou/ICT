@@ -36,7 +36,7 @@ public final class MainActivity extends Activity {
     private static final int IMPORT_FIRST = 103;
     private static final int IMPORT_SECOND = 104;
     private static final int SETUP_OVERLAY = 1;
-    private static final int SETUP_USAGE = 2;
+    private static final int REQUEST_PROJECTION = 105;
     private static final String REVIEW_CAPTURES = "cn.daleme.tryonprobe.REVIEW_CAPTURES";
     static final String ACTION_START_TAOBAO_CAPTURE = "cn.daleme.tryonprobe.START_TAOBAO_CAPTURE";
     private int pendingSetup;
@@ -73,9 +73,9 @@ public final class MainActivity extends Activity {
         int returning = pendingSetup;
         if (returning == 0) return;
         pendingSetup = 0;
-        boolean granted = returning == SETUP_OVERLAY ? Settings.canDrawOverlays(this) : TaobaoForeground.hasAccess(this);
+        boolean granted = returning == SETUP_OVERLAY && Settings.canDrawOverlays(this);
         if (granted) continueProbeSetup();
-        else Toast.makeText(this, "可以在「核对、导入与裁剪」中使用系统截图", Toast.LENGTH_LONG).show();
+        else Toast.makeText(this, "请先在系统设置中开启悬浮窗权限，或在「核对、导入与裁剪」中使用截图", Toast.LENGTH_LONG).show();
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
@@ -133,7 +133,7 @@ public final class MainActivity extends Activity {
             view -> startActivity(new Intent(this, OutfitReviewActivity.class)));
         AppStyle.action(layout, "商品对比与评价  →", AppStyle.Action.SECONDARY,
             view -> startActivity(new Intent(this, ShoppingInsightsActivity.class)));
-        Button capture = AppStyle.action(layout, "去淘宝采集商品图   →", AppStyle.Action.PRIMARY, view -> requestProbe());
+        Button capture = AppStyle.action(layout, "开启淘宝内悬浮试穿窗   →", AppStyle.Action.PRIMARY, view -> requestProbe());
         capture.setTextSize(15);
         capture.setMinimumHeight(dp(52));
         button(layout, "从相册选图试穿", view -> openLiveTryOn(false, false));
@@ -183,13 +183,13 @@ public final class MainActivity extends Activity {
     }
 
     private void requestProbe() {
-        if (Settings.canDrawOverlays(this) && TaobaoForeground.hasAccess(this)) {
+        if (Settings.canDrawOverlays(this)) {
             openProbe();
             return;
         }
-        new android.app.AlertDialog.Builder(this).setTitle("开启淘宝取图")
-            .setMessage("悬浮窗权限用于显示取图按钮。使用情况访问权限仅在本机判断淘宝是否在前台，应用切换记录不会保存。也可以直接导入系统截图。")
-            .setPositiveButton("去授权", (dialog, which) -> continueProbeSetup())
+        new android.app.AlertDialog.Builder(this).setTitle("开启淘宝内悬浮试穿窗")
+            .setMessage("只需开启「悬浮窗（显示在其他应用上层）」权限。开启后进入淘宝浏览商品，点右侧「搭」即可直接在淘宝页面上弹出 AI 试穿窗口。")
+            .setPositiveButton("去开启悬浮窗", (dialog, which) -> continueProbeSetup())
             .setNegativeButton("导入截图", (dialog, which) -> openShots()).show();
     }
 
@@ -209,9 +209,6 @@ public final class MainActivity extends Activity {
             if (!Settings.canDrawOverlays(this)) {
                 pendingSetup = SETUP_OVERLAY;
                 startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + getPackageName())));
-            } else if (!TaobaoForeground.hasAccess(this)) {
-                pendingSetup = SETUP_USAGE;
-                startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
             } else openProbe();
         } catch (RuntimeException error) {
             pendingSetup = 0;
@@ -219,45 +216,30 @@ public final class MainActivity extends Activity {
         }
     }
 
-    private boolean armOverlay() {
+    private void startOverlayService(Intent grant) {
+        Intent intent = new Intent(this, ProbeService.class).setAction(ProbeService.START_OVERLAY);
+        if (grant != null) intent.putExtra("grant", grant);
         try {
-            startForegroundService(new Intent(this, ProbeService.class));
-            return true;
+            startForegroundService(intent);
         } catch (RuntimeException error) {
-            Toast.makeText(this, "系统未能启动取图，可以直接导入截图", Toast.LENGTH_LONG).show();
-            return false;
+            Toast.makeText(this, "系统未能启动悬浮窗，可以直接导入截图", Toast.LENGTH_LONG).show();
+            return;
         }
+        boolean launched = AppConfig.launchTaobao(this);
+        Toast.makeText(this, launched
+            ? "悬浮球已开启！在淘宝点右侧「搭」弹出试穿窗，点「抓图」拍商品试穿"
+            : "悬浮球已开启！请切到淘宝商品页，点右侧「搭」即可弹出试穿窗", Toast.LENGTH_LONG).show();
     }
 
     private void openProbe() {
-        if (!armOverlay() || launchTaobao()) return;
-        stopService(new Intent(this, ProbeService.class));
-        new android.app.AlertDialog.Builder(this).setTitle("无法自动打开淘宝")
-            .setMessage("可手动切换到淘宝，或用手机系统截图后按款色导入。浮窗只在能确认淘宝在前台时显示。")
-            .setPositiveButton("导入截图", (dialog, which) -> openShots())
-            .setNeutralButton("手动打开淘宝", (dialog, which) -> {
-                if (armOverlay()) Toast.makeText(this, "请切换到淘宝商品页", Toast.LENGTH_SHORT).show();
-            })
-            .setNegativeButton("取消", null).show();
-    }
-
-    private boolean launchTaobao() {
-        if (Build.VERSION.SDK_INT >= 33) {
-            try {
-                IntentSender frontDoor = getPackageManager().getLaunchIntentSenderForPackage(ForegroundState.TAOBAO);
-                startIntentSender(frontDoor, null, 0, 0, 0);
-                return true;
-            } catch (IntentSender.SendIntentException | RuntimeException ignored) {
-                // Older or vendor-specific launch handling may still accept an ordinary intent.
-            }
-        }
         try {
-            Intent launch = getPackageManager().getLaunchIntentForPackage(ForegroundState.TAOBAO);
-            if (launch == null) launch = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
-                .setPackage(ForegroundState.TAOBAO);
-            startActivity(launch);
-            return true;
-        } catch (RuntimeException error) { return false; }
+            android.media.projection.MediaProjectionManager mpm = getSystemService(android.media.projection.MediaProjectionManager.class);
+            if (mpm != null) {
+                startActivityForResult(mpm.createScreenCaptureIntent(), REQUEST_PROJECTION);
+                return;
+            }
+        } catch (RuntimeException ignored) { }
+        startOverlayService(null);
     }
 
     private void openReplay() {
@@ -440,6 +422,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (request == REQUEST_PROJECTION) {
+            startOverlayService(result == RESULT_OK && data != null ? data : null);
+            return;
+        }
         if (result != RESULT_OK || data == null || data.getData() == null) return;
         if (request == IMPORT_FIRST || request == IMPORT_SECOND) {
             saveImportedCapture(data.getData(), request == IMPORT_FIRST ? 1 : 2);

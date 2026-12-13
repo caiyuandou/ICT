@@ -3,9 +3,11 @@ package cn.daleme.tryonprobe;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Rect;
 import android.util.AtomicFile;
 import android.util.Log;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
@@ -34,6 +36,9 @@ final class CaptureSlots {
         clearCrop(context, slot);
         write(screen(context, slot), bitmap);
         Rect bounds = autoBounds(bitmap);
+        if (bounds == null) {
+            bounds = taobaoHeroFallbackBounds(bitmap);
+        }
         if (bounds == null) return false;
         try {
             saveCrop(context, slot, bitmap, bounds, true);
@@ -41,6 +46,44 @@ final class CaptureSlots {
         } catch (IOException error) {
             Log.w("DalemeCapture", "Could not save the suggested crop", error);
             return false;
+        }
+    }
+
+    /**
+     * When capturing directly on a Taobao/Tmall product detail page (not full-screen gallery viewer),
+     * the hero product photo occupies the upper-middle square/3:4 area below the status bar and above price/cart UI.
+     */
+    private static Rect taobaoHeroFallbackBounds(Bitmap original) {
+        int w = original.getWidth();
+        int h = original.getHeight();
+        if (w < CropSelectionView.MIN_EDGE || h < CropSelectionView.MIN_EDGE) return null;
+        if (h < w * 1.25f) return null;
+        int top = Math.round(h * 0.07f);
+        int cropH = Math.min(Math.round(w * 1.15f), Math.round(h * 0.54f));
+        if (top + cropH > h) cropH = h - top;
+        if (cropH < CropSelectionView.MIN_EDGE) return null;
+        return new Rect(0, top, w, top + cropH);
+    }
+
+    /** Reads the best available image for a slot, resized to max 1080px JPEG for fast WebView injection. */
+    static byte[] readBestJpegBytes(Context context, int slot) throws IOException {
+        File file = garment(context, slot);
+        if (!file.isFile()) file = screen(context, slot);
+        if (!file.isFile()) return null;
+        BitmapFactory.Options opts = new BitmapFactory.Options();
+        opts.inJustDecodeBounds = true;
+        BitmapFactory.decodeFile(file.getPath(), opts);
+        int maxEdge = Math.max(opts.outWidth, opts.outHeight);
+        opts.inJustDecodeBounds = false;
+        opts.inSampleSize = maxEdge > 1200 ? Math.max(1, maxEdge / 1080) : 1;
+        Bitmap bmp = BitmapFactory.decodeFile(file.getPath(), opts);
+        if (bmp == null) throw new IOException("Cannot decode captured image");
+        try {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.JPEG, 90, out);
+            return out.toByteArray();
+        } finally {
+            bmp.recycle();
         }
     }
 

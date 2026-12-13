@@ -14,7 +14,7 @@ public final class CaptureActivity extends Activity {
                 MediaProjectionManager manager = getSystemService(MediaProjectionManager.class);
                 startActivityForResult(manager.createScreenCaptureIntent(), 1);
             } catch (RuntimeException error) {
-                Toast.makeText(this, "系统无法打开取图授权，可用系统截图后导入", Toast.LENGTH_LONG).show();
+                Toast.makeText(this, "系统无法打开抓屏授权，可在弹窗内直接选图或粘贴商品链接", Toast.LENGTH_LONG).show();
                 cancelAuthorization();
                 finishAndRemoveTask();
             }
@@ -28,20 +28,25 @@ public final class CaptureActivity extends Activity {
             Intent capture = new Intent(this, ProbeService.class).setAction(ProbeService.CAPTURE);
             capture.putExtra("grant", data);
             capture.putExtra("slot", getIntent().getIntExtra("slot", 1));
-            try { startForegroundService(capture); }
-            catch (RuntimeException error) {
-                Toast.makeText(this, "系统未能启动采集，可用系统截图后导入", Toast.LENGTH_LONG).show();
+            capture.putExtra("immediate", getIntent().getBooleanExtra("immediate", true));
+            try {
+                startForegroundService(capture);
+            } catch (RuntimeException error) {
+                Toast.makeText(this, "系统未能启动抓屏，可在弹窗内直接上传商品图", Toast.LENGTH_LONG).show();
                 cancelAuthorization();
             }
         } else {
             cancelAuthorization();
-            Toast.makeText(this, "已取消取图", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "已跳过抓屏授权，悬浮试穿窗仍可正常使用", Toast.LENGTH_SHORT).show();
         }
         finishAndRemoveTask();
     }
 
     private void cancelAuthorization() {
-        try { startService(new Intent(this, ProbeService.class).setAction(ProbeService.CANCEL_AUTHORIZATION)); }
-        catch (RuntimeException ignored) { /* The waiting request also expires in the service. */ }
+        try {
+            startService(new Intent(this, ProbeService.class).setAction(ProbeService.CANCEL_AUTHORIZATION));
+        } catch (RuntimeException ignored) {
+            // Service may already be stopped.
+        }
     }
 }

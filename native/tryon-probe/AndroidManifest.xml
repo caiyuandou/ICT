@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="cn.daleme.tryonprobe" android:versionCode="10" android:versionName="1.0">
+    package="cn.daleme.tryonprobe" android:versionCode="13" android:versionName="1.3">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
-    <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
-    <queries><package android:name="com.taobao.taobao" /></queries>
+    <queries>
+        <package android:name="com.taobao.taobao" />
+        <package android:name="com.tmall.wireless" />
+        <package android:name="com.taobao.litetao" />
+        <package android:name="com.jingdong.app.mall" />
+        <package android:name="com.xingin.xhs" />
+    </queries>
     <application android:allowBackup="false" android:usesCleartextTraffic="true" android:extractNativeLibs="true"
         android:networkSecurityConfig="@xml/network_security_config" android:label="搭了么" android:theme="@style/DalemeTheme">
         <activity android:name=".WebAppActivity" android:exported="true" android:launchMode="singleTop"
@@ -41,9 +47,12 @@
         <activity android:name=".CaptureActivity" android:exported="false"
             android:taskAffinity="" android:excludeFromRecents="true"
             android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+        <activity android:name=".OverlayFilePickerActivity" android:exported="false"
+            android:taskAffinity="" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
         <service android:name=".ProbeService" android:exported="false"
             android:foregroundServiceType="specialUse|mediaProjection">
-            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled floating test controls" />
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="In-Taobao floating virtual try-on popup window" />
         </service>
     </application>
 </manifest>

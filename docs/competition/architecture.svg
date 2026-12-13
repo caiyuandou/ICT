@@ -51,8 +51,8 @@
 
   <!-- Header -->
   <rect x="40" y="26" width="10" height="44" rx="5" fill="url(#accentCoral)"/>
-  <text x="64" y="51" class="title" font-size="28">搭了么（Daleme）— 华为云 AI 双智能体试穿与理性穿搭系统架构图</text>
-  <text x="64" y="74" class="subtitle" font-size="14">基于华为云码道 CodeArts + auto-deploy Skills + ECS / RDS / DCS Redis / OBS + 华为云 MaaS / ModelArts 全栈构建</text>
+  <text x="64" y="51" class="title" font-size="28">搭了么  AI 购前决策助手</text>
+  <text x="64" y="74" class="subtitle" font-size="14">系统设计与验证范围    华为云 ECS、RDS、OBS、MaaS 已有测试记录，DCS 及托管 GPU 需独立核验</text>
   <rect x="1300" y="34" width="260" height="34" rx="17" fill="#0F4C81" fill-opacity="0.1" stroke="#0F4C81" stroke-opacity="0.35"/>
   <text x="1430" y="56" text-anchor="middle" class="pill-text" fill="#0F4C81">第十一届华为 ICT 大赛 · 赛题 1</text>
 
@@ -65,7 +65,7 @@
   <rect x="64" y="138" width="262" height="72" rx="12" fill="#FFF8F4" stroke="#F4C7B8"/>
   <text x="80" y="162" class="card-title">移动端优先 Web Demo</text>
   <text x="80" y="182" class="card-desc">AI 真人试穿 · 连环叠穿 · 滑块对比</text>
-  <text x="80" y="199" class="card-desc">Canvas 截图框选裁剪 · AI 助手 4 场景</text>
+  <text x="80" y="199" class="card-desc">截图裁剪与商品资料核对</text>
 
   <!-- Client Card 2 -->
   <rect x="344" y="138" width="290" height="72" rx="12" fill="#FFF8F4" stroke="#F4C7B8"/>
@@ -75,21 +75,21 @@
 
   <!-- Client Card 3 -->
   <rect x="652" y="138" width="266" height="72" rx="12" fill="#FFF8F4" stroke="#F4C7B8"/>
-  <text x="668" y="162" class="card-title">iOS SwiftUI &amp; 端侧 AR</text>
-  <text x="668" y="182" class="card-desc">端侧姿态识别实时外套试穿预览</text>
-  <text x="668" y="199" class="card-desc">WebGL 3D 试衣间 · Keystore/钥匙串</text>
+  <text x="668" y="162" class="card-title">购前决策面板</text>
+  <text x="668" y="182" class="card-desc">用户确认必备条件与资料缺口</text>
+  <text x="668" y="199" class="card-desc">核对旧衣搭配与相近款式</text>
 
   <!-- Client Card 4 -->
   <rect x="936" y="138" width="272" height="72" rx="12" fill="#F4F8FC" stroke="#C5D9EC"/>
   <text x="952" y="162" class="card-title">多模态输入与隐私前处理</text>
   <text x="952" y="182" class="card-desc">8 款身材模特 / 自拍本人全身照</text>
-  <text x="952" y="199" class="card-desc">任意淘宝平铺图 / 模特图 · 前端自动压缩</text>
+  <text x="952" y="199" class="card-desc">商品平铺图或模特图，前端压缩</text>
 
   <!-- Arrows Layer 1 -> Layer 2 -->
   <line x1="330" y1="224" x2="330" y2="254" stroke="#1D6FA5" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
   <line x1="635" y1="224" x2="635" y2="254" stroke="#E64A26" stroke-width="2.2" marker-end="url(#arrowCoral)"/>
   <line x1="940" y1="224" x2="940" y2="254" stroke="#1D6FA5" stroke-width="2.2" marker-end="url(#arrowBlue)"/>
-  <text x="650" y="244" class="mono">HTTPS / REST JSON + Base64 加密上传</text>
+  <text x="650" y="244" class="mono">REST 接口传图，公网需启用 HTTPS</text>
 
   <!-- ==================== HUAWEI CLOUD VPC CONTAINER ==================== -->
   <rect x="40" y="258" width="1190" height="608" rx="22" fill="#F5F9FD" stroke="#1D6FA5" stroke-width="2" stroke-dasharray="8 5"/>
@@ -99,48 +99,48 @@
   <!-- ==================== LAYER 2: APP ORCHESTRATION & DUAL AGENT ==================== -->
   <rect x="62" y="284" width="1146" height="202" rx="16" fill="#FFFFFF" stroke="#C9DAEA" stroke-width="1.5" filter="url(#cardShadow)"/>
   <rect x="62" y="284" width="236" height="30" rx="12" fill="url(#hwBlue)"/>
-  <text x="180" y="304" text-anchor="middle" class="layer-tag">华为云 ECS · 双智能体业务编排层</text>
+  <text x="180" y="304" text-anchor="middle" class="layer-tag">华为云 ECS  应用服务层</text>
   <text x="316" y="304" class="mono">Node.js 20+ 原生 ESM HTTP · 零重框架 · 端口隔离</text>
 
   <!-- Module 1 -->
   <rect x="82" y="326" width="264" height="142" rx="12" fill="#FFF9F6" stroke="#F0B9A6" stroke-width="1.4"/>
   <rect x="94" y="336" width="84" height="22" rx="11" fill="#E64A26"/>
-  <text x="136" y="351" text-anchor="middle" class="pill-text" fill="#FFFFFF">核心创新 ①②</text>
+  <text x="136" y="351" text-anchor="middle" class="pill-text" fill="#FFFFFF">创新一</text>
   <text x="94" y="378" class="card-title">试穿生成 &amp; 连环叠穿引擎</text>
-  <text x="94" y="399" class="card-desc">• 统一多引擎路由（ModelArts 优先）</text>
+  <text x="94" y="399" class="card-desc">• ModelArts 兼容服务与可选试穿通道</text>
   <text x="94" y="418" class="card-desc">• 可回溯连环全身叠穿状态机</text>
-  <text x="94" y="437" class="card-desc">• 试穿结果回传视觉复审与 A/B 决胜</text>
+  <text x="94" y="437" class="card-desc">• 复审外观，未获有效回复则不评分</text>
   <text x="94" y="456" class="mono">/api/virtual-tryon · /api/tryon-critic</text>
 
   <!-- Module 2 -->
   <rect x="362" y="326" width="268" height="142" rx="12" fill="#F4F9FF" stroke="#AFCBE6" stroke-width="1.4"/>
   <rect x="374" y="336" width="84" height="22" rx="11" fill="#0F4C81"/>
-  <text x="416" y="351" text-anchor="middle" class="pill-text" fill="#FFFFFF">核心创新 ③</text>
-  <text x="374" y="378" class="card-title">知识库护栏与双轨防幻觉</text>
+  <text x="416" y="351" text-anchor="middle" class="pill-text" fill="#FFFFFF">创新二</text>
+  <text x="374" y="378" class="card-title">商品证据与场合核对</text>
   <text x="374" y="399" class="card-desc">• 60 条服装规则库 + 20 细分场景</text>
-  <text x="374" y="418" class="card-desc">• 视觉色调盲检 vs 商家色号解耦核对</text>
-  <text x="374" y="437" class="card-desc">• 输出严格校验 + 自修复 + 熔断降级</text>
-  <text x="374" y="456" class="mono">garment-review-v6 (通过率 100%)</text>
+  <text x="374" y="418" class="card-desc">• 分开识图与核对商家色号</text>
+  <text x="374" y="437" class="card-desc">• 校验引用，失败时最多修复一次</text>
+  <text x="374" y="456" class="mono">garment-review-v6</text>
 
   <!-- Module 3 -->
   <rect x="646" y="326" width="264" height="142" rx="12" fill="#F3FBF7" stroke="#A7D7C2" stroke-width="1.4"/>
   <rect x="658" y="336" width="84" height="22" rx="11" fill="#2F8B69"/>
-  <text x="700" y="351" text-anchor="middle" class="pill-text" fill="#FFFFFF">核心创新 ④</text>
+  <text x="700" y="351" text-anchor="middle" class="pill-text" fill="#FFFFFF">创新三</text>
   <text x="658" y="378" class="card-title">锁定换装 &amp; 衣橱激活引擎</text>
   <text x="658" y="399" class="card-desc">• 6 部位单点锁定替换，防整身改乱</text>
   <text x="658" y="418" class="card-desc">• 全天早/午/晚最小换件动态规划</text>
   <text x="658" y="437" class="card-desc">• 购前衣橱激活率 &amp; 单次穿着成本 CPW</text>
-  <text x="658" y="456" class="mono" font-size="10.5">/api/outfit-chat · /api/wardrobe/activation</text>
+  <text x="658" y="456" class="mono" font-size="10.5">/api/wardrobe/activation</text>
 
   <!-- Module 4 -->
   <rect x="926" y="326" width="264" height="142" rx="12" fill="#F8F8FA" stroke="#CFD4DE" stroke-width="1.4"/>
   <rect x="938" y="336" width="84" height="22" rx="11" fill="#475569"/>
   <text x="980" y="351" text-anchor="middle" class="pill-text" fill="#FFFFFF">安全 &amp; 协同</text>
   <text x="938" y="378" class="card-title">真实衣橱 &amp; 隐私清理器</text>
-  <text x="938" y="399" class="card-desc">• 唯一编号强校验，杜绝编造单品</text>
-  <text x="938" y="418" class="card-desc">• 短生命周期临时授权与自动销毁</text>
+  <text x="938" y="399" class="card-desc">• 过滤无效的衣橱编号</text>
+  <text x="938" y="418" class="card-desc">• 对比任务授权过期后执行清理</text>
   <text x="938" y="437" class="card-desc">• 16 城实时天气接入 + 淘宝口碑去重</text>
-  <text x="938" y="456" class="mono" font-size="10.5">/api/outfits/today · /api/tryon-comparisons</text>
+  <text x="938" y="456" class="mono" font-size="10.5">/api/tryon-comparisons</text>
 
   <!-- Closed-loop arrow between Module 1 and Module 2 -->
   <path d="M 346 392 L 362 392" stroke="#E64A26" stroke-width="2.4" marker-end="url(#arrowCoral)"/>
@@ -149,7 +149,7 @@
   <!-- ==================== LAYER 3: HUAWEI CLOUD AI ENGINE ==================== -->
   <rect x="62" y="514" width="1146" height="156" rx="16" fill="url(#darkPanel)" filter="url(#cardShadow)"/>
   <rect x="62" y="514" width="236" height="30" rx="12" fill="url(#accentCoral)"/>
-  <text x="180" y="534" text-anchor="middle" class="layer-tag">华为云 AI 模型与算力推理层</text>
+  <text x="180" y="534" text-anchor="middle" class="layer-tag">模型服务与推理接口</text>
 
   <!-- AI Box 1: MaaS -->
   <rect x="84" y="556" width="352" height="98" rx="12" fill="#252D3A" stroke="#3F5675" stroke-width="1.3"/>
@@ -160,17 +160,17 @@
 
   <!-- AI Box 2: ModelArts VTON -->
   <rect x="458" y="556" width="360" height="98" rx="12" fill="#252D3A" stroke="#C9593B" stroke-width="1.5"/>
-  <text x="476" y="581" class="white-title">华为云 ModelArts 推理协议（生成试穿）</text>
+  <text x="476" y="581" class="white-title">ModelArts 兼容接口，可连接本机 GPU</text>
   <text x="476" y="603" class="white-desc">模型：FASHN VTON v1.5（BF16 · 30 步采样）</text>
   <text x="476" y="622" class="white-desc">• 兼容平铺单品与淘宝模特图（启发式自动判定）</text>
-  <text x="476" y="641" class="white-desc">• 实测 12/12 成功 · 单层 16.7s · 支持全身连环叠穿</text>
+  <text x="476" y="641" class="white-desc">• 12 次出图均值 16.72 秒，单独记录</text>
 
   <!-- AI Box 3: Fallback / Image Edit -->
   <rect x="840" y="556" width="346" height="98" rx="12" fill="#252D3A" stroke="#3F7A63" stroke-width="1.3"/>
-  <text x="858" y="581" class="white-title">多通道容灾 &amp; 本地知识库熔断层</text>
+  <text x="858" y="581" class="white-title">服务异常处理</text>
   <text x="858" y="603" class="white-desc">• 华为云 MaaS qwen-image-edit-2509 备选试穿</text>
-  <text x="858" y="622" class="white-desc">• 遇限流/配额冻结自动熔断至 60 条规则库引擎</text>
-  <text x="858" y="641" class="white-desc">• 保障云端路演与线上访问 100% 高可用</text>
+  <text x="858" y="622" class="white-desc">• 视觉复审不可用时不评分、不选色</text>
+  <text x="858" y="641" class="white-desc">• 仍可核对要求、比较已有搭配</text>
 
   <!-- Arrows Layer 2 <-> Layer 3 -->
   <line x1="214" y1="486" x2="214" y2="514" stroke="#E64A26" stroke-width="2.2" marker-end="url(#arrowCoral)"/>
@@ -187,21 +187,21 @@
   <rect x="84" y="740" width="352" height="90" rx="12" fill="#F2F7FC" stroke="#B7CFE6"/>
   <text x="102" y="766" class="card-title">华为云 RDS for PostgreSQL 16</text>
   <text x="102" y="787" class="card-desc">• 双款色试穿会话、尝试状态机与隐私授权表</text>
-  <text x="102" y="806" class="card-desc">• TLS 1.2 强加密 + 独立安全组仅允许 ECS:5432</text>
+  <text x="102" y="806" class="card-desc">• ECS 连接测试记录为 TLS 1.3</text>
   <text x="102" y="822" class="mono">huaweicloud_rds_instance · rds.pg.n1.large.2</text>
 
   <!-- Data Card 2: DCS Redis -->
   <rect x="458" y="740" width="360" height="90" rx="12" fill="#FFF7F4" stroke="#F0C1B2"/>
-  <text x="476" y="766" class="card-title">华为云 DCS for Redis 6.0</text>
-  <text x="476" y="787" class="card-desc">• 16 城天气预报共享缓存（15min TTL）与任务态</text>
+  <text x="476" y="766" class="card-title">DCS Redis 6.0（可选配置）</text>
+  <text x="476" y="787" class="card-desc">• 支持天气缓存与内存降级</text>
   <text x="476" y="806" class="card-desc">• 原生零依赖 RESP2/TLS 客户端 + 断线内存降级</text>
-  <text x="476" y="822" class="mono">huaweicloud_dcs_instance · SSL + ECS:6379</text>
+  <text x="476" y="822" class="mono">本地协议测试通过，实例待核实</text>
 
   <!-- Data Card 3: Private OBS -->
   <rect x="840" y="740" width="346" height="90" rx="12" fill="#F2FAF6" stroke="#B2DAC8"/>
   <text x="858" y="766" class="card-title">华为云私有 OBS 对象存储</text>
-  <text x="858" y="787" class="card-desc">• 个人全身照与试穿结果加密存管（SSE-OBS AES256）</text>
-  <text x="858" y="806" class="card-desc">• 全量阻止公共访问（BPA）+ 到期定时物理清理</text>
+  <text x="858" y="787" class="card-desc">• 双款色对比任务可配置私有桶</text>
+  <text x="858" y="806" class="card-desc">• 已验证 OBS 内网访问与写入</text>
   <text x="858" y="822" class="mono">huaweicloud_obs_bucket · IAM 最小权限委托</text>
 
   <!-- Arrows Layer 3 -> Layer 4 -->
@@ -213,23 +213,23 @@
   <rect x="1256" y="98" width="304" height="768" rx="20" fill="#FFFFFF" stroke="#0F4C81" stroke-width="2" filter="url(#cardShadow)"/>
   <rect x="1256" y="98" width="304" height="58" rx="18" fill="url(#hwBlue)"/>
   <text x="1408" y="124" text-anchor="middle" class="white-title">华为云码道 CodeArts</text>
-  <text x="1408" y="144" text-anchor="middle" class="white-desc">AI 原生全生命周期研发流水线</text>
+  <text x="1408" y="144" text-anchor="middle" class="white-desc">从需求到应用验证</text>
 
   <!-- Step 1 -->
   <rect x="1276" y="176" width="264" height="102" rx="12" fill="#F4F8FC" stroke="#C5D9EC"/>
   <text x="1292" y="200" class="card-title">① 需求理解与规格驱动</text>
   <text x="1292" y="222" class="card-desc">OpenSpec 方案拆解 + 服装规则库</text>
-  <text x="1292" y="241" class="card-desc">快速收敛「防色差、连环叠穿、</text>
-  <text x="1292" y="260" class="card-desc">隐私短周期」核心交互契约</text>
+  <text x="1292" y="241" class="card-desc">拆解款色核对、试穿和授权</text>
+  <text x="1292" y="260" class="card-desc">明确各环节的验收条件</text>
 
   <line x1="1408" y1="278" x2="1408" y2="300" stroke="#1D6FA5" stroke-width="2" marker-end="url(#arrowBlue)"/>
 
   <!-- Step 2 -->
   <rect x="1276" y="302" width="264" height="102" rx="12" fill="#FFF8F4" stroke="#F4C7B8"/>
   <text x="1292" y="326" class="card-title">② 代码智能体协同生成</text>
-  <text x="1292" y="348" class="card-desc">CodeArts 智能体高效生成 Node 后端、</text>
+  <text x="1292" y="348" class="card-desc">项目代码覆盖 Node 服务端、</text>
   <text x="1292" y="367" class="card-desc">Web 试穿台、Android 混合桥接壳、</text>
-  <text x="1292" y="386" class="card-desc">原生 RESP2 Redis 与 27 项自动化单测</text>
+  <text x="1292" y="386" class="card-desc">Redis 客户端与自动化测试</text>
 
   <line x1="1408" y1="404" x2="1408" y2="426" stroke="#1D6FA5" stroke-width="2" marker-end="url(#arrowBlue)"/>
 
@@ -237,29 +237,29 @@
   <rect x="1276" y="428" width="264" height="102" rx="12" fill="#F3FBF7" stroke="#A7D7C2"/>
   <text x="1292" y="452" class="card-title">③ 实测评测与问题闭环修复</text>
   <text x="1292" y="474" class="card-desc">对照实测定位全身图误认与引用拦截，</text>
-  <text x="1292" y="493" class="card-desc">迭代至 garment-review-v6，通过率由</text>
-  <text x="1292" y="512" class="card-desc">25% 跃升至 100%，12 组 GPU 全通过</text>
+  <text x="1292" y="493" class="card-desc">将目标品类和商家色号分开处理</text>
+  <text x="1292" y="512" class="card-desc">首次校验从 2/8 改善至 8/8</text>
 
   <line x1="1408" y1="530" x2="1408" y2="552" stroke="#1D6FA5" stroke-width="2" marker-end="url(#arrowBlue)"/>
 
   <!-- Step 4 -->
   <rect x="1276" y="554" width="264" height="118" rx="12" fill="#F4F8FC" stroke="#C5D9EC"/>
-  <text x="1292" y="578" class="card-title">④ Skills + Terraform 一键上云</text>
+  <text x="1292" y="578" class="card-title">④ Skills 与云资源配置</text>
   <text x="1292" y="600" class="card-desc">基于 auto-deploy Skill 与 KooCLI，</text>
-  <text x="1292" y="619" class="card-desc">一键编排开通 VPC / ECS / RDS /</text>
-  <text x="1292" y="638" class="card-desc">DCS Redis / 私有 OBS 并完成校验</text>
-  <text x="1292" y="658" class="mono">terraform validate: Valid ✓</text>
+  <text x="1292" y="619" class="card-desc">配置 ECS、RDS、OBS 和可选缓存</text>
+  <text x="1292" y="638" class="card-desc">用连接和写入记录核验运行结果</text>
+  <text x="1292" y="658" class="mono">不公开密钥与实例标识</text>
 
   <line x1="1408" y1="672" x2="1408" y2="694" stroke="#E64A26" stroke-width="2" marker-end="url(#arrowCoral)"/>
 
   <!-- Step 5 -->
   <rect x="1276" y="696" width="264" height="148" rx="12" fill="url(#darkPanel)"/>
-  <text x="1292" y="722" class="white-title">关键量化成果总览</text>
-  <text x="1292" y="748" class="white-desc">• 规则点评一次通过率：100%（8/8）</text>
-  <text x="1292" y="770" class="white-desc">• 全身图目标定位准率：100%（4/4）</text>
-  <text x="1292" y="792" class="white-desc">• 多品类 GPU 试穿成功：100%（12/12）</text>
-  <text x="1292" y="814" class="white-desc">• 单层高清上身耗时：16.72s / 层</text>
-  <text x="1292" y="834" class="white-desc">• 自动化单测与隐私验：27 / 27 通过</text>
+  <text x="1292" y="722" class="white-title">样例验证范围</text>
+  <text x="1292" y="748" class="white-desc">• 4 组商品输入，8 条场合条件</text>
+  <text x="1292" y="770" class="white-desc">• 8 条均通过首次结构校验</text>
+  <text x="1292" y="792" class="white-desc">• 12 次试穿任务均生成图片</text>
+  <text x="1292" y="814" class="white-desc">• 任务耗时均值 16.72 秒</text>
+  <text x="1292" y="834" class="white-desc">• 合身程度需实物验证</text>
 
   <!-- Sidebar Horizontal Connector to VPC -->
   <line x1="1256" y1="612" x2="1230" y2="612" stroke="#0F4C81" stroke-width="2.2" marker-end="url(#arrowBlue)"/>

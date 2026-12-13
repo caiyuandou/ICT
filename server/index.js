@@ -1,3 +1,4 @@
+import { readEvidence } from './evidence.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -1219,7 +1220,7 @@ addRoute('POST', '/api/wardrobe/activation', ({ body }) => {
   const activationRate = totalWardrobe ? Math.round((activatedCount / totalWardrobe) * 100) : 0;
   const outfitCount = uniqueOutfits.size;
   const estimatedSeasonWears = Math.max(4, Math.min(30, outfitCount * 4 + coveredScenes.length * 2));
-  const costPerWear = priceYuan ? Number((priceYuan / estimatedSeasonWears).toFixed(1)) : null;
+  const costPerWear = priceYuan ? Number((priceYuan / estimatedSeasonWears).toFixed(2)) : null;
 
   const missingCategories = [];
   if (category !== 'bottom' && !wardrobe.some((w) => w.category === 'bottom')) missingCategories.push('下装');
@@ -1228,7 +1229,7 @@ addRoute('POST', '/api/wardrobe/activation', ({ body }) => {
   if (!wardrobe.some((w) => w.category === 'outer') && category !== 'outer') missingCategories.push('百搭外套');
 
   const grade = activationRate >= 60 && outfitCount >= 3
-    ? '高复用 · 值得入手'
+    ? '可搭组合较多'
     : activationRate >= 35 && outfitCount >= 2
     ? '中等复用 · 按需购入'
     : '低复用 · 谨防闲置';
@@ -1289,13 +1290,13 @@ addRoute('POST', '/api/wardrobe/activation', ({ body }) => {
     .slice(0, 2);
 
   const duplicationWarning = duplicates.length
-    ? `防撞衫预警：你衣橱里已有「${duplicates[0].name}（${duplicates[0].id}）」相似度达 ${duplicates[0].similarity}%（${duplicates[0].reason}），下单前请确认是否需要重复购入。`
+    ? `防撞衫预警：你衣橱里已有「${duplicates[0].name}（${duplicates[0].id}）」规则匹配 ${duplicates[0].similarity} 分（${duplicates[0].reason}），下单前请确认是否需要重复购入。`
     : null;
 
   const tip = duplicationWarning
     ? duplicationWarning
     : outfitCount >= 3
-    ? `这件单品可激活你衣橱中 ${activatedCount}/${totalWardrobe} 件已有衣物，组合出 ${outfitCount} 套不重样穿搭，且与现有衣橱零撞款，显著降低冲动购买后的闲置与退货风险。`
+    ? `这件单品可激活你衣橱中 ${activatedCount}/${totalWardrobe} 件已有衣物，组合出 ${outfitCount} 套不重样穿搭，本次规则未触发重复预警。`
     : missingCategories.length
     ? `当前衣橱缺少「${missingCategories.join('、')}」，买前建议先确认是否愿意配套补充，避免单品买回后闲置。`
     : '当前衣橱已有基础搭配单品，建议结合上身视觉复审结果理性决策。';
@@ -1321,50 +1322,18 @@ addRoute('POST', '/api/wardrobe/activation', ({ body }) => {
 });
 
 function summarizeLedger() {
-  if (!db.data.decisions.length) {
-    db.data.decisions = [
-      {
-        id: 'DEC-SEED-1',
-        action: 'skip',
-        garmentName: '纯白宽松牛津纺衬衫',
-        color: '白色',
-        category: 'top',
-        priceYuan: 199,
-        duplicateRisk: true,
-        reason: '撞衫雷达预警：与已有「白色衬衫（W-01）」相似度 88%，果断拔草',
-        createdAt: new Date(Date.now() - 86400000 * 2).toISOString(),
-        seed: true,
-      },
-      {
-        id: 'DEC-SEED-2',
-        action: 'buy',
-        garmentName: '深棕色翻领工装短夹克',
-        color: '深棕色',
-        category: 'outer',
-        priceYuan: 299,
-        duplicateRisk: false,
-        reason: 'AI 双色复审胜出 · 激活衣橱 71% 单品，零重复购入',
-        createdAt: new Date(Date.now() - 86400000).toISOString(),
-        seed: true,
-      },
-    ];
-    db.save();
-  }
-  const list = db.data.decisions;
+  const list = db.data.decisions.filter((d) => !d.seed);
   const skipped = list.filter((d) => d.action === 'skip');
   const bought = list.filter((d) => d.action === 'buy');
-  const savedYuan = Math.round(skipped.reduce((s, d) => s + (Number(d.priceYuan) || 0), 0));
-  const boughtYuan = Math.round(bought.reduce((s, d) => s + (Number(d.priceYuan) || 0), 0));
+  const savedYuan = Number(skipped.reduce((s, d) => s + (Number(d.priceYuan) || 0), 0).toFixed(2));
+  const boughtYuan = Number(bought.reduce((s, d) => s + (Number(d.priceYuan) || 0), 0).toFixed(2));
   const avoidedDuplicates = skipped.filter((d) => d.duplicateRisk).length;
-  // Average apparel e-commerce return carbon footprint ~2.6 kg CO2e per avoided return/impulse order
-  const estimatedCo2KgSaved = Number((skipped.length * 2.6).toFixed(1));
   return {
     savedYuan,
     boughtYuan,
     skippedCount: skipped.length,
     boughtCount: bought.length,
     avoidedDuplicates,
-    estimatedCo2KgSaved,
     recent: list.slice(0, 12),
   };
 }
@@ -1377,7 +1346,7 @@ addRoute('POST', '/api/decisions', ({ body }) => {
   const color = cleanText(body?.color, 16) || '中性色';
   const category = ['top', 'outer', 'bottom', 'dress'].includes(body?.category) ? body.category : 'top';
   const priceNum = Number(body?.priceYuan);
-  const priceYuan = Number.isFinite(priceNum) && priceNum > 0 && priceNum <= 99999 ? Math.round(priceNum) : 299;
+  const priceYuan = Number.isFinite(priceNum) && priceNum > 0 && priceNum <= 99999 ? Math.round(priceNum * 100) / 100 : null;
   const duplicateRisk = Boolean(body?.duplicateRisk);
   const reason = cleanText(body?.reason, 120) || (action === 'skip' ? '试穿对比后理性拔草，避免闲置退货' : '试穿与衣橱激活率满意，确认入手');
   const imageUrl = typeof body?.imageUrl === 'string' && (body.imageUrl.startsWith('/uploads/') || body.imageUrl.startsWith('/seed/'))
@@ -1441,57 +1410,16 @@ addRoute('POST', '/api/privacy/purge-person', ({ body }) => {
     deletedCount: deletedUrls.length,
     deletedUrls,
     message: deletedUrls.length
-      ? `已彻底销毁 ${deletedUrls.length} 张本地上传的本人全身照，服务器零留存`
+      ? `已删除 ${deletedUrls.length} 张本地上传的本人照。生成图需另行管理`
       : '当前人物为系统预设模特，无需清理个人照片',
   };
 });
 
 addRoute('GET', '/api/eval/summary', () => {
-  let stressCases = null;
-  const stressJson = path.join(DATA_DIR, 'outfit-assistant', 'tryon-stress-2026-12-11', 'summary.json');
-  if (fs.existsSync(stressJson)) {
-    try {
-      stressCases = JSON.parse(fs.readFileSync(stressJson, 'utf8'));
-    } catch {
-      stressCases = null;
-    }
-  }
   const recentTasks = (db.data.tryonTasks || []).filter((t) => t.status === 'succeeded' && t.elapsedMs).slice(0, 10);
   return {
-    updatedAt: '2026-12-11',
-    antiHallucination: {
-      promptVersion: 'garment-review-v6',
-      model: config.maas.visionModel,
-      comparison: [
-        { metric: '首轮结构校验通过率', v5: 25.0, v6: 100.0, unit: '%', note: '8/8 全部一次通过' },
-        { metric: '全身照目标品类识别率', v5: 50.0, v6: 100.0, unit: '%', note: '4/4 精准锁定待购目标' },
-        { metric: '明确着装硬约束服从率', v5: 50.0, v6: 100.0, unit: '%', note: '拒绝含糊折中，单分支果断拒买' },
-        { metric: '跨色系冲突检出率', v5: 100.0, v6: 100.0, unit: '%', note: '图与商家色号冲突 100% 拦截' },
-        { metric: '同色对照组误报率', v5: 0.0, v6: 0.0, unit: '%', note: '零误报（越低越好）' },
-      ],
-      guardrails: [
-        '识图阶段注入目标商品名但不泄露商家色号，杜绝“顺着标题编颜色”的确认偏误',
-        '代码层强制校验图片 ID / 天气引用 / 场景知识引用，遗漏自动触发 1-shot 精准自修复',
-        '单条件默认主方案 + 缺条件实分支隔离，拒绝空洞泛化建议',
-      ],
-    },
-    tryonStress: {
-      engine: 'FASHN VTON v1.5 (BF16 · 30 steps)',
-      hardware: 'NVIDIA GeForce RTX 5080 / 华为云贵阳一弹性部署',
-      totalCases: stressCases?.total || 12,
-      succeededCases: stressCases?.succeeded || 12,
-      successRate: 100,
-      avgSeconds: stressCases?.avgSeconds || 16.72,
-      cloudGuiyangE2eSeconds: 17.84,
-      categories: [
-        { name: '自定义本人全身照（3人）', count: 3, rate: '100%', avg: '16.8s' },
-        { name: '多体型标准模特（偏瘦/丰满/运动）', count: 4, rate: '100%', avg: '16.5s' },
-        { name: '逐层全身叠穿（先上衣再下装）', count: 3, rate: '100%', avg: '17.1s' },
-        { name: '双色 A/B 并发换装（486816 黑 vs 棕）', count: 2, rate: '100%', avg: '16.6s' },
-      ],
-    },
+    ...readEvidence(DATA_DIR),
     cloud: {
-      region: 'cn-southwest-2（华为云贵阳一）',
       maas: Boolean(config.maas.apiKey),
       modelArts: Boolean(config.tryon.modelArtsUrl),
       rds: Boolean(config.comparison.databaseUrl),
