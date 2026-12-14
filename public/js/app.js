@@ -57,7 +57,6 @@ function moreMenu() {
     <button class="sheet-close" data-sheet-close aria-label="关闭">${icon('close',18)}</button></div>
     <div class="tool-list">
       ${bridge ? `<button data-action="captureFromTaobao">淘宝悬浮窗</button>
-      <button data-action="openArCamera">相机 AR 试穿</button>
       <button data-action="openUrlDialog">连接设置与本地模式</button>
       <button data-action="openNativeTools">手机工具</button>` : ''}
       <a href="#/catalog">成衣库</a><a href="#/assistant?tab=shopping">淘宝口碑检索</a>

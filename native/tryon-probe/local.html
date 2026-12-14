@@ -44,7 +44,6 @@
   <dialog class="tool-dialog" aria-label="本地模式">
     <div class="sheet-title">本地模式</div>
     <button data-action="captureFromTaobao">淘宝悬浮窗</button>
-    <button data-action="openArCamera">相机 AR 试穿</button>
     <button data-action="openUrlDialog">连接设置</button>
     <button data-action="openNativeTools">手机工具</button>
     <button>关闭</button>
@@ -119,7 +118,7 @@
       window.mountDalemeCover(document.querySelector('#feature'), {
         local: true,
         onLocal(index) {
-          if (index === 0) bridge.openArCamera();
+          if (index === 0) bridge.captureFromTaobao();
           if (index === 1) document.querySelector('.pair').scrollIntoView({block:'center', behavior:'smooth'});
           if (index === 2) location.href = 'case.html';
         }

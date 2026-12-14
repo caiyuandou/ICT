@@ -79,7 +79,7 @@ node scripts/build-purchase-demo.mjs
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File "native\tryon-probe\build.ps1" -OutputDir "build\daleme-app"
 ```
-生成的 APK（v1.6）通过 `apksigner` v2/v3 签名与 `zipalign` 校验，与 Web 端统一为 **方案 A 建筑黑白极简（纯白/极黑/原生微动效）**，支持 **淘宝内悬浮弹窗试穿**（免 `UsageStats` 权限阻塞，点击右侧曜石黑「搭」悬浮球或「抓图」即可直接在淘宝商品页上方弹出可交互 AI 试穿窗并自动轮换写入款 A / 款 B，全程不跳出淘宝），同时支持断网自动降级本地对比模式与端侧 LiteRT MoveNet 骨骼实时 AR 试穿。
+生成的 APK（v1.6）通过 `apksigner` v2/v3 签名与 `zipalign` 校验，与 Web 端统一为 **方案 A 建筑黑白极简（纯白/极黑/原生微动效）**，支持 **淘宝内悬浮弹窗试穿**（免 `UsageStats` 权限阻塞，点击右侧曜石黑「搭」悬浮球或「抓图」即可直接在淘宝商品页上方弹出可交互 AI 试穿窗并自动轮换写入款 A / 款 B，全程不跳出淘宝），同时支持断网自动降级本地双款比选模式。
 
 ---
 

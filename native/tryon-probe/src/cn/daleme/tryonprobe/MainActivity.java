@@ -125,8 +125,6 @@ public final class MainActivity extends Activity {
         AppStyle.action(layout, "进入完整版搭了么（真人试穿 · AI助手）  →", AppStyle.Action.PRIMARY,
             view -> startActivity(new Intent(this, WebAppActivity.class)
                 .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP)));
-        AppStyle.action(layout, "相机试穿 · 深棕外套  →", AppStyle.Action.SECONDARY,
-            view -> startActivity(new Intent(this, ArCameraActivity.class)));
         AppStyle.action(layout, "穿搭聊天  →", AppStyle.Action.PRIMARY,
             view -> startActivity(new Intent(this, OutfitChatActivity.class)));
         AppStyle.action(layout, "买前点评  →", AppStyle.Action.PRIMARY,

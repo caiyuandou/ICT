@@ -888,7 +888,6 @@ export async function renderVirtualTryon(root) {
         hasNativeBridge()
           ? `<section class="vt-native-bar">
               <button type="button" class="btn btn--primary btn--sm" ${popup ? 'data-pick-product' : 'data-native-taobao'}>${popup ? '选商品图' : '淘宝悬浮窗'}</button>
-              <button type="button" class="btn btn--dark btn--sm" data-native-ar>相机 AR 试穿</button>
             </section>`
           : ''
       }
@@ -1238,10 +1237,6 @@ export async function renderVirtualTryon(root) {
       }
       if (btn.hasAttribute('data-native-taobao')) {
         window.DalemeNative?.captureFromTaobao?.();
-        return;
-      }
-      if (btn.hasAttribute('data-native-ar')) {
-        window.DalemeNative?.openArCamera?.();
         return;
       }
       if (btn.dataset.viewMode) {
