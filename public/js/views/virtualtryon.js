@@ -1659,8 +1659,17 @@ export async function renderVirtualTryon(root) {
     try {
       const info = await api.analyzeGarment({ imageUrl, fileHint });
       if (!body.isConnected || !slots[idx]) return;
+      const oldPair = jobKey(personUrl, slots[idx]);
+      const existingJob = jobs.get(oldPair);
       slots[idx].category = info.category || slots[idx].category;
       if (info.photoType && info.photoType !== 'auto') slots[idx].photoType = info.photoType;
+      if (existingJob) {
+        const newPair = jobKey(personUrl, slots[idx]);
+        if (newPair !== oldPair) {
+          jobs.delete(oldPair);
+          jobs.set(newPair, existingJob);
+        }
+      }
       if (info.name) slots[idx].name = info.name;
       slots[idx].aiMeta = {
         color: info.color,
