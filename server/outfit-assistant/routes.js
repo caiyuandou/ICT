@@ -611,7 +611,11 @@ export function registerOutfitAssistant({ addRoute, HttpError, publicDir }) {
           ],
         },
       ]);
-      const cat = ['top', 'bottom', 'dress'].includes(raw?.category) ? raw.category : 'top';
+      const name = clean(raw?.name).slice(0, 24) || '候选服装单品';
+      let cat = ['top', 'bottom', 'dress'].includes(raw?.category) ? raw.category : 'top';
+      if (cat === 'top' && /(?:长风衣|长款大衣|过膝大衣|长款风衣|连衣裙|长裙|大衣|风衣)/.test(name) && !/(?:短款|短风衣|短夹克|短大衣|短外套)/.test(name)) {
+        cat = 'dress';
+      }
       const wCat = ['top', 'outer', 'bottom'].includes(raw?.wardrobeCategory)
         ? raw.wardrobeCategory
         : cat === 'bottom' ? 'bottom' : 'top';
@@ -623,7 +627,7 @@ export function registerOutfitAssistant({ addRoute, HttpError, publicDir }) {
         category: cat,
         wardrobeCategory: wCat,
         photoType: pType,
-        name: clean(raw?.name).slice(0, 24) || '候选服装单品',
+        name,
         color: clean(raw?.color).slice(0, 12) || '中性色',
         style: clean(raw?.style).slice(0, 16) || '日常百搭',
         material: clean(raw?.material).slice(0, 16) || '常规面料',
